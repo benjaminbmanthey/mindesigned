@@ -35,46 +35,216 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
 
 .node{
   position:absolute;
-  transform:translate(-50%,-50%);
+  transform:translate(-50%,-50%) scale(var(--node-scale,1));
   padding:12px 18px;
   border-radius:var(--node-radius);
   border:var(--node-border-w) solid var(--node-border);
-  background:var(--node-bg);
+  background:var(--node-fill,var(--node-bg));
   color:var(--node-text);
   font-weight:600;
-  white-space:nowrap;
+  width:max-content;
+  max-width:220px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  text-align:center;
   user-select:none;
   touch-action:none;
   cursor:grab;
   box-shadow:0 6px 18px var(--shadow);
 }
 .node:active{cursor:grabbing}
+.node.renameReady{outline:2px solid var(--node-border);outline-offset:3px}
+.node.editing{z-index:55;touch-action:auto}
+.node.editing::after{display:none}
+.node [contenteditable]{
+  display:inline-block;
+  vertical-align:top;
+  user-select:text;
+  cursor:text;
+  min-width:4ch;
+  max-width:min(220px,65vw);
+  outline:none;
+  font-weight:500;
+}
+#textTools{
+  position:fixed;z-index:1001;
+  background:var(--node-bg);color:var(--node-text);
+  border:1px solid color-mix(in srgb,currentColor 16%,transparent);
+  box-shadow:0 4px 18px rgba(0,0,0,.14);
+  border-radius:14px;padding:4px;
+  max-width:calc(100vw - 28px);
+  max-height:45vh;overflow:auto;
+  font:14px system-ui;user-select:none;
+}
+#textTools .row{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+#textTools > .row{justify-content:space-between}
+#textTools button{
+  font:inherit;color:inherit;cursor:pointer;border:none;
+  background:transparent;border-radius:9px;
+  min-width:36px;min-height:36px;padding:0 8px;
+  touch-action:manipulation;
+}
+#textTools button:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
+#textTools button[aria-pressed=true],#textTools button[aria-expanded=true]{
+  background:var(--node-text);color:var(--node-bg)
+}
+#textTools .divider{height:18px;width:1px;background:currentColor;opacity:.16;margin:0 3px}
+#textMore{border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);margin-top:4px;padding-top:4px}
+#textMore .row{justify-content:space-between}
+#textMore .colours{justify-content:space-evenly}
+.colours > div{display:flex;align-items:center;gap:2px}
+#textMore .colours button{font-size:13px}
+#textTools input:not([type=file]){
+  font:inherit;color:inherit;background:transparent;border:1px solid #8887;
+  padding:6px;border-radius:7px;box-sizing:border-box;
+}
+#pixels{width:62px}
+#textTools #fontButton[aria-expanded=true]{background:transparent;color:inherit;border-color:currentColor}
+#textTools #fontButton{
+  width:min(174px,44vw);text-align:left;position:relative;padding-right:22px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid #8886
+}
+#fontButton::after{content:"▾";position:absolute;right:8px}
+#fontPanel{padding:4px}
+#fontSearch{flex:1;min-width:0}
+#fontNote{display:block;max-width:270px}
+#fontList{height:min(160px,20vh);overflow:auto;overscroll-behavior:contain;margin-top:4px}
+#textTools #fontList button{display:block;width:100%;text-align:left;font-size:16px}
+#textMore:has(#fontPanel:not([hidden])) > .row:not(:first-child){display:none}
+#textTools #linkURL{width:215px;max-width:55vw}
+#textTools input.palette, :is(#lineTools,#shapeTools) input.palette{
+  box-sizing:border-box;
+  width:26px;height:26px;border-radius:50%;cursor:pointer;
+  background:conic-gradient(#ed405c,#fdce43,#42bd88,#4794ff,#ab57d4,#ed405c);
+  padding:4px;border:0;
+}
+.palette::-webkit-color-swatch-wrapper{padding:0}
+.palette::-webkit-color-swatch{border:2px solid var(--node-bg);border-radius:50%}
+#insertPanel{border-top:1px solid #8884;padding-top:4px}
+#insertStatus:not(:empty){display:block;max-width:280px;padding:6px}
+.node a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.node img{display:block;object-fit:contain;margin:2px auto 8px;border-radius:10px;cursor:zoom-in}
+.node.editing img{pointer-events:none}
+#imageViewer{
+  border:0;padding:0;max-width:none;max-height:none;background:transparent;
+  cursor:zoom-out;
+}
+#imageViewer::backdrop{background:rgba(12,14,18,.86)}
+#imageViewer img{
+  display:block;width:92vw;height:84vh;height:84dvh;object-fit:contain;
+  user-select:none
+}
+#imageViewer button{
+  position:fixed;top:10px;right:10px;width:44px;height:44px;
+  border:0;background:#111b;color:white;border-radius:50%;
+  font:24px system-ui;cursor:pointer
+}
+.node:has(img){border-radius:20px}
+.node img:only-child{margin:0 auto}
+.node.imageBare{
+  border:0;padding:0;border-radius:0;
+  background:transparent;box-shadow:none;
+}
+.node.imageBare img{border-radius:0;margin-top:0}
+.node:has(img) [contenteditable]:empty::before{
+  content:"Add caption";font:13px system-ui;opacity:.55;pointer-events:none;
+}
+#imageOptions{border-top:1px solid #8883;margin-top:4px;padding-top:4px}
+#imageOptions .row{justify-content:space-between}
+.node [contenteditable]::selection,.node [contenteditable] *::selection{
+  color:inherit;background:rgba(116,160,235,.28)
+}
 .selected{box-shadow:0 0 0 4px rgba(0,0,0,.15),0 6px 18px var(--shadow)}
 .node.collapsed::after{ content:" ▸"; font-size:12px; opacity:.75; }
 .node.manual{ outline: none; }
 .node.droptarget{ box-shadow: 0 0 0 4px rgba(0,0,0,.28), 0 10px 28px rgba(0,0,0,.18); }
 
 path.link{
-  stroke:var(--link);
-  stroke-width:var(--link-w);
+  stroke:var(--hit-ink,var(--link));
+  stroke-width:var(--hit-width,var(--link-w));
+  stroke-dasharray:var(--hit-dash,var(--dash,none));
   fill:none;
   vector-effect:non-scaling-stroke;
 }
 
-#addBtn{
+#links use{
+  --hit-ink:transparent;--hit-width:18px;--hit-dash:none;
+  pointer-events:stroke;cursor:pointer
+}
+#links use.active{--hit-ink:rgba(95,149,220,.21);--hit-width:10px}
+:is(#lineTools,#shapeTools){position:fixed;z-index:1000;padding:4px;border-radius:14px;
+  background:var(--node-bg);color:var(--node-text);
+  border:1px solid color-mix(in srgb,currentColor 16%,transparent);
+  box-shadow:0 4px 18px rgba(0,0,0,.14);user-select:none}
+:is(#lineTools,#shapeTools) div{display:flex;align-items:center;justify-content:space-between;gap:2px}
+:is(#lineTools,#shapeTools) button{display:grid;place-items:center;min-width:36px;height:36px;
+  padding:0 6px;border:none;border-radius:9px;color:inherit;background:transparent;
+  font:13px system-ui;cursor:pointer;touch-action:manipulation}
+:is(#lineTools,#shapeTools) button:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
+:is(#lineTools,#shapeTools) button[aria-pressed=true]{background:var(--node-text);color:var(--node-bg)}
+#lineTools svg{width:22px;height:20px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
+:is(#lineTools,#shapeTools) .divider{height:18px;width:1px;background:currentColor;opacity:.16;margin:0 3px}
+:is(#lineTools,#shapeTools) button:is([data-width],[data-pattern])::before{content:"";width:21px;border-top:2px solid}
+:is(#lineTools,#shapeTools) button[data-width="1"]::before{border-width:1px}
+:is(#lineTools,#shapeTools) button[data-width="4"]::before{border-width:4px}
+:is(#lineTools,#shapeTools) button[data-pattern="dashed"]::before{border-top-style:dashed}
+:is(#lineTools,#shapeTools) button[data-pattern="dotted"]::before{border-top-style:dotted}
+
+#addBtn, #deleteBtn{
   position:fixed;
-  width:32px;height:32px;
-  border-radius:999px;
-  border:2px solid var(--node-border);
-  background:var(--node-bg);
+  box-sizing:border-box;
+  width:36px;height:36px;
+  border:0;padding:0;
+  background:transparent;
   color:var(--node-text);
   display:none;
   place-items:center;
-  font-weight:900;
   z-index:50;
+  cursor:pointer;
   user-select:none;
   touch-action:none;
 }
+/* Keep the two hit areas separate while drawing the marks closer together. */
+#addBtn::before, #deleteBtn::before{
+  content:"";
+  width:12px;height:12px;
+  background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat;
+  transform:translate(var(--dx,0px),var(--dy,0px));
+}
+#addBtn::before{
+  background:
+    linear-gradient(currentColor,currentColor) center/2px 100% no-repeat,
+    linear-gradient(currentColor,currentColor) center/100% 2px no-repeat;
+  box-shadow:0 0 0 3px var(--bg);
+  background-color:var(--bg);
+}
+#deleteBtn::before{width:10px}
+#addBtn:active, #deleteBtn:active{opacity:.6}
+
+#deleteDialog{
+  position:fixed;
+  inset:auto;
+  margin:0;padding:2px;
+  border:1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius:24px;
+  background:var(--node-bg);
+  color:var(--node-text);
+  box-shadow:0 3px 14px var(--shadow);
+}
+#deleteDialog::backdrop{background:transparent}
+#deleteDialog form{display:flex}
+#deleteDialog button{
+  font:500 13px system-ui;
+  min-height:36px;
+  padding:0 12px;
+  border:none;
+  border-radius:20px;
+  color:inherit;
+  background:transparent;
+  cursor:pointer;
+}
+#deleteDialog button:hover{background:color-mix(in srgb, currentColor 8%, transparent)}
+#deleteDialog #confirmDelete{font-weight:600;color:var(--delete-color,#b42318)}
 
 /* Radial overlay */
 #radialOverlay{
@@ -111,6 +281,31 @@ path.link{
 .radialWedge.active{
   fill: rgba(0,0,0,.08);
 }
+:is(#shapeTools,#lineTools) button[hidden],
+:is(#shapeTools,#lineTools):not(.expanded) > div:not(.quick){display:none}
+:is(#shapeTools,#lineTools) .quick{justify-content:center}
+:is(#shapeTools,#lineTools).expanded .quick{border-bottom:1px solid #8884;margin-bottom:3px}
+:is(#shapeTools,#lineTools) .expand{font-weight:700;letter-spacing:1px}
+#shapeTools svg{width:28px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6px}
+#shapeTools label{display:flex;align-items:center;gap:4px;font-size:12px;margin:0 4px}
+.node[data-shape="pill"]{border-radius:999px}
+.node[data-shape="rounded"]{border-radius:10px}
+.node[data-shape="box"]{border-radius:0}
+.node[data-shape="oval"]{border-radius:50%;padding:18px 29px}
+.node[data-shape="cloud"]{
+  background:transparent;border:0;padding:24px 34px;
+  border-radius:0;box-shadow:none;
+  filter:drop-shadow(0 5px 6px var(--shadow))
+}
+.node .cloudFace{
+  position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;
+  pointer-events:none;fill:var(--node-fill,var(--node-bg));stroke:var(--node-border);
+  stroke-width:var(--node-border-w);stroke-linejoin:round;
+}
+.node.selected .cloudFace{filter:drop-shadow(0 0 3px #5688c7)}
+.node.droptarget .cloudFace{filter:drop-shadow(0 0 5px #327fe3)}
+.node[data-shape="cloud"].imageBare{padding:0;filter:none}
+.node.imageBare .cloudFace{display:none}
 </style>
 </head>
 <body>
@@ -120,8 +315,129 @@ path.link{
   <div id="world">
     <svg id="links" style="overflow:visible"></svg>
   </div>
-  <div id="addBtn">+</div>
+  <div id="addBtn" aria-label="Add child"></div>
+  <button id="deleteBtn" aria-label="Delete node"></button>
 </div>
+
+<div id="shapeTools" role="toolbar" aria-label="Node style" hidden>
+  <div class="quick">
+    <button class="reuse" title="Apply last node style" aria-label="Apply last node style" hidden></button>
+    <button class="expand" title="More node styles" aria-label="More node styles" aria-expanded="false">•••</button>
+  </div>
+  <div>
+    <button data-shape="pill" title="Pill" aria-label="Pill"><svg><rect x="2" y="4" width="24" height="14" rx="7"/></svg></button>
+    <button data-shape="rounded" title="Rounded rectangle" aria-label="Rounded rectangle"><svg><rect x="2" y="3" width="24" height="16" rx="3"/></svg></button>
+    <button data-shape="box" title="Rectangle" aria-label="Rectangle"><svg><rect x="2" y="3" width="24" height="16"/></svg></button>
+    <button data-shape="oval" title="Oval" aria-label="Oval"><svg><ellipse cx="14" cy="11" rx="12" ry="8"/></svg></button>
+    <button data-shape="cloud" title="Puffy cloud" aria-label="Puffy cloud"><svg viewBox="-8 -8 176 106"><path vector-effect="non-scaling-stroke" d="M0 45 C0 35 7 28 17 27 C13 12 34 3 48 15 C55 -5 96 -5 105 12 C122 1 143 11 140 26 C152 25 160 34 160 45 C160 55 154 62 144 63 C147 77 128 86 114 76 C105 94 65 95 57 78 C42 89 21 81 21 66 C8 66 0 57 0 45 Z"/></svg></button>
+    <button id="shapeReset">Reset</button>
+  </div>
+  <div>
+    <label>Fill <input type="color" class="palette" aria-label="Node fill"></label>
+    <label>Border <input type="color" class="palette" aria-label="Node border"></label>
+    <span class="divider"></span>
+    <button data-width="1" aria-label="Thin" title="Thin"></button>
+    <button data-width="2" aria-label="Medium" title="Medium"></button>
+    <button data-width="4" aria-label="Thick" title="Thick"></button>
+  </div>
+</div>
+<div id="lineTools" role="toolbar" aria-label="Branch lines" hidden>
+  <div class="quick">
+    <button class="reuse" title="Apply last line style" aria-label="Apply last line style" hidden></button>
+    <button class="expand" title="More line styles" aria-label="More line styles" aria-expanded="false">•••</button>
+  </div>
+  <div>
+    <button data-route="straight" aria-label="Straight" title="Straight"><svg viewBox="0 0 24 20"><path d="M2 17L22 3"/></svg></button>
+    <button data-route="bezier" aria-label="Curved" title="Curved"><svg viewBox="0 0 24 20"><path d="M2 17C16 17 8 3 22 3"/></svg></button>
+    <button data-route="elbow" aria-label="Elbow" title="Elbow"><svg viewBox="0 0 24 20"><path d="M2 17H12V3H22"/></svg></button>
+    <span class="divider"></span>
+    <input id="lineColour" type="color" class="palette" aria-label="Line colour" title="Line colour">
+    <button id="lineReset" title="Restore theme lines">Reset</button>
+  </div>
+  <div>
+    <button data-width="1" aria-label="Thin" title="Thin"></button>
+    <button data-width="2" aria-label="Medium" title="Medium"></button>
+    <button data-width="4" aria-label="Thick" title="Thick"></button>
+    <span class="divider"></span>
+    <button data-pattern="solid" aria-label="Solid" title="Solid"></button>
+    <button data-pattern="dashed" aria-label="Dashed" title="Dashed"></button>
+    <button data-pattern="dotted" aria-label="Dotted" title="Dotted"></button>
+  </div>
+</div>
+<div id="textTools" role="toolbar" aria-label="Node options" hidden>
+  <div class="row">
+    <button data-cmd="bold" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button>
+    <button data-cmd="italic" title="Italic (Ctrl+I)" aria-label="Italic"><i>I</i></button>
+    <button data-cmd="underline" title="Underline (Ctrl+U)" aria-label="Underline"><u>U</u></button>
+    <button data-cmd="strikeThrough" title="Strikethrough (Ctrl+Shift+X)" aria-label="Strikethrough"><s>S</s></button>
+    <button id="insertButton" aria-expanded="false" aria-controls="insertPanel">Insert</button>
+    <button id="moreTools" aria-label="More formatting" title="More formatting" aria-expanded="false" aria-controls="textMore">•••</button>
+  </div>
+  <div id="textMore" hidden>
+    <div class="row">
+      <button id="fontButton" aria-label="Font family" aria-expanded="false" aria-controls="fontPanel">Font</button>
+      <label><input id="pixels" type="number" min="0.1" step="any" aria-label="Font size in pixels"> px</label>
+      <button id="applySize" title="Apply font size">Set</button>
+    </div>
+    <div id="fontPanel" hidden>
+      <div class="row">
+        <input type="search" id="fontSearch" placeholder="Search or type a font name" aria-label="Font name">
+        <button id="useFont">Apply</button>
+      </div>
+      <small id="fontNote" role="status"></small>
+      <div id="fontList" role="group" aria-label="Fonts"></div>
+    </div>
+    <div class="row colours">
+      <div id="ink">
+        <button data-cmd="foreColor" title="Apply current text colour">Text</button>
+        <input class="palette" type="color" value="#171717" aria-label="Full text palette">
+      </div>
+      <span class="divider"></span>
+      <div id="marker">
+        <button data-cmd="hiliteColor" title="Highlight the whole node">Highlight</button>
+        <input class="palette" type="color" value="#fff19a" aria-label="Full highlight palette">
+      </div>
+    </div>
+    <div class="row">
+      <button data-cmd="undo" title="Undo" aria-label="Undo">↶</button>
+      <button data-cmd="redo" title="Redo" aria-label="Redo">↷</button>
+      <button data-cmd="subscript" title="Subscript">x₂</button>
+      <button data-cmd="superscript" title="Superscript">x²</button>
+      <button data-cmd="removeFormat" title="Clear formatting">Clear styles</button>
+    </div>
+  </div>
+  <div id="insertPanel" hidden>
+    <div class="row">
+      <button id="pickImage">Image…</button>
+      <button id="pickLink">Hyperlink</button>
+      <button data-cmd="unlink" id="unlink">Unlink</button>
+    </div>
+    <div id="imageOptions" hidden>
+      <div class="row">
+        <button id="borderToggle" aria-label="Image border" aria-pressed="true">Border on</button>
+        <button id="removeImage">Remove image</button>
+      </div>
+    </div>
+    <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+    <div id="linkRow" hidden>
+      <div class="row">
+        <input type="url" id="linkURL" placeholder="https://…" aria-label="Web address">
+        <button id="addLink">Apply</button>
+      </div>
+    </div>
+    <small id="insertStatus" role="status"></small>
+  </div>
+</div>
+<dialog id="imageViewer" aria-label="Enlarged image">
+  <img alt="" draggable="false">
+  <button aria-label="Close image" autofocus>&times;</button>
+</dialog>
+<dialog id="deleteDialog" aria-label="Delete branch?">
+  <form method="dialog">
+    <button autofocus>Cancel</button>
+    <button id="confirmDelete" type="button">Delete branch</button>
+  </form>
+</dialog>
 
 <div id="radialOverlay">
   <div class="dim"></div>
@@ -153,6 +469,8 @@ path.link{
   const world    = document.getElementById("world");
   const linksSvg = document.getElementById("links");
   const addBtn   = document.getElementById("addBtn");
+  const deleteBtn = document.getElementById("deleteBtn");
+  const deleteDialog = document.getElementById("deleteDialog");
   const radialOverlay = document.getElementById("radialOverlay");
   const radialSvg = document.getElementById("radialSvg");
 
@@ -163,6 +481,7 @@ path.link{
   const edges=[];
   let nextId=0;
   let selectedId=null;
+  const selectedIds=new Set();
 
   const DEFAULT_DIST=210;
   const BASE_GAP=22;
@@ -170,9 +489,15 @@ path.link{
   function measure(n){
     const w = n.el.offsetWidth || 120;
     const h = n.el.offsetHeight || 44;
-    return {w,h};
+    return {w:w*n.sizeScale,h:h*n.sizeScale};
+  }
+  function renderFill(node,fill){
+    if(fill) node.el.style.setProperty("--node-fill",fill);
+    else node.el.style.removeProperty("--node-fill");
   }
   function render(n){
+    renderFill(n,n.fill);
+    n.el.style.setProperty("--node-scale",n.sizeScale);
     n.el.style.left = n.x+"px";
     n.el.style.top  = n.y+"px";
   }
@@ -269,7 +594,9 @@ path.link{
     redraw();
   }
   function setEditMode(on){
+    const changed=isEditMode!==!!on;
     isEditMode = !!on;
+    if(changed) redraw();
     if(!isEditMode){
       clearSelection();
       addBtn.style.display = "none";
@@ -298,15 +625,53 @@ path.link{
     applyTransform();
   }
 
+  function resizeSelected(factor){
+    let changed=false;
+    for(const id of selectedIds){
+      const member=nodes.get(id);
+      const next=clamp(member.sizeScale*factor,0.25,4);
+      if(next===member.sizeScale) continue;
+      if(editing && !editing.originalSizes.has(id)) editing.originalSizes.set(id,member.sizeScale);
+      member.sizeScale=next;
+      member.el.style.setProperty("--node-scale",next);
+      changed=true;
+    }
+    if(!changed) return;
+    if(editing){
+      // Defer layout and history until the options bar closes.
+      redraw();
+      placeTools();
+    }else{
+      layoutAndSettleNow();
+      commitState([...selectedIds].join(","));
+    }
+  }
+
+  // Listen above both the canvas and the floating node tools.
+  window.addEventListener("wheel",e=>{
+    if(!(e.ctrlKey || e.altKey) || !isEditMode || !selectedIds.size || viewer.open || deleteDialog.open || radial.open) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if(drag || pendingDrag || plus.down || ptrs.size) return;
+    closeShapes(true);
+    const unit=e.deltaMode===1 ? 16 : e.deltaMode===2 ? viewport.clientHeight : 1;
+    // Shift can translate a vertical wheel into a horizontal one.
+    const delta=e.deltaY || e.deltaX;
+    resizeSelected(Math.exp(-delta*unit*0.001));
+  },{capture:true,passive:false});
+
   viewport.addEventListener("wheel",(e)=>{
     e.preventDefault();
+    closeShapes(true);
+    closeLineTools(true);
+    resizeBurst=null;
     const accel = (e.ctrlKey || e.metaKey) ? 1.6 : 1.0;
     const factor = Math.exp(-e.deltaY * 0.0024 * accel);
+    const focus = screenToWorld(e.clientX, e.clientY);
     const old = scale;
     scale = clamp(scale * factor, 0.35, 4.0);
     if(scale===old) return;
 
-    const focus = screenToWorld(e.clientX, e.clientY);
     const {cx,cy}=center();
     panX = e.clientX - cx - focus.x*scale;
     panY = e.clientY - cy - focus.y*scale;
@@ -321,8 +686,8 @@ path.link{
 
   function serializeState(){
     const nodeList=[...nodes.values()].map(n=>({
-      id:n.id, text:n.el.textContent,
-      x:n.x, y:n.y,
+      id:n.id, text:n.text, fill:n.fill, appearance:n.appearance, placeholder:!!n.placeholder, marks:n.marks || [], image:n.image || null,
+      x:n.x, y:n.y, sizeScale:n.sizeScale,
       isRoot:n.isRoot,
       addSide:n.addSide,
       manual:n.manual,
@@ -337,8 +702,8 @@ path.link{
         down :{children:[...n.sides.get("down").children],  dist:n.sides.get("down").dist,  gap:n.sides.get("down").gap},
       }
     }));
-    const edgeList=edges.map(e=>({parent:e.parent, child:e.child, side:e.side}));
-    return JSON.stringify({ nextId, selectedId, nodeList, edgeList });
+    const edgeList=edges.map(e=>({parent:e.parent, child:e.child, side:e.side, line:e.line || {}}));
+    return JSON.stringify({ nextId, selectedId, selectedIds:[...selectedIds], nodeList, edgeList });
   }
   function clearWorldDom(){
     for(const n of nodes.values()) n.el.remove();
@@ -348,6 +713,7 @@ path.link{
     clearSelection();
   }
   function loadState(json){
+    resizeBurst=null;
     const data=JSON.parse(json);
     clearWorldDom();
     nextId = data.nextId || 0;
@@ -355,12 +721,12 @@ path.link{
     for(const nd of data.nodeList){
       const el=document.createElement("div");
       el.className="node";
-      el.textContent=nd.text;
+      renderLabel(el,nd);
       world.appendChild(el);
 
       const node={
-        id:nd.id, x:nd.x, y:nd.y, el,
-        isRoot:!!nd.isRoot,
+        id:nd.id, text:nd.text, fill:nd.fill || null, appearance:nd.appearance, placeholder:nd.placeholder, marks:nd.marks || [], image:nd.image || null, x:nd.x, y:nd.y, el,
+        isRoot:!!nd.isRoot, sizeScale:nd.sizeScale ?? 1,
         addSide:nd.addSide || "right",
         manual:!!nd.manual,
         parentId:nd.parentId || null,
@@ -374,6 +740,7 @@ path.link{
         ])
       };
 
+      renderShape(node,node.appearance);
       nodes.set(node.id,node);
       if(node.manual && !node.isRoot) node.el.classList.add("manual");
       if(node.collapsed) node.el.classList.add("collapsed");
@@ -382,16 +749,30 @@ path.link{
     }
 
     for(const n of nodes.values()) wireNode(n);
-    for(const e of data.edgeList) edges.push({parent:e.parent, child:e.child, side:e.side});
+    for(const e of data.edgeList) edges.push({parent:e.parent, child:e.child, side:e.side, line:e.line || {}});
 
-    if(data.selectedId && nodes.has(data.selectedId) && isEditMode) selectNode(data.selectedId);
+    if(data.selectedId && nodes.has(data.selectedId) && isEditMode)
+      selectNode(data.selectedId,data.selectedIds);
     else clearSelection();
 
     redraw();
     applyTransform();
   }
-  function commitState(){
+  // Keep a wheel burst undoable immediately, without recording every tick.
+  let resizeBurst=null;
+  document.addEventListener("keyup",e=>{
+    if(e.key==="Control") resizeBurst=null;
+  });
+  document.addEventListener("pointerdown",()=>{resizeBurst=null;},true);
+  function commitState(resizeId=null){
     const snap=serializeState();
+    const now=performance.now();
+    const merge=resizeId && resizeBurst?.id===resizeId && now-resizeBurst.time<400;
+    resizeBurst=resizeId ? {id:resizeId,time:now} : null;
+    if(merge){
+      history[histIndex]=snap;
+      return;
+    }
     if(histIndex>=0 && history[histIndex]===snap) return;
     if(histIndex < history.length-1) history = history.slice(0, histIndex+1);
     history.push(snap);
@@ -408,6 +789,37 @@ path.link{
     loadState(history[histIndex]);
   }
   document.addEventListener("keydown",(e)=>{
+    if(editing || viewer.open || deleteDialog.open || radial.open || pendingDrag) return;
+    if(shapeEdit){
+      if(e.key==="Escape" || (e.key==="Enter" && e.target===document.body)){
+        e.preventDefault();
+        closeShapes(e.key!=="Escape");
+        return;
+      }
+      if((e.ctrlKey || e.metaKey) && ["z","y"].includes(e.key.toLowerCase())) closeShapes(true);
+      else return;
+    }
+    if(lineEdit){
+      if(e.key==="Escape" || e.key==="Enter" && e.target===document.body){
+        e.preventDefault();
+        closeLineTools(e.key!=="Escape");
+        return;
+      }
+      if((e.ctrlKey || e.metaKey) && ["z","y"].includes(e.key.toLowerCase())) closeLineTools(true);
+    }
+    // Plain keys also work in browser shells that reserve Ctrl+wheel.
+    if(selectedIds.size && isEditMode && !plus.down && !ptrs.size &&
+       !e.ctrlKey && !e.metaKey && !e.altKey && ["+","=","-","_"].includes(e.key)){
+      e.preventDefault();
+      resizeSelected(e.key==="-" || e.key==="_" ? 1/1.12 : 1.12);
+      return;
+    }
+    if(e.key==="Escape" && selectedIds.size>1){ clearSelection(); return; }
+    if((e.key==="Enter" || e.key==="F2") && selectedId && e.target===document.body){
+      e.preventDefault();
+      startRename(nodes.get(selectedId));
+      return;
+    }
     const mod = e.ctrlKey || e.metaKey;
     if(!mod) return;
     if(e.key.toLowerCase()==="z" && !e.shiftKey){ e.preventDefault(); undo(); }
@@ -419,33 +831,73 @@ path.link{
   ========================= */
   function clearSelection(){
     selectedId=null;
+    selectedIds.clear();
     nodes.forEach(n=>n.el.classList.remove("selected"));
     addBtn.style.display="none";
+    deleteBtn.style.display="none";
   }
-  function selectNode(id){
+  function selectNode(id,group=[id]){
     if(!isEditMode) return;
+    const active=nodes.get(id);
+    if(!visible(active)){ clearSelection(); return; }
+    const ids=[...group,id];
+    selectedIds.clear();
+    for(const member of ids){
+      const n=nodes.get(member);
+      if(visible(n) && n.parentId===active.parentId) selectedIds.add(member);
+    }
     selectedId=id;
-    nodes.forEach(n=>n.el.classList.remove("selected"));
-    if(!id){ addBtn.style.display="none"; return; }
-    nodes.get(id).el.classList.add("selected");
-    addBtn.style.display="grid";
+    nodes.forEach(n=>n.el.classList.toggle("selected",selectedIds.has(n.id)));
     positionAdd();
   }
+  function toggleSibling(node){
+    const ids=new Set(selectedIds);
+    if(ids.delete(node.id)){
+      if(!ids.size) clearSelection();
+      else selectNode([...ids].at(-1),ids);
+    }else selectNode(node.id,ids);
+  }
   function borderPoint(node, side){
-    const w=node.el.offsetWidth/2;
-    const h=node.el.offsetHeight/2;
+    const size=measure(node);
+    const w=size.w/2, h=size.h/2;
     if(side==="right") return {x:node.x+w, y:node.y};
     if(side==="left")  return {x:node.x-w, y:node.y};
     if(side==="down")  return {x:node.x,   y:node.y+h};
     return {x:node.x,  y:node.y-h};
   }
+  // Intersect the pointer ray with the rounded border, including scaled nodes.
   function pointOnPill(node, angle){
-    const w=node.el.offsetWidth/2;
-    const h=node.el.offsetHeight/2;
-    return { x: node.x + w*Math.cos(angle), y: node.y + h*Math.sin(angle) };
+    const size=measure(node);
+    const w=size.w/2, h=size.h/2;
+    const radius=parseFloat(getComputedStyle(node.el).borderTopLeftRadius)*node.sizeScale;
+    const r=Math.min(w,h,radius);
+    const dx=Math.cos(angle), dy=Math.sin(angle);
+    const shape=node.el.classList.contains("imageBare") ? "" : node.el.dataset.shape;
+    if(shape==="oval"){
+      const t=1/Math.hypot(dx/w,dy/h);
+      return {x:node.x+t*dx,y:node.y+t*dy};
+    }
+    const path=shape==="cloud" && node.el.querySelector(".cloudFace path");
+    let low=0, high=Math.hypot(w,h);
+    for(let i=0;i<14;i++){
+      const t=(low+high)/2;
+      const x=Math.max(0,Math.abs(t*dx)-w+r);
+      const y=Math.max(0,Math.abs(t*dy)-h+r);
+      const inside=path ? path.isPointInFill(new DOMPoint(80+80*t*dx/w,45+45*t*dy/h)) : x*x+y*y<=r*r;
+      if(inside) low=t;
+      else high=t;
+    }
+    return {x:node.x+low*dx,y:node.y+low*dy};
   }
   function positionAdd(){
+    if(shapeEdit) return;
+    if(editing){ placeTools(); return; }
     if(!selectedId || !isEditMode) return;
+    if(selectedIds.size>1){
+      addBtn.style.display=deleteBtn.style.display="none";
+      return;
+    }
+    addBtn.style.display="grid";
     const n=nodes.get(selectedId);
     if(!n || !n.el.offsetWidth || !n.el.offsetHeight){
       requestAnimationFrame(positionAdd);
@@ -453,53 +905,71 @@ path.link{
     }
     const p=borderPoint(n, n.addSide);
     const {cx,cy}=center();
-    addBtn.style.left=(cx+panX+p.x*scale-16)+"px";
-    addBtn.style.top =(cy+panY+p.y*scale-16)+"px";
+    const horizontal=n.addSide==="left" || n.addSide==="right";
+    const direction=n.addSide==="left" || n.addSide==="up" ? -1 : 1;
+    const x=cx+panX+p.x*scale+(horizontal ? direction*18 : 0);
+    const y=cy+panY+p.y*scale+(horizontal ? 0 : direction*18);
+    deleteBtn.style.display = n.isRoot || plus.dragging ? "none" : "grid";
+    // Above and below a node, turn the pair sideways to keep both outside it.
+    for(const button of [addBtn,deleteBtn]){
+      const sign=n.isRoot ? 0 : button===addBtn ? -1 : 1;
+      button.style.left=(x-18+(horizontal ? 0 : sign*18.5))+"px";
+      button.style.top=(y-18+(horizontal ? sign*18.5 : 0))+"px";
+      button.style.setProperty("--dx",(horizontal ? 0 : -sign*6)+"px");
+      button.style.setProperty("--dy",(horizontal ? -sign*6 : 0)+"px");
+    }
   }
 
   const PLUS_LONGPRESS=320;
-  let plus={down:false, dragging:false, timer:null, start:{x:0,y:0}, previewAngle:0};
+  let plus={down:false,dragging:false};
 
-  addBtn.addEventListener("pointerdown",(e)=>{
+  addBtn.addEventListener("contextmenu",e=>e.preventDefault());
+  addBtn.addEventListener("pointerdown",e=>{
     e.stopPropagation();
-    if(!selectedId || !isEditMode) return;
-    plus.down=true; plus.dragging=false;
-    plus.start={x:e.clientX,y:e.clientY};
+    if(!selectedId || !isEditMode || plus.down || e.button!==0 || !e.isPrimary) return;
+    plus={down:true,dragging:false,pointer:e.pointerId,node:nodes.get(selectedId),
+      x:e.clientX,y:e.clientY,time:e.timeStamp};
     addBtn.setPointerCapture(e.pointerId);
-    plus.timer=setTimeout(()=>{ plus.dragging=true; }, PLUS_LONGPRESS);
   });
-  addBtn.addEventListener("pointermove",(e)=>{
-    if(!plus.down || !selectedId || !isEditMode) return;
-    const moved=Math.hypot(e.clientX-plus.start.x, e.clientY-plus.start.y)>10;
-    if(moved && plus.timer){ clearTimeout(plus.timer); plus.timer=null; }
-    if(!plus.dragging) return;
-
-    const n=nodes.get(selectedId);
+  function trackPlus(e){
+    if(!plus.down || e.pointerId!==plus.pointer || nodes.get(selectedId)!==plus.node) return;
+    if(!plus.dragging && Math.hypot(e.clientX-plus.x,e.clientY-plus.y)<TAP_MOVE_PX) return;
+    plus.dragging=true;
+    const n=plus.node;
     const {cx,cy}=center();
-    const nx=cx+panX+n.x*scale;
-    const ny=cy+panY+n.y*scale;
-
-    const angle=Math.atan2(e.clientY-ny, e.clientX-nx);
-    plus.previewAngle=angle;
-
-    const wp = pointOnPill(n, angle);
-    addBtn.style.left=(cx+panX+wp.x*scale-16)+"px";
-    addBtn.style.top =(cy+panY+wp.y*scale-16)+"px";
-  });
-  addBtn.addEventListener("pointerup",()=>{
-    if(plus.timer){ clearTimeout(plus.timer); plus.timer=null; }
-    if(!selectedId || !isEditMode){ plus.down=false; plus.dragging=false; return; }
-    const n=nodes.get(selectedId);
-
-    if(plus.dragging){
-      n.addSide = sideFromAngle(plus.previewAngle);
-      positionAdd();
-      commitState();
-    } else {
-      addChild(n, n.addSide);
+    const dx=e.clientX-(cx+panX+n.x*scale), dy=e.clientY-(cy+panY+n.y*scale);
+    if(Math.hypot(dx,dy)<4) return;
+    const angle=Math.atan2(dy,dx);
+    plus.side=sideFromAngle(angle);
+    deleteBtn.style.display="none";
+    addBtn.style.removeProperty("--dx");
+    addBtn.style.removeProperty("--dy");
+    const wp=pointOnPill(n,angle);
+    addBtn.style.left=(cx+panX+wp.x*scale-18)+"px";
+    addBtn.style.top=(cy+panY+wp.y*scale-18)+"px";
+  }
+  addBtn.addEventListener("pointermove",trackPlus);
+  function endPlus(e){
+    if(!plus.down || e.pointerId!==plus.pointer) return;
+    if(e.type==="pointerup") trackPlus(e);
+    const gesture=plus;
+    plus={down:false,dragging:false};
+    const n=gesture.node;
+    if(e.type==="pointerup" && isEditMode && nodes.get(selectedId)===n){
+      if(gesture.dragging){
+        if(gesture.side && gesture.side!==n.addSide){
+          n.addSide=gesture.side;
+          commitState();
+        }
+      }else if(e.timeStamp-gesture.time<PLUS_LONGPRESS){
+        addChild(n,n.addSide,e.shiftKey);
+      }
     }
-    plus.down=false; plus.dragging=false;
-  });
+    positionAdd();
+  }
+  addBtn.addEventListener("pointerup",endPlus);
+  addBtn.addEventListener("pointercancel",endPlus);
+  addBtn.addEventListener("lostpointercapture",endPlus);
 
   /* =========================
      Collapse / expand
@@ -507,7 +977,7 @@ path.link{
   const TAP_MOVE_PX = 10;
   function toggleCollapse(id){
     const n=nodes.get(id);
-    if(!n) return;
+    if(!n || !n.children.length) return;
 
     n.collapsed = !n.collapsed;
     if(n.collapsed){
@@ -550,15 +1020,15 @@ path.link{
   /* =========================
      Create / add child
   ========================= */
-  function createNode({text,x,y,isRoot=false, addSide="right"}){
+  function createNode({text,x,y,isRoot=false, addSide="right", marks=[], fill=null}){
     const id=(++nextId)+"";
     const el=document.createElement("div");
     el.className="node";
-    el.textContent=text;
+    renderLabel(el,{text,marks});
     world.appendChild(el);
 
     const node={
-      id,x,y,el,isRoot,
+      id,x,y,el,isRoot,text,marks,fill,sizeScale:1,
       addSide,
       manual:false,
       parentId:null,
@@ -576,13 +1046,28 @@ path.link{
     wireNode(node);
     return node;
   }
-  function addChild(parent, side){
+  function addChild(parent, side, straight=false){
     if(!isEditMode) return;
-    const child=createNode({text:"Node", x:parent.x, y:parent.y, addSide:side});
+    // Expand and add in one history step, retaining nested collapse flags.
+    if(parent.collapsed){
+      parent.collapsed=false;
+      parent.el.classList.remove("collapsed");
+      showSubtree(parent.id);
+    }
+    // Flatten explicit formatting once. Later runs win conflicts on mixed labels.
+    const text="Node";
+    const style={};
+    for(const mark of parent.marks) Object.assign(style,mark.style);
+    delete style.href;
+    const marks=Object.keys(style).length ? [{from:0,to:text.length,style}] : [];
+    const child=createNode({text, marks, fill:parent.fill, x:parent.x, y:parent.y, addSide:side});
+    child.placeholder=true;
     child.parentId=parent.id;
     parent.children.push(child.id);
     parent.sides.get(side).children.push(child.id);
-    edges.push({parent:parent.id, child:child.id, side});
+    const line={...findEdge(parent.parentId,parent.id)?.line};
+    if(straight) line.route="straight";
+    edges.push({parent:parent.id, child:child.id, side, line});
     child.addSide = parent.addSide;
 
     layoutAndSettleNow();
@@ -605,6 +1090,62 @@ path.link{
     }
     return out;
   }
+  function deleteNode(node){
+    if(!isEditMode || !node || node.isRoot || nodes.get(selectedId)!==node) return;
+    const parent=nodes.get(node.parentId);
+    if(!parent) return;
+
+    const removed=subtreeIds(node.id);
+    clearSelection();
+    removeFromArray(parent.children, node.id);
+    for(const side of parent.sides.values()) removeFromArray(side.children, node.id);
+    for(let i=edges.length-1; i>=0; i--){
+      if(removed.has(edges[i].child)) edges.splice(i,1);
+    }
+    for(const id of removed){
+      nodes.get(id).el.remove();
+      nodes.delete(id);
+    }
+    layoutAndSettleNow();
+    commitState();
+  }
+
+  deleteBtn.addEventListener("pointerdown", e=>e.stopPropagation());
+  deleteBtn.addEventListener("click", e=>{
+    e.stopPropagation();
+    const node=nodes.get(selectedId);
+    if(!isEditMode || !node || node.isRoot || plus.down || drag || pendingDrag || ptrs.size) return;
+    cancelPendingUndo();
+    if(!node.children.length){
+      deleteNode(node);
+      return;
+    }
+
+    const count=subtreeIds(node.id).size;
+    const confirm=document.getElementById("confirmDelete");
+    deleteDialog.style.setProperty("--delete-color",currentPresetKey==="presentation" ? "#ff9a90" : "#b42318");
+    confirm.textContent="Delete "+count+" nodes";
+    confirm.onclick=()=>{
+      deleteDialog.close();
+      deleteNode(node);
+    };
+    deleteDialog.showModal();
+    positionDeleteDialog();
+  });
+
+  function positionDeleteDialog(){
+    if(!deleteDialog.open) return;
+    const anchor=deleteBtn.getBoundingClientRect();
+    const w=deleteDialog.offsetWidth, h=deleteDialog.offsetHeight;
+    const x=anchor.right+4+w+8<=innerWidth ? anchor.right+4 : anchor.left-w-4;
+    deleteDialog.style.left=clamp(x,8,innerWidth-w-8)+"px";
+    deleteDialog.style.top=clamp(anchor.top+8,8,innerHeight-h-8)+"px";
+  }
+  window.addEventListener("resize",()=>requestAnimationFrame(positionDeleteDialog));
+  deleteDialog.addEventListener("click",e=>{
+    if(e.target===deleteDialog) deleteDialog.close();
+  });
+
   function findEdge(parentId, childId){
     for(const e of edges){
       if(e.parent===parentId && e.child===childId) return e;
@@ -905,6 +1446,267 @@ path.link{
     }
   }
 
+  const shapeTools=document.getElementById("shapeTools");
+  const [shapeFill,shapeBorder]=shapeTools.querySelectorAll("input");
+  const cloudPath=shapeTools.querySelector('[data-shape="cloud"] path');
+  let shapeEdit=null, lastShape=null, lastLine=null;
+  function expandStyles(bar,expanded){
+    bar.classList.toggle("expanded",expanded);
+    bar.querySelector(".expand").setAttribute("aria-expanded",String(expanded));
+  }
+  function prepareStyles(bar,last){
+    expandStyles(bar,false);
+    const reuse=bar.querySelector(".reuse");
+    reuse.hidden=!last;
+    if(!last) return;
+    const css=getComputedStyle(document.documentElement);
+    const node=bar===shapeTools;
+    const fallback=css.getPropertyValue("--node-radius").trim()==="999px" ? "pill" : "rounded";
+    const selector=node ? "[data-shape="+(last.shape || fallback)+"]" : "[data-route="+(last.route || connectorStyle)+"]";
+    const icon=bar.querySelector(selector+" svg").cloneNode(true);
+    icon.style.stroke=node ? last.border || "var(--node-border)" : last.colour || "var(--link)";
+    icon.style.strokeWidth=(last.width || 2)+"px";
+    if(node) icon.style.fill=last.fill || "var(--node-bg)";
+    else icon.style.strokeDasharray=last.pattern==="dashed" ? "5 4" : last.pattern==="dotted" ? "0.1 5" : "none";
+    reuse.replaceChildren(icon);
+  }
+
+  function ensureCloud(el){
+    const cloud=el.querySelector(":scope > .cloudFace");
+    if(el.dataset.shape!=="cloud"){cloud?.remove();return;}
+    if(cloud) return;
+    const svg=document.createElementNS(linksSvg.namespaceURI,"svg");
+    svg.setAttribute("class","cloudFace");
+    svg.setAttribute("aria-hidden","true");
+    svg.setAttribute("viewBox","0 0 160 90");
+    svg.setAttribute("preserveAspectRatio","none");
+    svg.appendChild(cloudPath.cloneNode());
+    el.appendChild(svg);
+  }
+  function renderShape(n,appearance){
+    const el=n.el;
+    el.dataset.shape=appearance?.shape || "";
+    el.style.setProperty("--node-border",appearance?.border || "");
+    el.style.setProperty("--node-border-w",appearance?.width ? appearance.width+"px" : "");
+    ensureCloud(el);
+  }
+  function nearBorder(node,e){
+    const box=node.el.getBoundingClientRect();
+    const dx=e.clientX-box.left-box.width/2, dy=e.clientY-box.top-box.height/2;
+    const tolerance=Math.min(e.pointerType==="touch" ? 13 : 9, Math.min(box.width,box.height)*0.28);
+    const distance=Math.hypot(dx,dy);
+    if(distance<1) return false;
+    const point=pointOnPill(node,Math.atan2(dy,dx));
+    return distance>=Math.hypot(point.x-node.x,point.y-node.y)*scale-tolerance;
+  }
+  function previewShapes(){
+    const {items,node}=shapeEdit;
+    for(const item of items){
+      renderShape(item.node,item.appearance);
+      renderFill(item.node,item.fill);
+    }
+    const css=getComputedStyle(document.documentElement);
+    const current=items.find(item=>item.node===node);
+    shapeFill.value=current.fill || css.getPropertyValue("--node-bg").trim();
+    shapeBorder.value=current.appearance.border || css.getPropertyValue("--node-border").trim();
+    const theme=css.getPropertyValue("--node-radius").trim()==="999px" ? "pill" : "rounded";
+    for(const button of shapeTools.querySelectorAll("[data-shape],[data-width]")){
+      const active=items.every(({appearance:a})=>button.dataset.shape
+        ? (a.shape || theme)===button.dataset.shape
+        : (a.width || 2)===Number(button.dataset.width));
+      button.setAttribute("aria-pressed",String(active));
+    }
+    redraw();
+    const r=node.el.getBoundingClientRect(), w=shapeTools.offsetWidth,h=shapeTools.offsetHeight;
+    shapeTools.style.left=clamp((r.left+r.right-w)/2,6,innerWidth-w-6)+"px";
+    shapeTools.style.top=clamp(r.top>h+20 ? r.top-h-14 : r.bottom+14,6,innerHeight-h-6)+"px";
+  }
+  function openShapes(node){
+    cancelPendingUndo();
+    const items=[...selectedIds].map(id=>{
+      const member=nodes.get(id);
+      return {node:member,appearance:{...member.appearance},fill:member.fill};
+    });
+    shapeEdit={node,items};
+    prepareStyles(shapeTools,lastShape);
+    shapeTools.hidden=false;
+    addBtn.style.display=deleteBtn.style.display="none";
+    previewShapes();
+  }
+  function closeShapes(save){
+    if(!shapeEdit) return;
+    let changed=false;
+    for(const {node,appearance,fill} of shapeEdit.items){
+      if(save && (fill!==node.fill || JSON.stringify(appearance)!==JSON.stringify(node.appearance || {}))){
+        node.fill=fill;
+        node.appearance=appearance;
+        changed=true;
+      }
+      renderShape(node,node.appearance);
+      renderFill(node,node.fill);
+    }
+    if(save && shapeEdit.chosen){
+      const item=shapeEdit.items.find(item=>item.node===shapeEdit.node);
+      lastShape={...item.appearance,fill:item.fill};
+    }
+    shapeEdit=null;
+    shapeTools.hidden=true;
+    if(changed){layoutAndSettleNow(); commitState();}
+    else{redraw();positionAdd();}
+  }
+  shapeTools.addEventListener("click",e=>{
+    const button=e.target.closest("button");
+    if(!button || !shapeEdit) return;
+    if(button.classList.contains("expand")){
+      expandStyles(shapeTools,!shapeTools.classList.contains("expanded"));
+      previewShapes();
+      return;
+    }
+    shapeEdit.chosen=button.id!=="shapeReset";
+    for(const item of shapeEdit.items){
+      if(button.classList.contains("reuse")){
+        const {fill,...appearance}=lastShape;
+        item.appearance=appearance;
+        item.fill=fill;
+      }else if(button.id==="shapeReset"){item.appearance={};item.fill=null;}
+      else if(button.dataset.shape) item.appearance.shape=button.dataset.shape;
+      else item.appearance.width=Number(button.dataset.width);
+    }
+    previewShapes();
+  });
+  shapeTools.addEventListener("input",e=>{
+    if(!shapeEdit) return;
+    shapeEdit.chosen=true;
+    for(const item of shapeEdit.items){
+      if(e.target===shapeFill) item.fill=e.target.value;
+      else item.appearance.border=e.target.value;
+    }
+    previewShapes();
+  });
+  document.addEventListener("pointerdown",e=>{
+    if(shapeEdit && !shapeTools.contains(e.target)) closeShapes(true);
+  },true);
+  window.addEventListener("resize",()=>{if(shapeEdit) previewShapes();});
+
+  const lineTools=document.getElementById("lineTools");
+  const lineColour=document.getElementById("lineColour");
+  let lineEdit=null, linePress=null;
+
+  function lineStyle(edge){
+    if(!lineEdit?.branch.has(edge.child)) return edge.line || {};
+    return {...(lineEdit.reset ? {} : edge.line),...lineEdit.patch};
+  }
+  function updateLineTools(){
+    const styles=[...lineEdit.roots].map(lineStyle);
+    const css=getComputedStyle(document.documentElement);
+    lineColour.value=styles.at(-1).colour || css.getPropertyValue("--link").trim();
+    const defaultWidth=Math.round(parseFloat(css.getPropertyValue("--link-w")));
+    for(const button of lineTools.querySelectorAll("button[data-route],button[data-width],button[data-pattern]")){
+      const d=button.dataset;
+      const active=styles.every(style=>d.route===(style.route || connectorStyle) ||
+        Number(d.width)===(style.width || defaultWidth) || d.pattern===(style.pattern || "solid"));
+      button.setAttribute("aria-pressed",String(active));
+    }
+    redraw();
+  }
+  function openLineTools(edge,x,y,extend){
+    cancelPendingUndo();
+    if(extend && lineEdit){
+      if(!lineEdit.roots.delete(edge)) lineEdit.roots.add(edge);
+      if(!lineEdit.roots.size){ closeLineTools(false); return; }
+    }else{
+      // Clicking an incoming line of a sibling selection targets the same group.
+      const roots=new Set();
+      if(selectedIds.size>1 && (selectedIds.has(edge.child) || extend)){
+        for(const item of edges) if(selectedIds.has(item.child)) roots.add(item);
+      }
+      roots.add(edge);
+      lineEdit={roots,branch:new Set(),patch:{},reset:false};
+      prepareStyles(lineTools,lastLine);
+    }
+    clearSelection();
+    // Rebuild the union after a toggle so overlapping subtrees are styled once.
+    lineEdit.branch.clear();
+    for(const root of lineEdit.roots){
+      for(const id of subtreeIds(root.child)) lineEdit.branch.add(id);
+    }
+    lineTools.hidden=false;
+    lineEdit.anchor={x,y};
+    placeLineTools();
+    updateLineTools();
+  }
+  function placeLineTools(){
+    const {x,y}=lineEdit.anchor;
+    const w=lineTools.offsetWidth,h=lineTools.offsetHeight;
+    const left=clamp(x-w/2,6,innerWidth-w-6);
+    const nearby=[...nodes.values()].filter(visible).map(n=>n.el.getBoundingClientRect())
+      .filter(r=>r.right>left-8 && r.left<left+w+8);
+    // Try the nearest clear space above or below the chosen line.
+    const positions=[y-h-16,y+16,...nearby.flatMap(r=>[r.top-h-10,r.bottom+10])];
+    let best=Infinity, top=6;
+    for(const candidate of positions){
+      const t=clamp(candidate,6,innerHeight-h-6);
+      const overlaps=nearby.filter(r=>r.bottom>t-8 && r.top<t+h+8).length;
+      const coversTap=t<y+8 && t+h>y-8;
+      const score=(overlaps+Number(coversTap))*innerHeight+Math.abs(t+h/2-y);
+      if(score<best){ best=score; top=t; }
+    }
+    lineTools.style.left=left+"px";
+    lineTools.style.top=top+"px";
+  }
+  function closeLineTools(save){
+    if(!lineEdit) return;
+    let changed=false;
+    if(save && (lineEdit.reset || Object.keys(lineEdit.patch).length)){
+      for(const edge of edges){
+        if(!lineEdit.branch.has(edge.child)) continue;
+        const next=lineStyle(edge);
+        if(JSON.stringify(next)===JSON.stringify(edge.line || {})) continue;
+        edge.line=next;
+        changed=true;
+      }
+    }
+    if(save && Object.keys(lineEdit.patch).length){
+      lastLine={...[...lineEdit.roots].at(-1).line};
+    }
+    lineEdit=null;
+    lineTools.hidden=true;
+    if(changed) commitState();
+    if(save) linksSvg.querySelectorAll("use.active").forEach(hit=>hit.classList.remove("active"));
+    else redraw();
+  }
+  lineTools.addEventListener("click",e=>{
+    const button=e.target.closest("button");
+    if(!button || !lineEdit) return;
+    const d=button.dataset;
+    if(button.classList.contains("expand")){
+      expandStyles(lineTools,!lineTools.classList.contains("expanded"));
+      placeLineTools();
+      return;
+    }
+    if(button.classList.contains("reuse")){
+      lineEdit.reset=true;
+      lineEdit.patch={...lastLine};
+    }else if(button.id==="lineReset"){
+      lineEdit.reset=true;
+      lineEdit.patch={};
+    }else if(d.route) lineEdit.patch.route=d.route;
+    else if(d.width) lineEdit.patch.width=Number(d.width);
+    else if(d.pattern) lineEdit.patch.pattern=d.pattern;
+    updateLineTools();
+  });
+  lineColour.addEventListener("input",()=>{
+    if(!lineEdit) return;
+    lineEdit.patch.colour=lineColour.value;
+    updateLineTools();
+  });
+  document.addEventListener("pointerdown",e=>{
+    if(!lineEdit || lineTools.contains(e.target)) return;
+    if(e.shiftKey && e.button===0 && e.target.closest("#links use")) return;
+    closeLineTools(true);
+  },true);
+  window.addEventListener("resize",()=>closeLineTools(true));
+
   function redraw(){
     linksSvg.innerHTML="";
 
@@ -926,7 +1728,19 @@ path.link{
       const path=document.createElementNS("http://www.w3.org/2000/svg","path");
       path.setAttribute("class","link");
 
-      if(connectorStyle==="elbow"){
+      const style=lineStyle(e);
+      path.id="edge-"+c.id;
+      if(style.colour) path.style.setProperty("--link",style.colour);
+      if(style.width) path.style.setProperty("--link-w",style.width+"px");
+      if(style.pattern==="dashed") path.style.setProperty("--dash","9 6");
+      if(style.pattern==="dotted"){
+        path.style.setProperty("--dash","0.1 7");
+        path.style.strokeLinecap="round";
+      }
+      if(style.route==="straight"){
+        const start=borderPoint(p,side), end=borderPoint(c,opposite(side));
+        path.setAttribute("d",["M",start.x,start.y,"L",end.x,end.y].join(" "));
+      }else if((style.route || connectorStyle)==="elbow"){
         path.setAttribute("d", elbowPath(p,c,side));
       } else {
         const rects=[];
@@ -935,9 +1749,26 @@ path.link{
           rects.push(r);
         }
         const b = detouredBezier(p,c,side,rects);
+        // A deliberately curved line should still bend between aligned nodes.
+        if(style.route==="bezier" && (dx===0 || dy===0)){
+          const axis=dx===0 ? "x" : "y";
+          if(b.c1[axis]===b.s[axis] && b.c2[axis]===b.s[axis]){
+            const bend=Math.min(40,Math.hypot(b.s.x-b.t.x,b.s.y-b.t.y)/4);
+            b.c1[axis]-=bend;
+            b.c2[axis]-=bend;
+          }
+        }
         path.setAttribute("d", `M ${b.s.x} ${b.s.y} C ${b.c1.x} ${b.c1.y}, ${b.c2.x} ${b.c2.y}, ${b.t.x} ${b.t.y}`);
       }
       linksSvg.appendChild(path);
+      if(isEditMode){
+        // Reuse the geometry to give thin or dotted lines a continuous tap area.
+        const hit=document.createElementNS(linksSvg.namespaceURI,"use");
+        hit.setAttribute("href","#"+path.id);
+        hit.dataset.child=c.id;
+        if(lineEdit?.roots.has(e)) hit.classList.add("active");
+        linksSvg.appendChild(hit);
+      }
     }
   }
 
@@ -949,64 +1780,712 @@ path.link{
   let pendingDrag=null;
   let currentDropTargetId=null;
 
+  // The draft uses the browser's native selection and typing history. Only
+  // plain text and whitelisted style ranges enter the map's history.
+  const tools=document.getElementById("textTools");
+  const more=document.getElementById("textMore");
+  const expand=document.getElementById("moreTools");
+  const fontButton=document.getElementById("fontButton");
+  const fontPanel=document.getElementById("fontPanel");
+  const fontSearch=document.getElementById("fontSearch");
+  const fontList=document.getElementById("fontList");
+  const fontNote=document.getElementById("fontNote");
+  const basicFonts=["Arial","Georgia","Times New Roman","monospace","sans-serif","serif"];
+  let deviceFonts=null;
+  function fontLabel(face){
+    return face==="system-ui" ? "Font" : face;
+  }
+  function validFace(face){
+    return face && !/[\x00-\x1f,";{}\\]/.test(face);
+  }
+  function currentFace(el){
+    const font=el.closest("font[face]");
+    return font?.face || "system-ui";
+  }
+  function listFonts(){
+    const filter=fontSearch.value.trim().toLowerCase();
+    const rows=document.createDocumentFragment();
+    for(const face of deviceFonts || basicFonts){
+      if(!fontLabel(face).toLowerCase().includes(filter)) continue;
+      const button=document.createElement("button");
+      button.dataset.face=face;
+      button.textContent=fontLabel(face);
+      button.style.fontFamily=face;
+      button.setAttribute("aria-pressed",String(face===fontButton.dataset.face));
+      rows.appendChild(button);
+    }
+    fontList.replaceChildren(rows);
+    fontList.scrollTop=0;
+  }
+  function closeFonts(){
+    fontPanel.hidden=true;
+    fontButton.setAttribute("aria-expanded","false");
+  }
+  async function openFonts(){
+    fontSearch.value="";
+    fontNote.textContent="";
+    fontPanel.hidden=false;
+    fontButton.setAttribute("aria-expanded","true");
+    listFonts();
+    placeTools();
+    fontSearch.focus({preventScroll:true});
+    if(deviceFonts) return;
+    try{
+      if(!window.queryLocalFonts) throw Error();
+      const fonts=await window.queryLocalFonts();
+      const names=[...new Set(fonts.map(font=>font.family).filter(validFace))];
+      if(!names.length) throw Error();
+      deviceFonts=names.sort((a,b)=>a.localeCompare(b));
+      listFonts();
+    }catch{
+      fontNote.textContent="Device list unavailable. Choose a basic font or enter an installed name.";
+    }
+    if(!fontPanel.hidden) placeTools();
+  }
+  function applyFace(face){
+    if(!validFace(face)){
+      fontNote.textContent="Enter a single font family name.";
+      return;
+    }
+    closeFonts();
+    focusDraft();
+    selectIfEmpty();
+    format("fontName",face);
+  }
+  fontSearch.addEventListener("input",listFonts);
+  fontSearch.addEventListener("search",listFonts);
+
+  const pixels=document.getElementById("pixels");
+  const insertPanel=document.getElementById("insertPanel");
+  const insertButton=document.getElementById("insertButton");
+  const linkRow=document.getElementById("linkRow");
+  const linkURL=document.getElementById("linkURL");
+  const imageFile=document.getElementById("imageFile");
+  const statusText=document.getElementById("insertStatus");
+  const removeImage=document.getElementById("removeImage");
+
+  function rememberRange(){
+    const selection=getSelection();
+    if(editing && selection.rangeCount && editing.field.contains(selection.anchorNode) &&
+       editing.field.contains(selection.focusNode)){
+      editing.range=selection.getRangeAt(0).cloneRange();
+    }
+  }
+  function focusDraft(){
+    const {field,range}=editing;
+    if(document.activeElement===field) return;
+    field.focus({preventScroll:true});
+    if(range && field.contains(range.commonAncestorContainer)){
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+    }
+  }
+  function selectIfEmpty(){
+    if(getSelection().isCollapsed) getSelection().selectAllChildren(editing.field);
+  }
+  pixels.addEventListener("input",()=>{ if(editing) editing.sizeTyped=true; });
+  function applyPixels(){
+    const size=pixels.valueAsNumber;
+    if(!Number.isFinite(size) || size<=0){ pixels.reportValidity(); return; }
+    editing.sizeTyped=false;
+    editing.patch.size=size+"px";
+    focusDraft();
+    selectIfEmpty();
+    // Use a temporary native size to split exactly the selected text runs.
+    document.execCommand("fontSize",false,"7");
+    for(const el of editing.field.querySelectorAll('font[size="7"]')){
+      el.removeAttribute("size");
+      el.style.fontSize=size+"px";
+    }
+    redraw();
+    placeTools();
+  }
+
+  for(const picker of tools.querySelectorAll(".palette")){
+    const label=picker.previousElementSibling;
+    const cmd=label.dataset.cmd;
+    const key="mindesigned."+cmd;
+    try{
+      const saved=localStorage.getItem(key);
+      if(/^#[a-f0-9]{6}$/i.test(saved)) picker.value=saved;
+    }catch{}
+    label.dataset.value=picker.value;
+    picker.addEventListener("change",()=>{
+      label.dataset.value=picker.value;
+      try{ localStorage.setItem(key,picker.value); }catch{}
+      if(!editing) return;
+      focusDraft();
+      format(cmd,picker.value);
+    });
+  }
+
+  function webAddress(value){
+    try{
+      const url=new URL(value);
+      if(["https:","http:"].includes(url.protocol) && !url.username && !url.password) return url.href;
+    }catch{}
+    return "";
+  }
+  function showPanel(panel){
+    closeFonts();
+    more.hidden=panel!==more;
+    insertPanel.hidden=panel!==insertPanel;
+    expand.setAttribute("aria-expanded",String(!more.hidden));
+    insertButton.setAttribute("aria-expanded",String(!insertPanel.hidden));
+    placeTools();
+  }
+  function showLink(){
+    rememberRange();
+    showPanel(insertPanel);
+    linkRow.hidden=false;
+    statusText.textContent="";
+    const start=editing.range?.startContainer;
+    const el=start?.nodeType===1 ? start : start?.parentElement;
+    linkURL.value=el?.closest("a")?.href || editing.field.querySelector("a:only-child")?.href || "";
+    placeTools();
+    linkURL.focus({preventScroll:true});
+    linkURL.select();
+  }
+  function applyLink(){
+    const url=webAddress(linkURL.value.trim());
+    if(!url){
+      statusText.textContent="Enter a full http:// or https:// address.";
+      placeTools();
+      return;
+    }
+    focusDraft();
+    selectIfEmpty();
+    format("createLink",url);
+    linkRow.hidden=true;
+    statusText.textContent="";
+    showPanel(null);
+  }
+
+  // A single session-local photo per node. History shares its object URL.
+  const borderToggle=document.getElementById("borderToggle");
+  function imageOptions(image){
+    document.getElementById("imageOptions").hidden=!image;
+    borderToggle.setAttribute("aria-pressed",String(!image?.bare));
+    borderToggle.textContent=image?.bare ? "Border off" : "Border on";
+  }
+  const viewer=document.getElementById("imageViewer");
+  const largeImage=viewer.querySelector("img");
+  viewer.addEventListener("click",()=>viewer.close());
+  viewer.addEventListener("close",()=>largeImage.removeAttribute("src"));
+  function displayImage(target,image){
+    target.classList.toggle("imageBare",!!image?.bare);
+    ensureCloud(target);
+    target.querySelector(":scope > img")?.remove();
+    if(!image) return;
+    const img=document.createElement("img");
+    img.width=image.width;
+    img.height=image.height;
+    img.src=image.src;
+    img.alt=image.name;
+    img.draggable=false;
+    img.title="Click to enlarge";
+    target.prepend(img);
+  }
+  function draftImage(image){
+    if(editing.image && editing.image.src!==editing.originalImage?.src) URL.revokeObjectURL(editing.image.src);
+    const {field,node}=editing;
+    if(image && node.placeholder && field.textContent===node.text){
+      field.replaceChildren();
+    }else if(!image && !field.textContent.trim()){
+      renderLabel(field,{...node,image:null});
+    }
+    editing.image=image;
+    displayImage(editing.field.parentElement,image);
+    imageOptions(image);
+    statusText.textContent="";
+    redraw();
+    placeTools();
+  }
+  imageFile.addEventListener("change",async()=>{
+    const file=imageFile.files[0], session=editing;
+    imageFile.value="";
+    if(!file || !session) return;
+    try{
+      if(!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size>10*1024*1024) throw Error();
+      const bitmap=await createImageBitmap(file);
+      const {width,height}=bitmap;
+      bitmap.close();
+      if(editing!==session) return;
+      const ratio=Math.min(1,200/width,145/height);
+      draftImage({src:URL.createObjectURL(file),name:file.name,bare:!!session.image?.bare,
+        width:Math.max(1,Math.round(width*ratio)),height:Math.max(1,Math.round(height*ratio))});
+    }catch{
+      if(editing===session){
+        statusText.textContent="Choose a valid PNG, JPEG or WebP up to 10 MB.";
+        placeTools();
+      }
+    }
+  });
+
+  function readLabel(field){
+    let raw="";
+    const ranges=[];
+    const walker=document.createTreeWalker(field,NodeFilter.SHOW_TEXT);
+    for(let part; (part=walker.nextNode()); ){
+      const from=raw.length;
+      raw+=part.data.replaceAll("\u00a0"," ");
+      if(!part.length) continue;
+      const style={};
+      const el=part.parentElement;
+      const css=getComputedStyle(el);
+      if(Number(css.fontWeight)>=600) style.bold=true;
+      if(css.fontStyle==="italic") style.italic=true;
+      for(let p=el;p!==field;p=p.parentElement){
+        const rule=getComputedStyle(p);
+        if(p.localName!=="a" && rule.textDecorationLine.includes("underline")) style.underline=true;
+        if(rule.textDecorationLine.includes("line-through")) style.strike=true;
+        if(p.matches("sup,sub")) style.script=p.localName;
+        if(!style.size && p.style.fontSize) style.size=p.style.fontSize;
+        if(p.matches("a[href]") && webAddress(p.href)) style.href=webAddress(p.href);
+        if(p.matches("font[color]") || p.style.color) style.color=css.color;
+      }
+      const face=currentFace(el);
+      if(face!=="system-ui" && validFace(face)) style.face=face;
+      if(!Object.keys(style).length) continue;
+      const last=ranges.at(-1);
+      if(last && last.to===from && JSON.stringify(last.style)===JSON.stringify(style)) last.to=raw.length;
+      else ranges.push({from,to:raw.length,style});
+    }
+    const offset=raw.length-raw.trimStart().length;
+    const text=raw.trim();
+    const marks=ranges.map(r=>({from:Math.max(0,r.from-offset),to:Math.min(text.length,r.to-offset),style:r.style}))
+      .filter(r=>r.to>r.from);
+    return {text,marks};
+  }
+
+  function renderLabel(target,node){
+    target.replaceChildren();
+    if(node.image && node.placeholder){
+      if(target.classList.contains("node")) displayImage(target,node.image);
+      return;
+    }
+    let pos=0;
+    for(const {from,to,style} of node.marks || []){
+      if(from>pos) target.append(node.text.slice(pos,from));
+      let parent=target;
+      function wrap(tag){
+        const el=document.createElement(tag);
+        parent.appendChild(el);
+        parent=el;
+      }
+      if(style.href && webAddress(style.href)){
+        wrap("a");
+        parent.href=style.href;
+        parent.target="_blank";
+        parent.rel="noopener noreferrer";
+        parent.draggable=false;
+      }
+      if(style.face || style.size || style.color){
+        wrap("font");
+        if(style.face) parent.face=style.face;
+        if(style.size) parent.style.fontSize=style.size;
+        if(style.color) parent.style.color=style.color;
+      }
+      if(style.bold) wrap("b");
+      if(style.italic) wrap("i");
+      if(style.underline) wrap("u");
+      if(style.strike) wrap("s");
+      if(style.script==="sup" || style.script==="sub") wrap(style.script);
+      parent.append(node.text.slice(from,to));
+      pos=to;
+    }
+    if(pos<node.text.length) target.append(node.text.slice(pos));
+    if(!target.isContentEditable && target.classList.contains("node")) displayImage(target,node.image);
+  }
+
+  let editing=null;
+  function placeTools(){
+    if(!editing) return;
+    const r=editing.field.getBoundingClientRect();
+    const view=window.visualViewport;
+    const left=view?.offsetLeft || 0, top=view?.offsetTop || 0;
+    const width=view?.width || innerWidth, height=view?.height || innerHeight;
+    const w=tools.offsetWidth, h=tools.offsetHeight;
+    const y=r.top-h-28;
+    tools.style.left=clamp((r.left+r.right-w)/2,left+6,left+width-w-6)+"px";
+    tools.style.top=clamp(y>=top+6 ? y : r.bottom+28,top+6,top+height-h-6)+"px";
+  }
+  window.visualViewport?.addEventListener("resize",placeTools);
+  window.visualViewport?.addEventListener("scroll",placeTools);
+  function updateTools(){
+    if(!editing) return;
+    const focus=getSelection().focusNode;
+    if(focus && editing.field.contains(focus)){
+      rememberRange();
+      const el=focus.nodeType===1 ? focus : focus.parentElement;
+      const start=getSelection().getRangeAt(0).startContainer;
+      const first=start.nodeType===1 ? start.querySelector("font[face]") || start : start.parentElement;
+      const face=currentFace(first);
+      fontButton.dataset.face=face;
+      fontButton.textContent=fontLabel(face);
+      pixels.value=parseFloat(getComputedStyle(el).fontSize);
+    }
+    for(const button of tools.querySelectorAll("[data-cmd]")){
+      const cmd=button.dataset.cmd;
+      if(["bold","italic","underline","strikeThrough","superscript","subscript"].includes(cmd))
+        button.setAttribute("aria-pressed",String(document.queryCommandState(cmd)));
+    }
+  }
+  document.addEventListener("selectionchange",updateTools);
+  // Apply only explicitly changed attributes. Split unstyled gaps too, keeping
+  // each sibling's own label, hyperlinks and untouched formatting intact.
+  function styleSiblings(session){
+    const {node,patch,clearStyles,fillChanged,fill}=session;
+    if(!clearStyles && !fillChanged && !Object.keys(patch).length) return false;
+    let changed=false;
+    for(const id of selectedIds){
+      if(id===node.id) continue;
+      const sibling=nodes.get(id);
+      const marks=[];
+      function append(from,to,base={}){
+        if(from>=to) return;
+        const style=clearStyles ? {} : {...base};
+        if(base.href) style.href=base.href;
+        for(const [key,value] of Object.entries(patch)){
+          if(value) style[key]=value;
+          else delete style[key];
+        }
+        if(!Object.keys(style).length) return;
+        const last=marks.at(-1);
+        if(last && last.to===from && JSON.stringify(last.style)===JSON.stringify(style)) last.to=to;
+        else marks.push({from,to,style});
+      }
+      let pos=0;
+      for(const mark of sibling.marks){
+        append(pos,mark.from);
+        append(mark.from,mark.to,mark.style);
+        pos=mark.to;
+      }
+      append(pos,sibling.text.length);
+      if(fillChanged && sibling.fill!==fill){
+        sibling.fill=fill;
+        renderFill(sibling,fill);
+        changed=true;
+      }
+      if(JSON.stringify(marks)!==JSON.stringify(sibling.marks)){
+        sibling.marks=marks;
+        renderLabel(sibling.el,sibling);
+        changed=true;
+      }
+    }
+    return changed;
+  }
+  function format(cmd,value){
+    // Native commands keep selection and undo grouped with typing.
+    if(cmd==="hiliteColor" || cmd==="removeFormat"){
+      editing.fillChanged=true;
+      editing.fill=cmd==="hiliteColor" ? value : null;
+      if(cmd==="removeFormat"){
+        editing.clearStyles=true;
+        editing.patch={};
+      }
+      renderFill(editing.node,editing.fill);
+      if(cmd==="hiliteColor") return;
+    }
+    const property={bold:"bold",italic:"italic",underline:"underline",strikeThrough:"strike"}[cmd];
+    const script=cmd==="superscript" || cmd==="subscript";
+    if(cmd==="foreColor" || (selectedIds.size>1 && (property || script || cmd==="removeFormat"))) selectIfEmpty();
+    document.execCommand(cmd,false,value);
+    if(property) editing.patch[property]=document.queryCommandState(cmd);
+    if(script) editing.patch.script=document.queryCommandState(cmd) ? cmd.slice(0,3) : null;
+    if(cmd==="foreColor") editing.patch.color=value;
+    if(cmd==="fontName") editing.patch.face=value==="system-ui" ? null : value;
+    updateTools();
+    redraw();
+    placeTools();
+  }
+  tools.addEventListener("pointerdown",e=>{
+    rememberRange();
+    if(!e.target.closest("input")) e.preventDefault();
+  });
+  tools.addEventListener("mousedown",e=>{
+    if(!e.target.closest("input")) e.preventDefault();
+  });
+  tools.addEventListener("keydown",e=>{
+    if(!editing) return;
+    if(e.key==="Escape"){
+      e.preventDefault();
+      if(!fontPanel.hidden){closeFonts();focusDraft();placeTools();}
+      else if(e.target.matches("input")){focusDraft();showPanel(null);}
+      else editing.finish(false);
+    }
+    if(e.key==="Enter" && e.target.matches("input")){
+      e.preventDefault();
+      if(e.target===fontSearch) applyFace(fontSearch.value.trim());
+      if(e.target===pixels) applyPixels();
+      if(e.target===linkURL) applyLink();
+    }
+  });
+  tools.addEventListener("click",e=>{
+    const button=e.target.closest("button");
+    if(!editing || !button) return;
+    if(button===expand) showPanel(more.hidden ? more : null);
+    else if(button===fontButton){
+      if(fontPanel.hidden) openFonts();
+      else{closeFonts();focusDraft();placeTools();}
+    }
+    else if(button.dataset.face) applyFace(button.dataset.face);
+    else if(button.id==="useFont") applyFace(fontSearch.value.trim());
+    else if(button===insertButton) showPanel(insertPanel.hidden ? insertPanel : null);
+    else if(button.id==="pickImage") imageFile.click();
+    else if(button===removeImage) draftImage(null);
+    else if(button===borderToggle && editing.image){
+      editing.image={...editing.image,bare:!editing.image.bare};
+      editing.field.parentElement.classList.toggle("imageBare",editing.image.bare);
+      imageOptions(editing.image);
+      redraw();
+      placeTools();
+    }
+    else if(button.id==="pickLink") showLink();
+    else if(button.id==="addLink") applyLink();
+    else if(button.id==="applySize") applyPixels();
+    else{
+      focusDraft();
+      format(button.dataset.cmd,button.dataset.value);
+    }
+  });
+
+  function startRename(node){
+    if(!node || editing || !isEditMode || drag || pendingDrag || plus.down || ptrs.size) return;
+    cancelPendingUndo();
+    selectNode(node.id,selectedIds.has(node.id) ? selectedIds : [node.id]);
+    const field=document.createElement("span");
+    field.contentEditable="true";
+    field.setAttribute("aria-label","Node text");
+    field.setAttribute("role","textbox");
+    field.enterKeyHint="done";
+    renderLabel(field,node);
+    editing={field,finish,node,originalSizes:new Map(),patch:{},fill:node.fill,image:node.image || null,originalImage:node.image};
+    statusText.textContent="";
+    linkRow.hidden=insertPanel.hidden=true;
+    insertButton.setAttribute("aria-expanded","false");
+    imageOptions(node.image);
+    addBtn.style.display=deleteBtn.style.display="none";
+    node.el.classList.add("editing");
+    node.el.replaceChildren(field);
+    displayImage(node.el,node.image);
+    tools.hidden=false;
+    closeFonts();
+    more.hidden=true;
+    expand.setAttribute("aria-expanded","false");
+
+    function finish(save){
+      if(editing?.field!==field) return;
+      const draft=save ? readLabel(field) : null;
+      if(draft){
+        draft.image=editing.image;
+        draft.fill=editing.fill;
+        // Keep the generated label and its inherited styles available on removal.
+        draft.placeholder=!!node.placeholder && draft.text===node.text;
+        if(draft.image && !draft.text){
+          draft.placeholder=true;
+          draft.text=node.isRoot ? "Main Theme" : "Node";
+          draft.marks=node.placeholder ? node.marks : [];
+        }
+      }
+      if((!save || !draft.text) && editing.image && editing.image.src!==node.image?.src)
+        URL.revokeObjectURL(editing.image.src);
+      let resized=false;
+      for(const [id,original] of editing.originalSizes){
+        const member=nodes.get(id);
+        if(!save){
+          member.sizeScale=original;
+          member.el.style.setProperty("--node-scale",original);
+        }else if(member.sizeScale!==original) resized=true;
+      }
+      const groupChanged=save && selectedIds.size>1 && styleSiblings(editing);
+      editing=null;
+      tools.hidden=true;
+      const changed=draft?.text && (draft.fill!==node.fill || draft.text!==node.text || draft.image?.src!==node.image?.src ||
+        draft.placeholder!==!!node.placeholder || draft.image?.bare!==node.image?.bare ||
+        JSON.stringify(draft.marks)!==JSON.stringify(node.marks || []));
+      if(changed) Object.assign(node,draft);
+      renderFill(node,node.fill);
+      node.el.classList.remove("editing");
+      renderLabel(node.el,node);
+      if(changed || groupChanged || resized){
+        layoutAndSettleNow();
+        commitState();
+      }else redraw();
+      if(selectedId===node.id) selectNode(node.id,selectedIds);
+    }
+    field.addEventListener("blur",rememberRange);
+    field.addEventListener("input",()=>{ redraw(); placeTools(); });
+    field.addEventListener("paste",e=>{
+      e.preventDefault();
+      format("insertText",e.clipboardData.getData("text/plain").replace(/[\r\n]+/g," "));
+    });
+    field.addEventListener("drop",e=>e.preventDefault());
+    field.addEventListener("beforeinput",e=>{
+      if(["insertParagraph","insertLineBreak"].includes(e.inputType) && !e.isComposing){
+        e.preventDefault();
+        finish(true);
+      }
+    });
+    field.addEventListener("keydown",e=>{
+      e.stopPropagation();
+      if(e.isComposing) return;
+      if(e.key==="Enter" || e.key==="Escape"){
+        e.preventDefault();
+        finish(e.key==="Enter");
+      }else if((e.ctrlKey || e.metaKey) && !e.altKey){
+        if(e.key.toLowerCase()==="k"){e.preventDefault();showLink();return;}
+        const cmd=(e.shiftKey ? {x:"strikeThrough",z:"redo"} : {b:"bold",i:"italic",u:"underline", "\\":"removeFormat"})[e.key.toLowerCase()];
+        if(cmd){ e.preventDefault(); format(cmd); }
+      }
+    });
+    field.focus({preventScroll:true});
+    getSelection().selectAllChildren(field);
+    updateTools();
+    redraw();
+    placeTools();
+  }
+
+  document.addEventListener("pointerdown",e=>{
+    if(!editing || editing.field.contains(e.target) || tools.contains(e.target)) return;
+    // Commit before the next node or canvas handles the same press.
+    if(document.activeElement===pixels && editing.sizeTyped && pixels.valueAsNumber>0) applyPixels();
+    editing.finish(true);
+  },true);
+
+  // A Shift-drag changes distance on each branch's own axis. This also
+  // moves siblings on opposite sides towards or away from the same parent.
+  function branchAxis(node){
+    const parent=nodes.get(node.parentId);
+    const side=findEdge(parent.id,node.id)?.side || sideFromGeometry(node.x-parent.x,node.y-parent.y);
+    return {x:side==="left" ? -1 : side==="right" ? 1 : 0,
+            y:side==="up" ? -1 : side==="down" ? 1 : 0};
+  }
+
   function wireNode(node){
-    let pressStart=null;
-node.el.addEventListener("dblclick",(e)=>{
-      if(!isEditMode) return;
+    let pressStart=null, suppressClick=false;
+    function cancelHold(){
+      clearTimeout(pressStart?.timer);
+      node.el.classList.remove("renameReady");
+    }
+    node.el.addEventListener("contextmenu",e=>{
+      if(!isEditMode || editing?.field.contains(e.target)) return;
+      e.preventDefault();
+      if(e.button===2 && !pressStart) startRename(node);
+    });
+    node.el.addEventListener("click",e=>{
+      if(e.target.closest("a") && (editing || e.detail>1 || suppressClick)) e.preventDefault();
+      if(e.target.matches("img") && node.image && !editing && !suppressClick && !viewer.open){
+        largeImage.src=node.image.src;
+        largeImage.alt=node.image.name;
+        viewer.showModal();
+      }
+    });
+    node.el.addEventListener("dblclick",(e)=>{
+      if(!isEditMode || editing || shapeEdit || e.shiftKey) return;
       e.stopPropagation();
       toggleCollapse(node.id);
     });
 
     node.el.addEventListener("pointerdown",(e)=>{
       e.stopPropagation();
-      pressStart={x:e.clientX,y:e.clientY};
+      if(editing || e.button!==0 || !e.isPrimary || plus.down || ptrs.size) return;
+      suppressClick=false;
+      pressStart={x:e.clientX,y:e.clientY,id:e.pointerId};
 
+      const target=e.target.closest("a,img") || node.el;
+      if(target.matches("a") && !isEditMode){pressStart=null;return;}
       if(!isEditMode){
-        node.el.setPointerCapture(e.pointerId);
+        target.setPointerCapture(e.pointerId);
         return;
       }
 
-      selectNode(node.id);
+      // Delay a plain click on an existing member until we know it isn't a drag.
+      pressStart.shift=e.shiftKey;
+      if(!selectedIds.has(node.id)){
+        selectNode(node.id,e.shiftKey ? selectedIds : [node.id]);
+      }else{
+        pressStart.toggle=e.shiftKey;
+        pressStart.single=selectedIds.size>1 && !e.shiftKey;
+      }
+      target.setPointerCapture(e.pointerId);
+      // Focus on release so touch keyboards receive a user activation.
+      const perimeter=nearBorder(node,e);
+      pressStart.timer=setTimeout(()=>{
+        if(!perimeter){node.el.classList.add("renameReady");return;}
+        pressStart.styling=true;
+        suppressClick=true;
+        pendingDrag=null;
+        openShapes(node);
+      },520);
       if(node.isRoot) return;
-
-      node.el.setPointerCapture(e.pointerId);
+      const subtreeSet=new Set();
+      const axes=new Map();
+      for(const id of selectedIds){
+        const axis=branchAxis(nodes.get(id));
+        for(const member of subtreeIds(id)){
+          subtreeSet.add(member);
+          axes.set(member,axis);
+        }
+      }
       pendingDrag={
+        roots:[...selectedIds],
         nodeId: node.id,
         startX:e.clientX, startY:e.clientY,
-        lastWorld: screenToWorld(e.clientX,e.clientY),
-        movedIds:[...subtreeIds(node.id)],
-        subtreeSet: subtreeIds(node.id),
+        origin:screenToWorld(e.clientX,e.clientY),
+        startNode:{x:node.x,y:node.y},
+        axes,
+        subtreeSet,
         started:false
       };
     });
 
     node.el.addEventListener("pointermove",(e)=>{
       if(!isEditMode) return;
+      if(pressStart?.id!==e.pointerId) return;
+      if(Math.hypot(e.clientX-pressStart.x,e.clientY-pressStart.y)>=DRAG_START_PX) cancelHold();
       if(!pendingDrag || pendingDrag.nodeId!==node.id) return;
 
       const movePx=Math.hypot(e.clientX-pendingDrag.startX, e.clientY-pendingDrag.startY);
       if(!pendingDrag.started && movePx>=DRAG_START_PX){
         pendingDrag.started=true;
         drag=pendingDrag;
-        const n=nodes.get(drag.nodeId);
-        n.manual=true;
-        n.el.classList.add("manual");
+        drag.before=[...drag.subtreeSet].map(id=>{
+          const n=nodes.get(id);
+          return {id,x:n.x,y:n.y,manual:n.manual};
+        });
+        for(const id of drag.roots){
+          const n=nodes.get(id);
+          n.manual=true;
+          n.el.classList.add("manual");
+        }
       }
       if(!drag || drag.nodeId!==node.id) return;
 
       const now=screenToWorld(e.clientX,e.clientY);
-      const dx=now.x-drag.lastWorld.x;
-      const dy=now.y-drag.lastWorld.y;
-      drag.lastWorld=now;
-
-      for(const id of drag.movedIds){
-        const n=nodes.get(id);
-        n.x+=dx; n.y+=dy;
+      const parent=nodes.get(node.parentId);
+      const goal={
+        x:drag.startNode.x+now.x-drag.origin.x,
+        y:drag.startNode.y+now.y-drag.origin.y
+      };
+      const changeDistance=e.shiftKey && drag.roots.length>1;
+      if(e.shiftKey && !changeDistance && parent){
+        if(Math.abs(goal.x-parent.x)>=Math.abs(goal.y-parent.y)) goal.y=parent.y;
+        else goal.x=parent.x;
+      }
+      const dx=goal.x-drag.startNode.x, dy=goal.y-drag.startNode.y;
+      const axis=drag.axes.get(node.id);
+      const distance=dx*axis.x+dy*axis.y;
+      for(const start of drag.before){
+        const n=nodes.get(start.id);
+        const direction=drag.axes.get(start.id);
+        n.x=start.x+(changeDistance ? distance*direction.x : dx);
+        n.y=start.y+(changeDistance ? distance*direction.y : dy);
         render(n);
       }
 
       const wp = screenToWorld(e.clientX,e.clientY);
-      const target = pickDropTarget(wp, drag.subtreeSet);
+      const target = drag.roots.length===1 ? pickDropTarget(wp, drag.subtreeSet) : null;
       const newId = target ? target.id : null;
 
       if(newId !== currentDropTargetId){
@@ -1020,16 +2499,29 @@ node.el.addEventListener("dblclick",(e)=>{
     });
 
     node.el.addEventListener("pointerup",(e)=>{
-      const movedTap=pressStart?Math.hypot(e.clientX-pressStart.x, e.clientY-pressStart.y):999;
+      if(pressStart?.id!==e.pointerId) return;
+      if(pressStart.styling){pressStart=null;return;}
+      const rename=node.el.classList.contains("renameReady");
+      cancelHold();
+      if(rename){
+        suppressClick=true;
+        pressStart=null;
+        pendingDrag=null;
+        startRename(node);
+        return;
+      }
+      const movedTap=Math.hypot(e.clientX-pressStart.x, e.clientY-pressStart.y);
       const didDrag=!!(pendingDrag && pendingDrag.started);
+      suppressClick=didDrag || movedTap>TAP_MOVE_PX || pressStart.shift || pressStart.single;
 
-            if(movedTap<=TAP_MOVE_PX && !didDrag){
-        if(e.shiftKey) toggleCollapse(node.id);
+      if(isEditMode && movedTap<=TAP_MOVE_PX && !didDrag){
+        if(pressStart.toggle) toggleSibling(node);
+        else if(pressStart.single) selectNode(node.id);
       }
 
       if(isEditMode && drag && drag.nodeId===node.id){
         const wp = screenToWorld(e.clientX,e.clientY);
-        const target = pickDropTarget(wp, drag.subtreeSet);
+        const target = drag.roots.length===1 ? pickDropTarget(wp, drag.subtreeSet) : null;
 
         clearDropTarget();
         currentDropTargetId=null;
@@ -1052,11 +2544,24 @@ node.el.addEventListener("dblclick",(e)=>{
       pressStart=null;
     });
 
-    node.el.addEventListener("pointercancel",()=>{
+    node.el.addEventListener("pointercancel",e=>{
+      if(pressStart?.id!==e.pointerId) return;
+      cancelHold();
+      if(pressStart.styling) closeShapes(false);
       pressStart=null;
       clearDropTarget();
       currentDropTargetId=null;
-      if(drag && drag.nodeId===node.id) drag=null;
+      if(drag && drag.nodeId===node.id){
+        for(const previous of drag.before){
+          const n=nodes.get(previous.id);
+          Object.assign(n,previous);
+          n.el.classList.toggle("manual",n.manual);
+          render(n);
+        }
+        drag=null;
+        positionAdd();
+        redraw();
+      }
       if(pendingDrag && pendingDrag.nodeId===node.id) pendingDrag=null;
     });
   }
@@ -1336,6 +2841,9 @@ node.el.addEventListener("dblclick",(e)=>{
   viewport.addEventListener("pointerdown",(e)=>{
     if(radial.open) return;
 
+    const lineId=e.target.dataset.child;
+    linePress=isEditMode && lineId && !ptrs.size && e.button===0 && !plus.down && !pendingDrag
+      ? {id:e.pointerId,child:lineId,x:e.clientX,y:e.clientY,extend:e.shiftKey} : null;
     const bg = isBackgroundTarget(e.target);
     const blocked = (e.target===addBtn || e.target.classList.contains("node"));
     gestureAllowed = bg && !blocked;
@@ -1379,6 +2887,10 @@ node.el.addEventListener("dblclick",(e)=>{
     if(!ptrs.has(e.pointerId)) return;
     ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
 
+    if(linePress && Math.hypot(e.clientX-linePress.x,e.clientY-linePress.y)>TAP_MOVE_PX){
+      linePress=null;
+      closeLineTools(true);
+    }
     if(bgHold.pointerId===e.pointerId){
       const mv = Math.hypot(e.clientX-bgHold.startX, e.clientY-bgHold.startY);
       if(mv > 10){
@@ -1420,6 +2932,14 @@ node.el.addEventListener("dblclick",(e)=>{
   },{passive:true});
 
   function endPtr(e){
+    if(linePress?.id===e.pointerId){
+      const {child,x,y,extend}=linePress;
+      linePress=null;
+      if(e.type==="pointerup" && isEditMode && ptrs.size===1 && Math.hypot(e.clientX-x,e.clientY-y)<=TAP_MOVE_PX){
+        const edge=edges.find(item=>item.child===child);
+        if(edge) openLineTools(edge,x,y,extend);
+      }
+    }
     if(radial.open){
       ptrs.delete(e.pointerId);
       cancelBgHold();
