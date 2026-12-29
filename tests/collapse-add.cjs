@@ -17,7 +17,14 @@ const assert=require('node:assert/strict');
       assert.deepEqual(errors,[]);
     };
     for(const branch of [false,true]){
-      await page.goto(process.argv[2] || 'http://127.0.0.1:8791/app/');
+      if(!branch) await page.goto(process.argv[2] || 'http://127.0.0.1:8791/app/');
+      else{
+        await page.mouse.click(22,22,{delay:590});
+        await page.locator('#filesButton').click();
+        await page.locator('#newMap').click();
+        await page.locator('#confirmOpen').click();
+        await page.locator('#fileDialog').waitFor({state:'hidden'});
+      }
       await node(0).click();
       await add.click();
       if(branch){

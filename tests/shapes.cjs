@@ -51,6 +51,12 @@ const assert=require('node:assert/strict');
     await cloud(0);
     await page.locator('#addBtn').click();
     await page.locator('#addBtn').click();
+    await cloud(1);await cloud(2);
+    for(const i of [1,2]){
+      assert.equal(await node(i).evaluate(el=>el.style.getPropertyValue('--node-border')),'#295985');
+      assert.equal(await node(i).evaluate(el=>el.style.getPropertyValue('--node-border-w')),
+        await node(0).evaluate(el=>el.style.getPropertyValue('--node-border-w')));
+    }
     await node(1).click();
     await node(2).click({modifiers:['Shift']});
     await hold(1,true);
@@ -71,6 +77,7 @@ const assert=require('node:assert/strict');
     await button('Reset').click();
     await away();
     assert.equal(await node(0).locator('.cloudFace').count(),0);
+    await cloud(1);await cloud(2);
     assert.equal(await page.locator('#errorBanner').isVisible(),false);
     assert.deepEqual(errors,[]);
     console.log('Perimeter and centre holds, touch, shapes, undo, reuse, siblings and reset passed');

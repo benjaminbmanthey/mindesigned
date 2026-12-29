@@ -172,7 +172,7 @@ path.link{
   pointer-events:stroke;cursor:pointer
 }
 #links use.active{--hit-ink:rgba(95,149,220,.21);--hit-width:10px}
-:is(#lineTools,#shapeTools){position:fixed;z-index:1000;padding:4px;border-radius:14px;
+:is(#mapTools,#lineTools,#shapeTools){position:fixed;z-index:1000;padding:4px;border-radius:14px;
   background:var(--node-bg);color:var(--node-text);
   border:1px solid color-mix(in srgb,currentColor 16%,transparent);
   box-shadow:0 4px 18px rgba(0,0,0,.14);user-select:none}
@@ -246,41 +246,37 @@ path.link{
 #deleteDialog button:hover{background:color-mix(in srgb, currentColor 8%, transparent)}
 #deleteDialog #confirmDelete{font-weight:600;color:var(--delete-color,#b42318)}
 
-/* Radial overlay */
-#radialOverlay{
-  position:fixed; inset:0;
-  display:none;
-  z-index:1000;
-  touch-action:none;
+.menuGrip{
+  display:grid;place-items:center;position:sticky;top:-4px;z-index:1;
+  height:18px;cursor:grab;touch-action:none;background:var(--node-bg);
 }
-#radialOverlay .dim{
-  position:absolute; inset:0;
-  background:rgba(0,0,0,.06);
+.menuGrip::before{content:"";width:26px;height:3px;border-radius:3px;background:currentColor;opacity:.26}
+.menuGrip:hover::before,.menuGrip:active::before{opacity:.65}
+.menuGrip:active{cursor:grabbing}
+@media(pointer:coarse){.menuGrip{height:26px}}
+#mapTools,#shapeTools,#lineTools{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto}
+#mapTools div:not([hidden]){display:flex;justify-content:space-between;gap:2px;flex-wrap:wrap}
+#saveStatus{
+  position:fixed;right:12px;bottom:12px;z-index:850;pointer-events:none;
+  color:var(--node-text);background:var(--bg);font:12px system-ui;border-radius:9px;
 }
-#radialSvg{
-  position:absolute; left:0; top:0;
-  width:100%; height:100%;
+#saveStatus:not(:empty){padding:5px 9px}
+#saveStatus.warning{color:#972e1e;background:#fff0e9}
+#fileDialog{
+  background:var(--node-bg);color:var(--node-text);max-width:min(300px,75vw);
+  font:14px/1.5 system-ui;border:1px solid #8885;border-radius:16px;
+  box-shadow:0 6px 28px #0002;overflow-wrap:anywhere;
 }
-.radialLabel{
-  font: 700 13px system-ui;
-  fill:#111;
-  pointer-events:none;
-  user-select:none;
-}
-.radialCenter{
-  font: 800 12px system-ui;
-  fill:#111;
-  opacity:.75;
-  pointer-events:none;
-}
-.radialWedge{
-  fill: rgba(255,255,255,.92);
-  stroke: rgba(0,0,0,.18);
-  stroke-width: 1;
-}
-.radialWedge.active{
-  fill: rgba(0,0,0,.08);
-}
+#fileDialog::backdrop{background:#0001}
+#fileMessage{margin:0 0 14px}
+#fileDialog footer{text-align:right}
+#fileDialog button{border:0;border-radius:9px;padding:9px 15px;background:none;color:inherit;cursor:pointer}
+#fileDialog #confirmOpen{background:var(--node-text);color:var(--node-bg)}
+#mapTools #fileActions,#mapTools #themes{border-top:1px solid #8884;padding-top:4px;margin-top:4px}
+#mapTools button{touch-action:manipulation;font:14px system-ui;color:inherit;background:transparent;border:0;
+  border-radius:9px;min-height:36px;padding:0 9px;cursor:pointer}
+#mapTools button:hover{background:#8882}
+#mapTools button:is([aria-pressed=true],[aria-expanded=true]){background:var(--node-text);color:var(--node-bg)}
 :is(#shapeTools,#lineTools) button[hidden],
 :is(#shapeTools,#lineTools):not(.expanded) > div:not(.quick){display:none}
 :is(#shapeTools,#lineTools) .quick{justify-content:center}
@@ -439,9 +435,33 @@ path.link{
   </form>
 </dialog>
 
-<div id="radialOverlay">
-  <div class="dim"></div>
-  <svg id="radialSvg"></svg>
+<div id="saveStatus" role="status"></div>
+<input id="mapFile" type="file" accept=".mindesigned,.json,application/json" hidden>
+<dialog id="fileDialog" aria-labelledby="fileMessage">
+  <p id="fileMessage"></p>
+  <footer>
+    <button id="cancelOpen" autofocus>Close</button>
+    <button id="confirmOpen" hidden>Open</button>
+  </footer>
+</dialog>
+<div id="mapTools" role="toolbar" aria-label="Map options" hidden>
+  <div>
+    <button id="filesButton" aria-controls="fileActions" aria-expanded="false">Files</button>
+    <button id="toggleMode">View mode</button>
+    <button id="themeButton" aria-controls="themes" aria-expanded="false">Theme</button>
+    <button id="recenter">Recentre</button>
+  </div>
+  <div id="fileActions" hidden>
+    <button id="newMap">New</button>
+    <button id="downloadMap">Download</button>
+    <button id="openMap">Open</button>
+    <button id="recoverMap" hidden>Restore previous</button>
+  </div>
+  <div id="themes" hidden>
+    <button data-theme="clarity">Clarity</button>
+    <button data-theme="structure">Structure</button>
+    <button data-theme="presentation">Presentation</button>
+  </div>
 </div>
 
 <script>
@@ -471,8 +491,7 @@ path.link{
   const addBtn   = document.getElementById("addBtn");
   const deleteBtn = document.getElementById("deleteBtn");
   const deleteDialog = document.getElementById("deleteDialog");
-  const radialOverlay = document.getElementById("radialOverlay");
-  const radialSvg = document.getElementById("radialSvg");
+  const mapTools=document.getElementById("mapTools");
 
   /* =========================
      MODEL (declare EARLY so redraw/presets can't crash)
@@ -606,7 +625,7 @@ path.link{
   /* =========================
      CAMERA
   ========================= */
-  let scale = 1, panX = 0, panY = 0;
+  let scale = 1, panX = 0, panY = 0, minZoom = 0.35;
   function center(){ return {cx: viewport.clientWidth/2, cy: viewport.clientHeight/2}; }
   function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 
@@ -621,7 +640,32 @@ path.link{
     return { x:(x-(cx+panX))/scale, y:(y-(cy+panY))/scale };
   }
   function recenter(){
-    panX = 0; panY = 0; scale = 1;
+    // Measure in map coordinates so repeated fits ignore the previous camera.
+    let left=Infinity, right=-Infinity, top=Infinity, bottom=-Infinity;
+    function include(x,y,w,h){
+      left=Math.min(left,x);
+      right=Math.max(right,x+w);
+      top=Math.min(top,y);
+      bottom=Math.max(bottom,y+h);
+    }
+    for(const node of nodes.values()){
+      if(!visible(node)) continue;
+      const {w,h}=measure(node);
+      include(node.x-w/2,node.y-h/2,w,h);
+    }
+    if(!Number.isFinite(left)) return;
+    if(linksSvg.childElementCount){
+      const {x,y,width,height}=linksSvg.getBBox();
+      include(x,y,width,height);
+    }
+    const {cx,cy}=center();
+    if(!cx || !cy) return;
+    const margin=Math.min(32,cx/8,cy/8);
+    scale=Math.min(1,2*(cx-margin)/(right-left),2*(cy-margin)/(bottom-top));
+    // A large map can fit below the normal limit. Avoid snapping back on zoom.
+    minZoom=Math.min(0.35,scale);
+    panX=-(left+right)*scale/2;
+    panY=-(top+bottom)*scale/2;
     applyTransform();
   }
 
@@ -647,9 +691,10 @@ path.link{
     }
   }
 
-  // Listen above both the canvas and the floating node tools.
+  // Plain scrolling belongs to the selection on the canvas, but to menus over tools.
   window.addEventListener("wheel",e=>{
-    if(!(e.ctrlKey || e.altKey) || !isEditMode || !selectedIds.size || viewer.open || deleteDialog.open || radial.open) return;
+    if(!isEditMode || !selectedIds.size || viewer.open || deleteDialog.open || !mapTools.hidden) return;
+    if(!viewport.contains(e.target) && !e.ctrlKey && !e.altKey) return;
     e.preventDefault();
     e.stopPropagation();
     if(drag || pendingDrag || plus.down || ptrs.size) return;
@@ -669,7 +714,7 @@ path.link{
     const factor = Math.exp(-e.deltaY * 0.0024 * accel);
     const focus = screenToWorld(e.clientX, e.clientY);
     const old = scale;
-    scale = clamp(scale * factor, 0.35, 4.0);
+    scale = clamp(scale * factor, minZoom, 4.0);
     if(scale===old) return;
 
     const {cx,cy}=center();
@@ -683,6 +728,401 @@ path.link{
   ========================= */
   let history=[];
   let histIndex=-1;
+
+  // Portable v1 documents share the history model, without transient UI state.
+  const media=new Map();
+  const MiB=1024*1024, fileLimit=64*MiB;
+  const imageTypes=["image/png","image/jpeg","image/webp"];
+  function rememberImage(blob){
+    const src=URL.createObjectURL(blob);
+    media.set(src,blob);
+    return src;
+  }
+  function forgetImage(src){
+    media.delete(src);
+    URL.revokeObjectURL(src);
+  }
+  function documentFrom(snapshot){
+    const {nextId,nodeList,edgeList}=JSON.parse(snapshot);
+    for(const n of nodeList){
+      delete n.display;
+      if(n.image) n.image.src=media.get(n.image.src);
+    }
+    return {format:"Mindesigned",version:1,theme:currentPresetKey,nextId,nodeList,edgeList};
+  }
+  function check(ok,message="Invalid map data."){
+    if(!ok) throw new Error(message);
+  }
+  function fields(obj,allowed){
+    check(obj && typeof obj==="object" && !Array.isArray(obj));
+    const keys=allowed.split(" ");
+    for(const key of Object.keys(obj)) check(keys.includes(key));
+  }
+  const hex=value=>typeof value==="string" && /^#[0-9a-f]{6}$/i.test(value);
+  const numberIn=(n,min,max)=>Number.isFinite(n) && n>=min && n<=max;
+  const integer=(n,min,max)=>Number.isInteger(n) && numberIn(n,min,max);
+  function validateMarks(n){
+    check(Array.isArray(n.marks) && n.marks.length<=10000);
+    let end=0;
+    for(const mark of n.marks){
+      fields(mark,"from to style");
+      const {from,to,style}=mark;
+      check(integer(from,end,n.text.length) && integer(to,from+1,n.text.length));
+      end=to;
+      fields(style,"bold italic strike underline script size face href color");
+      for(const [key,v] of Object.entries(style)){
+        if(["bold","italic","strike","underline"].includes(key)) check(typeof v==="boolean");
+        else{
+          check(typeof v==="string" && v.length<=8192);
+          if(key==="script") check(["sup","sub"].includes(v));
+          if(key==="size") check(/^\d+(\.\d+)?px$/.test(v) && numberIn(parseFloat(v),0,100000));
+          if(key==="face") check(validFace(v));
+          if(key==="href") check(v && webAddress(v)===v);
+          if(key==="color") check(hex(v) || (/^rgba?\([\d., %]+\)$/.test(v) && CSS.supports("color",v)));
+        }
+      }
+    }
+  }
+  function validateDocument(doc){
+    fields(doc,"format version theme nextId nodeList edgeList");
+    check(doc.format==="Mindesigned" && doc.version===1,"Unsupported map format or version.");
+    check(["clarity","structure","presentation"].includes(doc.theme));
+    const {nodeList,edgeList,nextId}=doc;
+    check(Array.isArray(nodeList) && integer(nodeList.length,1,2000),"Maps support up to 2,000 nodes.");
+    check(Array.isArray(edgeList) && edgeList.length===nodeList.length-1 && integer(nextId,1,1e9));
+    const directions=["right","left","up","down"];
+    const index=new Map(), incoming=new Map();
+    let root=null;
+    for(const n of nodeList){
+      fields(n,"id text fill appearance placeholder marks image x y sizeScale isRoot addSide manual parentId children collapsed sides");
+      check(typeof n.id==="string" && /^[1-9]\d*$/.test(n.id) && Number(n.id)<=nextId && !index.has(n.id));
+      index.set(n.id,n);
+      check([n.isRoot,n.placeholder,n.collapsed,n.manual].every(v=>typeof v==="boolean"));
+      if(n.isRoot){check(!root && n.parentId===null); root=n;}
+      check(typeof n.text==="string" && n.text.length<=100000 && (n.text.length || n.image));
+      validateMarks(n);
+      check(n.fill===null || hex(n.fill));
+      if(n.appearance!==undefined){
+        const a=n.appearance;
+        fields(a,"shape width border");
+        if("shape" in a) check(["cloud","pill","box","oval","rounded"].includes(a.shape));
+        if("border" in a) check(hex(a.border));
+        if("width" in a) check([1,2,4].includes(a.width));
+      }
+      if(n.image!==null){
+        const im=n.image;
+        fields(im,"src name width height bare");
+        check(typeof im.name==="string" && im.name.length<=1024 && typeof im.bare==="boolean");
+        check(integer(im.width,1,200) && integer(im.height,1,145));
+        check(im.src instanceof Blob && imageTypes.includes(im.src.type) && im.src.size<=10*MiB);
+      }
+      check(numberIn(n.x,-1e7,1e7) && numberIn(n.y,-1e7,1e7) && numberIn(n.sizeScale,0.25,4));
+      check(directions.includes(n.addSide) && Array.isArray(n.children));
+      fields(n.sides,"right left up down");
+    }
+    check(root);
+    for(const e of edgeList){
+      fields(e,"parent child side line");
+      const child=index.get(e.child);
+      check(child && !child.isRoot && child.parentId===e.parent && index.has(e.parent) && !incoming.has(e.child));
+      incoming.set(e.child,e);
+      const line=e.line;
+      fields(line,"route width pattern colour");
+      if("route" in line) check(["straight","bezier","elbow"].includes(line.route));
+      if("pattern" in line) check(["solid","dashed","dotted"].includes(line.pattern));
+      if("width" in line) check([1,2,4].includes(line.width));
+      if("colour" in line) check(hex(line.colour));
+    }
+    const seen=new Set(), stack=[[root,0]];
+    while(stack.length){
+      const [n,depth]=stack.pop();
+      check(n && !seen.has(n.id) && depth<=256);
+      seen.add(n.id);
+      const remaining=new Set(n.children);
+      check(remaining.size===n.children.length);
+      for(const side of directions){
+        const group=n.sides[side];
+        fields(group,"dist gap children");
+        check(numberIn(group.dist,0,1e7) && numberIn(group.gap,0,1e7) && Array.isArray(group.children));
+        for(const id of group.children){
+          const e=incoming.get(id);
+          check(remaining.delete(id) && e?.parent===n.id && e.side===side);
+          stack.push([index.get(id),depth+1]);
+        }
+      }
+      check(!remaining.size);
+    }
+    check(seen.size===nodeList.length);
+  }
+  function imageData(blob){
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result);
+      reader.onerror=()=>reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }
+  function parseImage(src){
+    check(typeof src==="string" && src.length<14*MiB);
+    const prefix=/^data:(image\/(?:png|jpeg|webp));base64,/.exec(src);
+    check(prefix);
+    const bytes=atob(src.slice(prefix[0].length));
+    const type=prefix[1];
+    check(type==="image/png" ? bytes.startsWith("\x89PNG\r\n\x1a\n") :
+      type==="image/jpeg" ? bytes.startsWith("\xff\xd8\xff") :
+      bytes.startsWith("RIFF") && bytes.slice(8,12)==="WEBP");
+    const data=new Uint8Array(bytes.length);
+    for(let i=0;i<bytes.length;i++) data[i]=bytes.charCodeAt(i);
+    return new Blob([data],{type});
+  }
+  async function prepareDocument(doc,portable=false){
+    if(portable && Array.isArray(doc?.nodeList)){
+      check(doc.nodeList.length<=2000);
+      for(const n of doc.nodeList) if(n?.image) n.image.src=parseImage(n.image.src);
+    }
+    validateDocument(doc);
+    for(const n of doc.nodeList){
+      if(!n.image) continue;
+      const bitmap=await createImageBitmap(n.image.src);
+      bitmap.close();
+    }
+    return doc;
+  }
+
+  const saveStatus=document.getElementById("saveStatus");
+  const filePicker=document.getElementById("mapFile");
+  const fileDialog=document.getElementById("fileDialog");
+  const recoverButton=document.getElementById("recoverMap");
+  const fileMessage=document.getElementById("fileMessage");
+  const openButton=document.getElementById("confirmOpen");
+  let db=null, revision=0, ready=false, dirty=false, pending=null, writing=null;
+  let conflict=false, statusTimer;
+  function status(message,warning=false){
+    clearTimeout(statusTimer);
+    saveStatus.textContent=message;
+    saveStatus.classList.toggle("warning",warning);
+    if(!warning && !dirty) statusTimer=setTimeout(()=>{saveStatus.textContent="";},3000);
+  }
+  function saveFailed(){
+    status(conflict ? "Newer map in another tab. Download your copy." :
+      "Not saved here. Download a copy.",true);
+  }
+  function openDatabase(){
+    return new Promise((resolve,reject)=>{
+      const req=indexedDB.open("mindesigned",1);
+      req.onupgradeneeded=()=>req.result.createObjectStore("maps");
+      req.onerror=req.onblocked=()=>reject(Error("Storage unavailable"));
+      req.onsuccess=()=>resolve(req.result);
+    });
+  }
+  function readRecord(key,store=db.transaction("maps").objectStore("maps")){
+    return new Promise((resolve,reject)=>{
+      const req=store.get(key);
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error);
+    });
+  }
+  // Compare and advance within one transaction, including any recovery copy.
+  function storeDocument(doc,backup=false){
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction("maps","readwrite");
+      const store=tx.objectStore("maps");
+      const req=store.get("revision");
+      req.onsuccess=()=>{
+        if((req.result ?? 0)!==revision){
+          conflict=true;
+          tx.abort();
+          return;
+        }
+        if(backup) store.put(backup,"previous");
+        store.put(doc,"current");
+        store.put(revision+1,"revision");
+      };
+      tx.onabort=()=>reject(tx.error || Error("Conflict"));
+      tx.oncomplete=()=>{revision++;resolve();};
+    });
+  }
+  function autosave(){
+    if(!ready) return;
+    dirty=true;
+    if(!db || conflict){saveFailed();return;}
+    pending={snapshot:history[histIndex],theme:currentPresetKey};
+    status("Saving...");
+    if(!writing) writing=flushSaves();
+  }
+  async function flushSaves(){
+    // Allow the caller to record the promise even if validation fails.
+    await Promise.resolve();
+    try{
+      while(pending){
+        const job=pending;
+        pending=null;
+        const doc=documentFrom(job.snapshot);
+        doc.theme=job.theme;
+        validateDocument(doc);
+        await storeDocument(doc);
+      }
+      dirty=false;
+      status("Saved on this device");
+    }catch{saveFailed();}
+    finally{writing=null;}
+  }
+  window.addEventListener("beforeunload",e=>{
+    if(dirty || editing || shapeEdit || lineEdit){
+      e.preventDefault();
+      e.returnValue=true;
+    }
+  });
+  function installDocument(doc){
+    const data=structuredClone(doc);
+    const root=data.nodeList.find(n=>n.isRoot);
+    const byId=new Map(data.nodeList.map(n=>[n.id,n]));
+    const stack=[[root,false]];
+    while(stack.length){
+      const [n,hidden]=stack.pop();
+      n.display=hidden ? "none" : "";
+      for(const id of n.children) stack.push([byId.get(id),hidden || n.collapsed]);
+    }
+    const oldUrls=[...media.keys()];
+    for(const n of data.nodeList) if(n.image) n.image.src=rememberImage(n.image.src);
+    const oldTheme=currentPresetKey, oldSnapshot=history[histIndex];
+    try{
+      applyPreset(doc.theme);
+      loadState(JSON.stringify(data));
+      recenter();
+      history=[serializeState()];
+      histIndex=0;
+      for(const url of oldUrls) forgetImage(url);
+    }catch(err){
+      applyPreset(oldTheme);
+      if(oldSnapshot) loadState(oldSnapshot);
+      throw err;
+    }
+  }
+  async function restoreLocal(){
+    try{
+      db=await openDatabase();
+      db.onversionchange=()=>{db.close();db=null;saveFailed();};
+      // Read the revision and its map from the same snapshot across tabs.
+      const store=db.transaction("maps").objectStore("maps");
+      const [rev,doc,previousKey]=await Promise.all([
+        readRecord("revision",store),readRecord("current",store),
+        new Promise((resolve,reject)=>{
+          const request=store.getKey("previous");
+          request.onsuccess=()=>resolve(request.result);
+          request.onerror=()=>reject(request.error);
+        })
+      ]);
+      revision=rev ?? 0;
+      recoverButton.hidden=!previousKey;
+      if(doc || revision){
+        try{
+          installDocument(await prepareDocument(doc));
+          status("Restored from this device");
+        }catch{
+          if(!previousKey) throw Error("No recovery copy");
+          installDocument(await prepareDocument(await readRecord("previous")));
+          status("Current save unreadable. Recovered the previous map. Download a copy.",true);
+        }
+        return true;
+      }
+    }catch{
+      db?.close();
+      db=null;
+      status("Local recovery unavailable. Download a copy.",true);
+    }
+    return false;
+  }
+  async function downloadMap(){
+    try{
+      const doc=documentFrom(history[histIndex]);
+      validateDocument(doc);
+      let total=0;
+      for(const n of doc.nodeList){
+        if(!n.image) continue;
+        total+=4*Math.ceil(n.image.src.size/3);
+        check(total<=fileLimit,"size");
+        n.image.src=await imageData(n.image.src);
+      }
+      const file=new Blob([JSON.stringify(doc)],{type:"application/json"});
+      check(file.size<=fileLimit,"size");
+      const name=doc.nodeList.find(n=>n.isRoot).text;
+      const link=document.createElement("a");
+      link.download=(name.replace(/[^\p{L}\p{N} _-]/gu,"").trim().slice(0,70) || "Mindmap")+".mindesigned";
+      link.href=URL.createObjectURL(file);
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    }catch(err){
+      status(err.message==="size" ? "File exceeds 64 MB. Reduce image sizes before downloading." :
+        "Download failed. Keep this tab open and check map data.",true);
+    }
+  }
+  let candidate=null, opening=false;
+  fileDialog.addEventListener("cancel",e=>{if(opening) e.preventDefault();});
+  fileDialog.addEventListener("close",()=>{candidate=null;});
+  function blankDocument(){
+    const sides={};
+    for(const side of ["right","left","up","down"]){
+      sides[side]={children:[],dist:DEFAULT_DIST,gap:BASE_GAP};
+    }
+    return {format:"Mindesigned",version:1,theme:"clarity",nextId:1,edgeList:[],
+      nodeList:[{id:"1",text:"Main Theme",fill:null,placeholder:false,marks:[],image:null,
+        x:0,y:0,sizeScale:1,isRoot:true,addSide:"right",manual:false,parentId:null,
+        children:[],collapsed:false,sides}]};
+  }
+  async function chooseDocument(file,fresh=false){
+    if(fileDialog.open) return;
+    opening=true;
+    candidate=null;
+    openButton.hidden=true;
+    fileMessage.textContent="Checking map...";
+    fileDialog.showModal();
+    try{
+      await writing;
+      if(dirty || conflict) throw Error("unsaved");
+      if(file && file.size>fileLimit) throw Error("size");
+      const doc=fresh ? blankDocument() : file ? JSON.parse(await file.text()) : await readRecord("previous");
+      candidate=await prepareDocument(doc,!!file);
+      const title=doc.nodeList.find(n=>n.isRoot).text.slice(0,70);
+      openButton.textContent=fresh ? "Start new" : "Open";
+      fileMessage.textContent=(fresh ? "Start a new map? " : "Open "+title+"? ")+(db ?
+        "The current map will become your only recovery copy. Download any maps you want to keep." :
+        "Local saving is unavailable. Download a copy after opening.");
+      openButton.hidden=false;
+    }catch(err){
+      fileMessage.textContent=err.message==="unsaved" ? "Download your unsaved map before switching. Reload to retry local storage." :
+        err.message==="size" ? "This file exceeds 64 MB." :
+        "Cannot open this map. The file is invalid or unsupported. Your current map is unchanged.";
+    }finally{opening=false;}
+  }
+  openButton.addEventListener("click",async()=>{
+    if(!candidate || opening) return;
+    opening=true;
+    openButton.hidden=true;
+    fileMessage.textContent="Opening map...";
+    const backup=documentFrom(history[histIndex]);
+    try{
+      if(db){
+        await storeDocument(candidate,backup);
+        recoverButton.hidden=false;
+      }
+      installDocument(candidate);
+      fileDialog.close();
+      if(db){dirty=false;status("Saved on this device");}
+      else{dirty=true;saveFailed();}
+    }catch{
+      fileMessage.textContent=conflict ? "Another tab saved a newer map. Reload before opening." :
+        "Cannot switch maps. Check available storage.";
+    }finally{opening=false;}
+  });
+  filePicker.addEventListener("change",()=>{
+    const file=filePicker.files[0];
+    filePicker.value="";
+    if(file) chooseDocument(file);
+  });
+  document.getElementById("cancelOpen").onclick=()=>{if(!opening) fileDialog.close();};
 
   function serializeState(){
     const nodeList=[...nodes.values()].map(n=>({
@@ -771,25 +1211,40 @@ path.link{
     resizeBurst=resizeId ? {id:resizeId,time:now} : null;
     if(merge){
       history[histIndex]=snap;
+      autosave();
       return;
     }
     if(histIndex>=0 && history[histIndex]===snap) return;
     if(histIndex < history.length-1) history = history.slice(0, histIndex+1);
     history.push(snap);
     histIndex = history.length-1;
+    autosave();
   }
   function undo(){
     if(histIndex<=0) return;
     histIndex--;
     loadState(history[histIndex]);
+    autosave();
   }
   function redo(){
     if(histIndex>=history.length-1) return;
     histIndex++;
     loadState(history[histIndex]);
+    autosave();
   }
   document.addEventListener("keydown",(e)=>{
-    if(editing || viewer.open || deleteDialog.open || radial.open || pendingDrag) return;
+    if(fileDialog.open || !ready) return;
+    if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="s" && !e.altKey){
+      e.preventDefault();
+      if(e.repeat || viewer.open || deleteDialog.open || drag || pendingDrag) return;
+      editing?.finish(true);
+      closeShapes(true);
+      closeLineTools(true);
+      closeMapTools();
+      downloadMap();
+      return;
+    }
+    if(editing || viewer.open || deleteDialog.open || !mapTools.hidden || pendingDrag) return;
     if(shapeEdit){
       if(e.key==="Escape" || (e.key==="Enter" && e.target===document.body)){
         e.preventDefault();
@@ -1061,6 +1516,10 @@ path.link{
     delete style.href;
     const marks=Object.keys(style).length ? [{from:0,to:text.length,style}] : [];
     const child=createNode({text, marks, fill:parent.fill, x:parent.x, y:parent.y, addSide:side});
+    if(parent.appearance){
+      child.appearance={...parent.appearance};
+      renderShape(child,child.appearance);
+    }
     child.placeholder=true;
     child.parentId=parent.id;
     parent.children.push(child.id);
@@ -1518,8 +1977,7 @@ path.link{
     }
     redraw();
     const r=node.el.getBoundingClientRect(), w=shapeTools.offsetWidth,h=shapeTools.offsetHeight;
-    shapeTools.style.left=clamp((r.left+r.right-w)/2,6,innerWidth-w-6)+"px";
-    shapeTools.style.top=clamp(r.top>h+20 ? r.top-h-14 : r.bottom+14,6,innerHeight-h-6)+"px";
+    placeMenu(shapeTools,(r.left+r.right-w)/2,r.top>h+20 ? r.top-h-14 : r.bottom+14);
   }
   function openShapes(node){
     cancelPendingUndo();
@@ -1551,6 +2009,7 @@ path.link{
     }
     shapeEdit=null;
     shapeTools.hidden=true;
+    movedMenus.delete(shapeTools);
     if(changed){layoutAndSettleNow(); commitState();}
     else{redraw();positionAdd();}
   }
@@ -1651,8 +2110,7 @@ path.link{
       const score=(overlaps+Number(coversTap))*innerHeight+Math.abs(t+h/2-y);
       if(score<best){ best=score; top=t; }
     }
-    lineTools.style.left=left+"px";
-    lineTools.style.top=top+"px";
+    placeMenu(lineTools,left,top);
   }
   function closeLineTools(save){
     if(!lineEdit) return;
@@ -1671,6 +2129,7 @@ path.link{
     }
     lineEdit=null;
     lineTools.hidden=true;
+    movedMenus.delete(lineTools);
     if(changed) commitState();
     if(save) linksSvg.querySelectorAll("use.active").forEach(hit=>hit.classList.remove("active"));
     else redraw();
@@ -1705,7 +2164,7 @@ path.link{
     if(e.shiftKey && e.button===0 && e.target.closest("#links use")) return;
     closeLineTools(true);
   },true);
-  window.addEventListener("resize",()=>closeLineTools(true));
+  window.addEventListener("resize",()=>{if(lineEdit) placeLineTools();});
 
   function redraw(){
     linksSvg.innerHTML="";
@@ -1987,7 +2446,7 @@ path.link{
     target.prepend(img);
   }
   function draftImage(image){
-    if(editing.image && editing.image.src!==editing.originalImage?.src) URL.revokeObjectURL(editing.image.src);
+    if(editing.image && editing.image.src!==editing.originalImage?.src) forgetImage(editing.image.src);
     const {field,node}=editing;
     if(image && node.placeholder && field.textContent===node.text){
       field.replaceChildren();
@@ -2012,7 +2471,7 @@ path.link{
       bitmap.close();
       if(editing!==session) return;
       const ratio=Math.min(1,200/width,145/height);
-      draftImage({src:URL.createObjectURL(file),name:file.name,bare:!!session.image?.bare,
+      draftImage({src:rememberImage(file),name:file.name,bare:!!session.image?.bare,
         width:Math.max(1,Math.round(width*ratio)),height:Math.max(1,Math.round(height*ratio))});
     }catch{
       if(editing===session){
@@ -2102,13 +2561,9 @@ path.link{
   function placeTools(){
     if(!editing) return;
     const r=editing.field.getBoundingClientRect();
-    const view=window.visualViewport;
-    const left=view?.offsetLeft || 0, top=view?.offsetTop || 0;
-    const width=view?.width || innerWidth, height=view?.height || innerHeight;
-    const w=tools.offsetWidth, h=tools.offsetHeight;
-    const y=r.top-h-28;
-    tools.style.left=clamp((r.left+r.right-w)/2,left+6,left+width-w-6)+"px";
-    tools.style.top=clamp(y>=top+6 ? y : r.bottom+28,top+6,top+height-h-6)+"px";
+    const top=window.visualViewport?.offsetTop || 0;
+    const y=r.top-tools.offsetHeight-28;
+    placeMenu(tools,(r.left+r.right-tools.offsetWidth)/2,y>=top+6 ? y : r.bottom+28);
   }
   window.visualViewport?.addEventListener("resize",placeTools);
   window.visualViewport?.addEventListener("scroll",placeTools);
@@ -2289,7 +2744,7 @@ path.link{
         }
       }
       if((!save || !draft.text) && editing.image && editing.image.src!==node.image?.src)
-        URL.revokeObjectURL(editing.image.src);
+        forgetImage(editing.image.src);
       let resized=false;
       for(const [id,original] of editing.originalSizes){
         const member=nodes.get(id);
@@ -2301,6 +2756,7 @@ path.link{
       const groupChanged=save && selectedIds.size>1 && styleSiblings(editing);
       editing=null;
       tools.hidden=true;
+      movedMenus.delete(tools);
       const changed=draft?.text && (draft.fill!==node.fill || draft.text!==node.text || draft.image?.src!==node.image?.src ||
         draft.placeholder!==!!node.placeholder || draft.image?.bare!==node.image?.bare ||
         JSON.stringify(draft.marks)!==JSON.stringify(node.marks || []));
@@ -2566,220 +3022,100 @@ path.link{
     });
   }
 
-  /* =========================
-     RADIAL MENU (background long press)
-  ========================= */
-  let radial = {
-    open:false,
-    level:"root", // "root" | "theme"
-    cx:0, cy:0,
-    activeIndex:-1,
-    baseSnapshot:null,
-    lastPreviewKey:null
-  };
-
-  function snapshotGlobals(){
-    const styles = getComputedStyle(document.documentElement);
-    return {
-      isEditMode,
-      presetKey: currentPresetKey,
-      connectorStyle,
-      bezierCurv,
-      cssVars: {
-        "--bg": styles.getPropertyValue("--bg").trim(),
-        "--node-bg": styles.getPropertyValue("--node-bg").trim(),
-        "--node-border": styles.getPropertyValue("--node-border").trim(),
-        "--node-text": styles.getPropertyValue("--node-text").trim(),
-        "--shadow": styles.getPropertyValue("--shadow").trim(),
-        "--link": styles.getPropertyValue("--link").trim(),
-        "--node-radius": styles.getPropertyValue("--node-radius").trim(),
-        "--node-border-w": styles.getPropertyValue("--node-border-w").trim(),
-        "--link-w": styles.getPropertyValue("--link-w").trim(),
-      }
-    };
+  // Positions last for one opening, independent of camera and document history.
+  const movedMenus=new WeakMap();
+  const menus=[tools,shapeTools,lineTools,mapTools];
+  function placeMenu(bar,x,y){
+    const view=window.visualViewport;
+    const left=(view?.offsetLeft || 0)+6, top=(view?.offsetTop || 0)+6;
+    const width=view?.width || innerWidth, height=view?.height || innerHeight;
+    const saved=movedMenus.get(bar);
+    bar.style.left=clamp(saved?.x ?? x,left,Math.max(left,left+width-bar.offsetWidth-12))+"px";
+    bar.style.top=clamp(saved?.y ?? y,top,Math.max(top,top+height-bar.offsetHeight-12))+"px";
   }
-  function restoreGlobals(snap){
-    if(!snap) return;
-    applyCssVars(snap.cssVars);
-    connectorStyle = snap.connectorStyle;
-    bezierCurv = snap.bezierCurv;
-    currentPresetKey = snap.presetKey;
-    setEditMode(snap.isEditMode);
-    redraw();
+  for(const bar of menus){
+    const grip=document.createElement("span");
+    grip.className="menuGrip";
+    grip.title="Drag to move";
+    bar.prepend(grip);
+    let dragOffset=null;
+    grip.addEventListener("pointerdown",e=>{
+      if(e.button!==0 || dragOffset) return;
+      e.preventDefault();
+      const r=bar.getBoundingClientRect();
+      dragOffset={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};
+      grip.setPointerCapture(e.pointerId);
+    });
+    grip.addEventListener("pointermove",e=>{
+      if(dragOffset?.id!==e.pointerId) return;
+      movedMenus.set(bar,{x:e.clientX-dragOffset.x,y:e.clientY-dragOffset.y});
+      placeMenu(bar);
+    });
+    grip.addEventListener("lostpointercapture",()=>{dragOffset=null;});
   }
-
-  function openRadial(x,y){
-    radial.open = true;
-    radial.level = "root";
-    radial.cx = x; radial.cy = y;
-    radial.activeIndex = -1;
-    radial.lastPreviewKey = null;
-    radial.baseSnapshot = snapshotGlobals();
-    radialOverlay.style.display = "block";
-    drawRadial();
-  }
-  function closeRadial(commit){
-    if(!commit) restoreGlobals(radial.baseSnapshot);
-    radial.open=false;
-    radialOverlay.style.display="none";
-    radialSvg.innerHTML="";
-    radial.activeIndex=-1;
-    radial.level="root";
-  }
-  function polarIndex(x,y,count){
-    const dx = x - radial.cx;
-    const dy = y - radial.cy;
-    const r = Math.hypot(dx,dy);
-    if(r < 28) return -1;
-    let ang = Math.atan2(dy,dx);
-    ang -= (-Math.PI/2);
-    while(ang<0) ang += Math.PI*2;
-    const slice = (Math.PI*2)/count;
-    return Math.max(0, Math.min(count-1, Math.floor(ang / slice)));
-  }
-  function wedgePath(cx,cy,r0,r1,a0,a1){
-    const x0 = cx + r1*Math.cos(a0), y0 = cy + r1*Math.sin(a0);
-    const x1 = cx + r1*Math.cos(a1), y1 = cy + r1*Math.sin(a1);
-    const x2 = cx + r0*Math.cos(a1), y2 = cy + r0*Math.sin(a1);
-    const x3 = cx + r0*Math.cos(a0), y3 = cy + r0*Math.sin(a0);
-    const large = (a1-a0) > Math.PI ? 1 : 0;
-    return `M ${x0} ${y0} A ${r1} ${r1} 0 ${large} 1 ${x1} ${y1}
-            L ${x2} ${y2} A ${r0} ${r0} 0 ${large} 0 ${x3} ${y3} Z`;
-  }
-  function drawRadial(){
-    radialSvg.innerHTML = "";
-    const w = window.innerWidth, h = window.innerHeight;
-    radialSvg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-
-    const items = (radial.level==="root")
-      ? ["Mode","Theme","Recenter"]
-      : ["Clarity","Structure","Presentation"];
-
-    const count = items.length;
-    const r0 = 42, r1 = 112;
-    const start = -Math.PI/2;
-    const slice = (Math.PI*2)/count;
-
-    const dark = (currentPresetKey==="presentation");
-
-    for(let i=0;i<count;i++){
-      const a0 = start + i*slice;
-      const a1 = start + (i+1)*slice;
-
-      const path = document.createElementNS("http://www.w3.org/2000/svg","path");
-      path.setAttribute("class","radialWedge"+(i===radial.activeIndex?" active":""));
-      path.setAttribute("d", wedgePath(radial.cx, radial.cy, r0, r1, a0, a1));
-      if(dark){
-        path.setAttribute("fill","rgba(21,25,34,.92)");
-        path.setAttribute("stroke","rgba(231,233,238,.22)");
-        if(i===radial.activeIndex) path.setAttribute("fill","rgba(231,233,238,.12)");
-      }
-      radialSvg.appendChild(path);
-
-      const am = (a0+a1)/2;
-      const lx = radial.cx + (r0 + (r1-r0)*0.62)*Math.cos(am);
-      const ly = radial.cy + (r0 + (r1-r0)*0.62)*Math.sin(am);
-
-      const txt = document.createElementNS("http://www.w3.org/2000/svg","text");
-      txt.setAttribute("class","radialLabel");
-      txt.setAttribute("text-anchor","middle");
-      txt.setAttribute("dominant-baseline","middle");
-      txt.setAttribute("x", lx);
-      txt.setAttribute("y", ly);
-      txt.textContent = items[i];
-      if(dark) txt.setAttribute("fill","#e7e9ee");
-      radialSvg.appendChild(txt);
-    }
-
-    const c = document.createElementNS("http://www.w3.org/2000/svg","text");
-    c.setAttribute("class","radialCenter");
-    c.setAttribute("text-anchor","middle");
-    c.setAttribute("dominant-baseline","middle");
-    c.setAttribute("x", radial.cx);
-    c.setAttribute("y", radial.cy);
-    c.textContent = (radial.level==="root") ? (isEditMode ? "EDIT" : "VIEW") : "THEME";
-    if(dark) c.setAttribute("fill","#e7e9ee");
-    radialSvg.appendChild(c);
-  }
-
-  function previewRadialSelection(idx){
-    if(idx<0) return;
-
-    if(radial.level==="root"){
-      if(idx===0){
-        setEditMode(!radial.baseSnapshot.isEditMode);
-      } else if(idx===1){
-        restoreGlobals(radial.baseSnapshot);
-      } else if(idx===2){
-        restoreGlobals(radial.baseSnapshot);
-        recenter();
-      }
-    } else {
-      const key = idx===0 ? "clarity" : idx===1 ? "structure" : "presentation";
-      if(radial.lastPreviewKey!==key){
-        restoreGlobals(radial.baseSnapshot);
-        applyPreset(key);
-        setEditMode(radial.baseSnapshot.isEditMode);
-        radial.lastPreviewKey = key;
-      }
+  function constrainMenus(){
+    for(const bar of menus){
+      if(!bar.hidden) placeMenu(bar,bar.offsetLeft,bar.offsetTop);
     }
   }
+  window.addEventListener("resize",constrainMenus);
+  window.visualViewport?.addEventListener("resize",constrainMenus);
+  window.visualViewport?.addEventListener("scroll",constrainMenus);
 
-  function commitRadialSelection(idx){
-    if(idx<0){ closeRadial(false); return; }
-
-    if(radial.level==="root"){
-      if(idx===0){
-        const newMode = !radial.baseSnapshot.isEditMode;
-        restoreGlobals(radial.baseSnapshot);
-        setEditMode(newMode);
-        closeRadial(true);
-        return;
-      }
-      if(idx===1){
-        radial.level="theme";
-        radial.activeIndex=-1;
-        radial.lastPreviewKey=null;
-        drawRadial();
-        return;
-      }
-      if(idx===2){
-        restoreGlobals(radial.baseSnapshot);
-        recenter();
-        closeRadial(true);
-        return;
-      }
-    } else {
-      const key = idx===0 ? "clarity" : idx===1 ? "structure" : "presentation";
-      restoreGlobals(radial.baseSnapshot);
-      applyPreset(key);
-      setEditMode(radial.baseSnapshot.isEditMode);
-      closeRadial(true);
+  const themes=mapTools.querySelector("#themes");
+  const themeButton=mapTools.querySelector("#themeButton");
+  const fileActions=document.getElementById("fileActions");
+  const filesButton=document.getElementById("filesButton");
+  function showFiles(show){
+    fileActions.hidden=!show;
+    filesButton.setAttribute("aria-expanded",String(show));
+  }
+  function showThemes(show){
+    themes.hidden=!show;
+    themeButton.setAttribute("aria-expanded",String(show));
+  }
+  function openMapTools(x,y){
+    showThemes(false);
+    showFiles(false);
+    mapTools.querySelector("#toggleMode").textContent=isEditMode ? "View mode" : "Edit mode";
+    for(const button of themes.querySelectorAll("button")){
+      button.setAttribute("aria-pressed",String(button.dataset.theme===currentPresetKey));
+    }
+    mapTools.hidden=false;
+    placeMenu(mapTools,x-mapTools.offsetWidth/2,y>mapTools.offsetHeight+20 ? y-mapTools.offsetHeight-12 : y+12);
+  }
+  function closeMapTools(){
+    mapTools.hidden=true;
+    movedMenus.delete(mapTools);
+  }
+  mapTools.addEventListener("click",e=>{
+    const button=e.target.closest("button");
+    if(!button) return;
+    if(button===filesButton || button===themeButton){
+      showFiles(button===filesButton && fileActions.hidden);
+      showThemes(button===themeButton && themes.hidden);
+      placeMenu(mapTools,mapTools.offsetLeft,mapTools.offsetTop);
       return;
     }
-  }
+    if(button.dataset.theme){applyPreset(button.dataset.theme);autosave();}
+    else if(button.id==="downloadMap") downloadMap();
+    else if(button.id==="newMap") chooseDocument(null,true);
+    else if(button.id==="openMap") filePicker.click();
+    else if(button===recoverButton) chooseDocument();
+    else if(button.id==="toggleMode") setEditMode(!isEditMode);
+    else if(button.id==="recenter") recenter();
+    closeMapTools();
+  });
+  document.addEventListener("pointerdown",e=>{
+    if(!mapTools.hidden && !mapTools.contains(e.target)) closeMapTools();
+  },true);
+  document.addEventListener("keydown",e=>{
+    if(!mapTools.hidden && e.key==="Escape") closeMapTools();
+  });
 
-  radialOverlay.addEventListener("pointermove",(e)=>{
-    if(!radial.open) return;
-    const idx = polarIndex(e.clientX, e.clientY, 3);
-    if(idx !== radial.activeIndex){
-      radial.activeIndex = idx;
-      previewRadialSelection(idx);
-      drawRadial();
-    }
-  });
-  radialOverlay.addEventListener("pointerup",(e)=>{
-    if(!radial.open) return;
-    const idx = polarIndex(e.clientX, e.clientY, 3);
-    commitRadialSelection(idx);
-  });
-  radialOverlay.addEventListener("pointercancel",()=>{
-    if(!radial.open) return;
-    closeRadial(false);
-  });
 
   /* =========================
-     Touch: pan/pinch + bg long press radial
+     Touch: pan/pinch + background menu
      (Undo/Redo gestures kept as before)
   ========================= */
   const ptrs = new Map();
@@ -2794,7 +3130,7 @@ path.link{
 // Background tap/click clears selection (hides + and selected glow)
   viewport.addEventListener("click",(e)=>{
     if(!isEditMode) return;
-    if(radial.open) return;
+    if(!mapTools.hidden) return;
     if(isBackgroundTarget(e.target)){
       clearSelection();
     }
@@ -2827,9 +3163,9 @@ path.link{
     clearTimeout(bgHold.timer);
     bgHold = { timer:null, startX:e.clientX, startY:e.clientY, pointerId:e.pointerId, moved:false };
     bgHold.timer = setTimeout(()=>{
-      if(ptrs.size===1 && !bgHold.moved && !radial.open){
+      if(ptrs.size===1 && !bgHold.moved && mapTools.hidden){
         cancelPendingUndo();
-        openRadial(bgHold.startX, bgHold.startY);
+        openMapTools(bgHold.startX, bgHold.startY);
       }
     }, 520);
   }
@@ -2839,7 +3175,7 @@ path.link{
   }
 
   viewport.addEventListener("pointerdown",(e)=>{
-    if(radial.open) return;
+    if(!mapTools.hidden) return;
 
     const lineId=e.target.dataset.child;
     linePress=isEditMode && lineId && !ptrs.size && e.button===0 && !plus.down && !pendingDrag
@@ -2851,7 +3187,7 @@ path.link{
     viewport.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
 
-    if(bg && ptrs.size===1) startBgHold(e);
+    if(ready && bg && ptrs.size===1) startBgHold(e);
     else cancelBgHold();
 
     if(gestureAllowed){
@@ -2883,7 +3219,7 @@ path.link{
   },{passive:true});
 
   viewport.addEventListener("pointermove",(e)=>{
-    if(radial.open) return;
+    if(!mapTools.hidden) return;
     if(!ptrs.has(e.pointerId)) return;
     ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
 
@@ -2923,7 +3259,7 @@ path.link{
       const d=dist2(pts[0],pts[1]);
       const ratio = d/Math.max(1,pinchStart.d);
 
-      scale = clamp(pinchStart.s * ratio, 0.35, 4.0);
+      scale = clamp(pinchStart.s * ratio, minZoom, 4.0);
       const {cx,cy}=center();
       panX = m.x - cx - pinchStart.focus.x*scale;
       panY = m.y - cy - pinchStart.focus.y*scale;
@@ -2940,11 +3276,7 @@ path.link{
         if(edge) openLineTools(edge,x,y,extend);
       }
     }
-    if(radial.open){
-      ptrs.delete(e.pointerId);
-      cancelBgHold();
-      return;
-    }
+    if(!mapTools.hidden) gestureAllowed=false;
 
     const wasGesture = gestureActive;
     const maxF = gestureMaxFingers;
@@ -2997,26 +3329,22 @@ path.link{
   /* =========================
      INIT
   ========================= */
-  function init(){
-    // Apply preset AFTER nodes exist
+  async function init(){
+    if(await restoreLocal()){ready=true;return;}
     applyPreset(currentPresetKey);
 
     const root = createNode({text:"Main Theme", x:0, y:0, isRoot:true, addSide:"right"});
     render(root);
     clearSelection();
 
-    requestAnimationFrame(()=>{
-      applyTransform();
-      requestAnimationFrame(()=>{
-        layoutAndSettleNow();
-        commitState();
-        applyTransform();
-      });
-    });
+    layoutAndSettleNow();
+    commitState();
+    applyTransform();
+    ready=true;
   }
 
-  window.addEventListener("load", () => {
-    try { init(); }
+  window.addEventListener("load", async () => {
+    try { await init(); }
     catch(err){ showError("Init crashed:\n" + (err?.message || err)); }
   });
   window.addEventListener("resize", ()=>requestAnimationFrame(applyTransform));
