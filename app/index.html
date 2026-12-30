@@ -183,6 +183,10 @@ path.link{
   font:13px system-ui;cursor:pointer;touch-action:manipulation}
 :is(#lineTools,#shapeTools) button:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
 :is(#lineTools,#shapeTools) button[aria-pressed=true]{background:var(--node-text);color:var(--node-bg)}
+#lineTools.fan > #routeChoices:not([hidden]){
+  display:grid;grid-template-columns:repeat(4,1fr);gap:3px;
+}
+#lineTools #routeChoices button{padding:0 5px}
 #lineTools svg{width:22px;height:20px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
 :is(#lineTools,#shapeTools) .divider{height:18px;width:1px;background:currentColor;opacity:.16;margin:0 3px}
 :is(#lineTools,#shapeTools) button:is([data-width],[data-pattern])::before{content:"";width:21px;border-top:2px solid}
@@ -571,6 +575,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     <button data-route="bezier" aria-label="Curved" title="Curved"><svg viewBox="0 0 24 20"><path d="M2 17C16 17 8 3 22 3"/></svg></button>
     <button data-route="elbow" aria-label="Elbow" title="Elbow"><svg viewBox="0 0 24 20"><path d="M2 17H12V3H22"/></svg></button>
     <button id="lineReset" title="Restore theme lines">Reset</button>
+    <button data-arrow="none" aria-label="No arrows" title="No arrows"><svg viewBox="0 0 24 20"><path d="M2 10H22"/></svg></button>
+    <button data-arrow="child" aria-label="Arrow towards child" title="Arrow towards child"><svg viewBox="0 0 24 20"><path d="M2 10H22M16 4L22 10L16 16"/></svg></button>
+    <button data-arrow="parent" aria-label="Arrow towards parent" title="Arrow towards parent"><svg viewBox="0 0 24 20"><path d="M2 10H22M8 4L2 10L8 16"/></svg></button>
+    <button data-arrow="both" aria-label="Arrows both ways" title="Arrows both ways"><svg viewBox="0 0 24 20"><path d="M2 10H22M16 4L22 10L16 16M8 4L2 10L8 16"/></svg></button>
   </div>
   <div id="strokeChoices" class="options" hidden>
     <button data-width="1" aria-label="Thin" title="Thin"></button>
@@ -1132,7 +1140,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       check(child && !child.isRoot && child.parentId===e.parent && index.has(e.parent) && !incoming.has(e.child));
       incoming.set(e.child,e);
       const line=e.line;
-      fields(line,"route width pattern colour");
+      fields(line,"route width pattern colour arrow");
+      if("arrow" in line) check(["none","child","parent","both"].includes(line.arrow));
       if("route" in line) check(["straight","bezier","elbow"].includes(line.route));
       if("pattern" in line) check(["solid","dashed","dotted"].includes(line.pattern));
       if("width" in line) check([1,2,4].includes(line.width));
@@ -2383,10 +2392,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     lineColour.value=styles.at(-1).colour || limb?.colour || getComputedStyle(world).getPropertyValue("--link").trim();
     syncShade(lineColour);
     const defaultWidth=Math.round(parseFloat(css.getPropertyValue("--link-w")));
-    for(const button of lineTools.querySelectorAll("button[data-route],button[data-width],button[data-pattern]")){
+    for(const button of lineTools.querySelectorAll("button[data-route],button[data-width],button[data-pattern],button[data-arrow]")){
       const d=button.dataset;
       const active=styles.every(style=>d.route===(style.route || connectorStyle) ||
-        Number(d.width)===(style.width || defaultWidth) || d.pattern===(style.pattern || "solid"));
+        Number(d.width)===(style.width || defaultWidth) || d.pattern===(style.pattern || "solid") ||
+        d.arrow===(style.arrow || "none"));
       button.setAttribute("aria-pressed",String(active));
     }
     redraw();
@@ -2470,6 +2480,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }else if(d.route) lineEdit.patch.route=d.route;
     else if(d.width) lineEdit.patch.width=Number(d.width);
     else if(d.pattern) lineEdit.patch.pattern=d.pattern;
+    else if(d.arrow) lineEdit.patch.arrow=d.arrow;
     updateLineTools();
   });
   lineColour.addEventListener("input",()=>{
@@ -2561,7 +2572,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       ribbon.setAttribute("d",pathFor(left.concat(right.reverse()))+"Z");
       linksSvg.appendChild(ribbon);
     }
-    appendConnector(path,edge.child);
+    appendConnector(path,edge,style,colour,width);
   }
 
   function starFrame(origin,angle,depth,size,manual,rootSize,extra,count){
@@ -2592,7 +2603,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         ((start.y+end.y)/2+dx*.25)+" "+end.x+" "+end.y;
     }
     path.setAttribute("d",d);
-    appendConnector(path,node.id);
+    appendConnector(path,edge,style);
   }
   function drawBranches(){
     const star=currentPresetKey==="starburst";
@@ -2696,9 +2707,13 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const xStep=(dx-Math.sign(dx)*diag)/2,yStep=(dy-Math.sign(dy)*diag)/2;
     return ["M",p.x,y,"L",p.x+xStep,y+yStep,c.x-xStep,end-yStep,c.x,end].join(" ");
   }
+  // Keep shared stretches (especially Subway routes) below every arrowhead.
+  function raiseArrows(){
+    for(const arrow of linksSvg.querySelectorAll(".arrowHead")) linksSvg.appendChild(arrow);
+  }
   function redraw(){
     linksSvg.innerHTML="";
-    if(usesRadialLayout(currentPresetKey)){drawBranches();return;}
+    if(usesRadialLayout(currentPresetKey)){drawBranches();raiseArrows();return;}
 
     if(currentPresetKey==="cartoon" || currentPresetKey==="subway") colourRoutes();
     const rectsById = new Map();
@@ -2754,16 +2769,66 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         }
         path.setAttribute("d", `M ${b.s.x} ${b.s.y} C ${b.c1.x} ${b.c1.y}, ${b.c2.x} ${b.c2.y}, ${b.t.x} ${b.t.y}`);
       }
-      appendConnector(path,c.id);
+      appendConnector(path,e,style);
     }
+    raiseArrows();
   }
-  function appendConnector(path,child){
+  // Use the displayed route for direction, including bends and tapered limbs.
+  // Separate polygons leave the invisible selection stroke unchanged.
+  function drawArrows(path,edge,style,colour,width){
+    const length=path.getTotalLength();
+    if(length<3) return;
+    const css=getComputedStyle(path);
+    const parent=nodes.get(edge.parent),child=nodes.get(edge.child);
+    const weight=width || parseFloat(css.strokeWidth) || 2;
+    let start=1,end=1;
+    if(currentPresetKey==="subway" && !style.route){
+      const inset=n=>n.el.classList.contains("station") ? (n.isRoot ? 14 : 10)*n.sizeScale :
+        Math.min(measure(n).w,measure(n).h)/2;
+      start=inset(parent);
+      end=inset(child);
+    }
+    if(currentPresetKey==="branching"){
+      // Branch runs under the caption and starts inside the central node.
+      const frame=child.branch;
+      end=Math.hypot(frame.tip.x-frame.start.x,frame.tip.y-frame.start.y)+2;
+      if(parent.isRoot){
+        const size=measure(parent);
+        let lo=0,hi=Math.max(0,length-end);
+        for(let i=0;i<10;i++){
+          const mid=(lo+hi)/2,p=path.getPointAtLength(mid);
+          if(Math.abs(p.x-parent.x)<size.w/2 && Math.abs(p.y-parent.y)<size.h/2) lo=mid;
+          else hi=mid;
+        }
+        start=hi+2;
+      }else start=4;
+    }
+    const size=Math.min(9+weight*1.4,(length-start-end)/(style.arrow==="both" ? 2.4 : 1.2));
+    if(size<1) return;
+    function head(distance,sign){
+      const tip=path.getPointAtLength(distance);
+      const base=path.getPointAtLength(distance+sign*size);
+      const dx=tip.x-base.x,dy=tip.y-base.y;
+      const arrow=document.createElementNS(linksSvg.namespaceURI,"polygon");
+      arrow.setAttribute("class","arrowHead");
+      arrow.setAttribute("points",[tip.x,tip.y,base.x-dy*.55,base.y+dx*.55,
+        base.x+dy*.55,base.y-dx*.55].join(" "));
+      arrow.setAttribute("fill",colour || css.stroke);
+      arrow.setAttribute("pointer-events","none");
+      linksSvg.appendChild(arrow);
+    }
+    if(style.arrow!=="child") head(start,1);
+    if(style.arrow!=="parent") head(length-end,-1);
+  }
+  function appendConnector(path,edge,style,colour,width){
+    const child=edge.child;
     linksSvg.appendChild(path);
+    if(style.arrow && style.arrow!=="none") drawArrows(path,edge,style,colour,width);
     if(!isEditMode) return;
     const hit=document.createElementNS(linksSvg.namespaceURI,"use");
     hit.setAttribute("href","#"+path.id);
     hit.dataset.child=child;
-    if(lineEdit?.roots.has(findEdge(nodes.get(child).parentId,child))) hit.classList.add("active");
+    if(lineEdit?.roots.has(edge)) hit.classList.add("active");
     linksSvg.appendChild(hit);
   }
 

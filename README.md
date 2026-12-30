@@ -20,3 +20,9 @@ Run `node tests/video.cjs` with the local preview running for a synthetic video 
 ## Screen colours
 
 In supported desktop browsers, click the pipette beside a colour swatch and click any visible pixel, including in another window. Escape cancels. The browser supplies only the selected colour. Browsers without the EyeDropper API keep the palette and sliders. Use HTTPS or localhost. Run `node tests/shades.cjs` for simulated selection and cancellation across all six controls.
+
+## Connector arrows
+
+Select a connector and open **Path**. The second row offers no arrows, towards the child, towards the parent or both ways. Choose a direction independently of line shape, colour and stroke. Shift-select more connectors to change several branches together. Descendants inherit the direction. Click away to save or press Escape to cancel.
+
+In saved maps, the optional edge property `line.arrow` accepts `none`, `child`, `parent` or `both`. Older maps default to no arrows. Run `node tests/arrows.cjs` to exercise arrow controls across all seven themes.
