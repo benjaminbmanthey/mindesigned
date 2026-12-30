@@ -6,6 +6,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
 <title>Mindmap – MM-2.7.2-Radial-Stable</title>
 <style>
+@media (prefers-reduced-motion: no-preference){
+  @view-transition{navigation:auto}
+}
+::view-transition-old(root),::view-transition-new(root){
+  animation-duration:380ms;
+  animation-timing-function:ease-in-out;
+}
 :root{
   --bg:#ffffff;
   --node-bg:#ffffff;

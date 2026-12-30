@@ -26,7 +26,7 @@ const assert=require('node:assert/strict');
     assert.equal(await page.locator('#ink .palette').inputValue(),'#19bb77');
     assert.equal(await page.locator('#textColours input[type=color]').count(),2);
     assert.equal(await page.locator('#textColours .swatch').count(),0);
-    await page.locator('#ink button').tap();
+    await page.locator('#ink button[data-cmd=foreColor]').tap();
     await done();
     assert.equal(await colour(),'rgb(25, 187, 119)');
     for(const size of [28,42.5,13]){
