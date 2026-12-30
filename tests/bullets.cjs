@@ -1,0 +1,43 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+  const browser=await chromium.launch({channel:'msedge'});
+  try{
+    const page=await browser.newPage({hasTouch:true,viewport:{width:940,height:700}});
+    page.setDefaultTimeout(3500);
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(process.argv[2] || 'http://127.0.0.1:8791/app/');
+    const root=page.locator('.node').first(),field=page.getByRole('textbox',{name:'Node text'});
+    const edit=async()=>{await root.click({button:'right'});await field.waitFor();};
+    const key=k=>page.keyboard.press(k);
+    const items=()=>root.locator('li').allTextContents();
+    await edit();
+    await page.locator('#styleButton').tap();
+    await page.getByRole('button',{name:'Bullet points'}).tap();
+    await page.keyboard.type('Apples');await key('End');await key('Enter');
+    await key('Control+b');await page.keyboard.type('Pears');await key('Control+b');
+    await key('Enter');await page.keyboard.type('Oranges');
+    await key('Enter');await key('Enter');
+    await field.waitFor({state:'hidden'});
+    const expected=['Apples','Pears','Oranges'];
+    assert.deepEqual(await items(),expected);
+    assert.equal(await root.locator('b').innerText(),'Pears');
+    await key('Control+z');assert.equal(await root.innerText(),'Main Theme');
+    await key('Control+y');assert.deepEqual(await items(),expected);
+    await page.getByText('Saved on this device',{exact:true}).waitFor();
+    await page.reload();await root.waitFor();
+    assert.deepEqual(await items(),expected);
+    await edit();await key('Control+Shift+8');await key('Enter');
+    assert.deepEqual(await items(),[]);
+    assert.equal(await root.innerText(),'Apples\nPears\nOranges');
+    await edit();await key('Control+Shift+8');await page.mouse.click(12,12);
+    assert.deepEqual(await items(),expected);
+    await edit();await key('Control+End');await key('Enter');await page.keyboard.type('Plums');
+    await key('Control+Enter');
+    assert.deepEqual(await items(),[...expected,'Plums']);
+    assert.equal(await page.locator('#errorBanner').isVisible(),false);
+    assert.deepEqual(errors,[]);
+    console.log('Bullet toolbar, shortcut, rich text, list completion, undo and reload passed');
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -32,10 +32,16 @@ const assert=require('node:assert/strict');
         el.scrollWidth<=el.clientWidth+1 && !!el.querySelector('svg')));
     }
     await theme('cartoon');
-    const fill=i=>node(i).evaluate(n=>getComputedStyle(n).backgroundColor);
+    const fill=i=>node(i).locator('.inkFace').evaluate(n=>getComputedStyle(n).fill);
+    const outlines=await at('.inkFace path').evaluateAll(paths=>paths.map(p=>p.getAttribute('d')));
+    assert.equal(new Set(outlines).size,5);
     assert.equal(await fill(1),await fill(2));
     assert.notEqual(await fill(1),await fill(3));
     await shot('cartoon');
+    await theme('subway');
+    assert.equal(await at('.inkFace').count(),0);
+    await theme('cartoon');
+    assert.deepEqual(await at('.inkFace path').evaluateAll(paths=>paths.map(p=>p.getAttribute('d'))),outlines);
     await theme('subway');
     assert.equal(await at('.station').count(),5);
     await shot('subway');

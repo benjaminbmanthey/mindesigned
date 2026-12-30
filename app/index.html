@@ -63,8 +63,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
 .node.renameReady{outline:2px solid var(--node-border);outline-offset:3px}
 .node.editing{z-index:55;touch-action:auto}
 .node.editing::after{display:none}
+.node ul{margin:0;padding:0 0 0 1.25em;text-align:left;list-style:disc outside}
+.node li+li{margin-top:.14em}
+.node:has(ul) [contenteditable]{text-align:left}
+#textTools [data-cmd=insertUnorderedList] svg{display:block;width:18px;height:18px;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .node [contenteditable]{
-  display:inline-block;
+  display:block;
   vertical-align:top;
   user-select:text;
   cursor:text;
@@ -301,15 +305,18 @@ path.link{
 #world.cartoon .node{
   --node-bg:var(--route-colour,#80d338);font-weight:800;color:#090909
 }
-#world.cartoon .node:is([data-shape=""],:not([data-shape])):not(.imageBare){
-  border-radius:24% 16% 21% 14% / 30% 26% 34% 23%;
+#world.cartoon .node.inked{
+  background:transparent;border-color:transparent;border-radius:20%;box-shadow:none;
+  padding:13px 20px;
 }
-#world.cartoon .node:nth-child(odd):is([data-shape=""],:not([data-shape])):not(.imageBare){
-  border-radius:13% 27% 17% 22% / 23% 36% 20% 29%;
+#world.cartoon .node.inked.hub{padding:19px 26px}
+.inkFace{
+  position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;
+  fill:var(--node-fill,var(--node-bg));stroke:var(--node-border);stroke-width:var(--node-border-w);
+  stroke-linejoin:round;pointer-events:none
 }
-#world.cartoon .node.hub:not(.imageBare):is([data-shape=""],:not([data-shape])){
-  border-radius:27% 40% 48% 25% / 48% 42% 55% 40%;padding:17px 23px
-}
+.selected .inkFace{filter:drop-shadow(0 0 4px #5688c7)}
+.droptarget .inkFace{filter:drop-shadow(0 0 5px #327fe3)}
 #world.subway .node{--node-border:var(--route-colour,#243043)}
 #world.subway .node.station{
   font-size:14px;border:0;border-bottom:22px solid transparent;
@@ -619,6 +626,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     <div class="row">
       <button data-cmd="undo" title="Undo" aria-label="Undo">↶</button>
       <button data-cmd="redo" title="Redo" aria-label="Redo">↷</button>
+      <button data-cmd="insertUnorderedList" title="Bullet points (Ctrl+Shift+8)" aria-label="Bullet points"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h.5M2 10h.5M2 16h.5 M7 4h11M7 10h11M7 16h11"/></svg></button>
       <button data-cmd="removeFormat" title="Clear formatting">Clear styles</button>
     </div>
   </div>
@@ -867,7 +875,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   PRESETS.starburst={...PRESETS.clarity,name:"Starburst",connectorStyle:"straight",
     css:{...PRESETS.clarity.css,"--node-text":"#28263e","--link":"#6356bf"}};
   PRESETS.cartoon={...PRESETS.clarity,name:"Cartoon",
-    css:{...PRESETS.clarity.css,"--node-border-w":"7px","--node-border":"#090909","--link":"#090909","--link-w":"7px","--shadow":"transparent"}};
+    css:{...PRESETS.clarity.css,"--node-border-w":"8px","--node-border":"#090909","--link":"#090909","--link-w":"7px","--shadow":"transparent"}};
   PRESETS.subway={...PRESETS.clarity,name:"Subway",connectorStyle:"elbow",
     css:{...PRESETS.clarity.css,"--link-w":"5px","--shadow":"transparent","--node-text":"#1d2a37"}};
   const usesRadialLayout=key=>key==="branching" || key==="starburst";
@@ -900,6 +908,12 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     bezierCurv = p.bezierCurv;
     currentPresetKey = key;
     paintCanvas();
+    if(world.classList.contains("cartoon") && key!=="cartoon"){
+      for(const {el} of nodes.values()){
+        el.classList.remove("inked");
+        el.querySelector(".inkFace")?.remove();
+      }
+    }
     world.classList.toggle("cartoon",key==="cartoon");
     world.classList.toggle("subway",key==="subway");
     world.classList.toggle("branching",key==="branching");
@@ -1649,6 +1663,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }else selectNode(node.id,ids);
   }
   function borderPoint(node, side){
+    if(node.el.classList.contains("inked")) return pointOnPill(node,sideAngles[side]);
     const size=measure(node);
     const w=size.w/2, h=size.h/2;
     if(side==="right") return {x:node.x+w, y:node.y};
@@ -1669,12 +1684,15 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       return {x:node.x+t*dx,y:node.y+t*dy};
     }
     const path=shape==="cloud" && node.el.querySelector(".cloudFace path");
+    const ink=node.el.classList.contains("inked") && node.el.querySelector(".inkFace path");
+    const cx=ink && node.el.clientWidth/2,cy=ink && node.el.clientHeight/2;
     let low=0, high=Math.hypot(w,h);
     for(let i=0;i<14;i++){
       const t=(low+high)/2;
       const x=Math.max(0,Math.abs(t*dx)-w+r);
       const y=Math.max(0,Math.abs(t*dy)-h+r);
-      const inside=path ? path.isPointInFill(new DOMPoint(80+80*t*dx/w,45+45*t*dy/h)) : x*x+y*y<=r*r;
+      const inside=ink ? ink.isPointInFill(new DOMPoint(cx+t*dx/node.sizeScale,cy+t*dy/node.sizeScale)) :
+        path ? path.isPointInFill(new DOMPoint(80+80*t*dx/w,45+45*t*dy/h)) : x*x+y*y<=r*r;
       if(inside) low=t;
       else high=t;
     }
@@ -2687,6 +2705,39 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
 
   // Derive colours from the first branch without baking them into saved styles.
+  // Normalised ink contours. Scale the coordinates, not the pen width, so
+  // long labels and tall lists have the same stroke as a short label.
+  const inkOutlines=[
+    "M14 0 C38 -4 84 2 96 20 Q104 36 98 64 C94 87 77 80 55 91 C36 99 10 111 3 81 Q-4 50 3 17 Q6 2 14 0 Z",
+    "M7 8 Q42 -1 94 0 Q101 0 100 16 L98 81 Q99 94 87 96 Q54 101 8 100 Q1 100 0 84 L1 24 Q1 11 7 8 Z",
+    "M10 2 C32 -1 79 0 89 7 Q104 16 98 64 Q96 95 83 97 C56 105 14 95 5 79 Q-2 64 1 16 Q2 3 10 2 Z",
+    "M6 0 Q60 0 93 9 Q102 11 100 34 L95 89 Q94 102 80 100 Q25 99 6 86 Q0 82 1 65 L0 12 Q0 -1 6 0 Z",
+    "M2 33 C3 3 26 0 54 0 Q92 -1 97 20 Q103 53 97 86 C92 103 24 103 6 91 Q-4 86 2 33 Z",
+    "M3 14 C21 6 72 -1 94 1 Q99 1 99 14 L100 80 Q100 93 91 95 L19 100 Q9 101 6 88 Q-4 27 3 14 Z",
+    "M4 6 Q10 -1 47 1 L91 3 Q102 3 99 40 C97 78 94 99 60 100 Q17 102 5 85 C0 78 -3 17 4 6 Z"
+  ];
+  function drawInk(n){
+    const el=n.el;
+    let svg=el.querySelector(":scope > .inkFace");
+    const enabled=!el.dataset.shape && !el.classList.contains("imageBare");
+    el.classList.toggle("inked",enabled);
+    if(!enabled){svg?.remove();return;}
+    if(!visible(n)) return;
+    if(!svg){
+      svg=document.createElementNS(linksSvg.namespaceURI,"svg");
+      svg.setAttribute("class","inkFace");
+      svg.setAttribute("aria-hidden","true");
+      svg.append(document.createElementNS(svg.namespaceURI,"path"));
+      el.append(svg);
+    }
+    const w=el.clientWidth,h=el.clientHeight;
+    if(svg.dataset.size===w+"x"+h) return;
+    svg.dataset.size=w+"x"+h;
+    const index=n.isRoot ? 0 : 1+(Number(n.id)-1)%(inkOutlines.length-1);
+    let axis=0;
+    svg.firstChild.setAttribute("d",inkOutlines[index].replace(/-?\d+/g,
+      value=>(value*(axis++%2 ? h : w)/100).toFixed(2)));
+  }
   function colourRoutes(){
     const metro=currentPresetKey==="subway";
     const palette=metro ? ["#0086c7","#f39c05","#16ad75","#ad4bd6","#e23a53","#00acae"]
@@ -2701,6 +2752,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       n.el.classList.toggle("station",metro && !n.el.dataset.shape && !n.image &&
         !n.el.style.getPropertyValue("--node-border-w"));
       n.el.style.setProperty("--route-colour",colour);
+      if(!metro) drawInk(n);
       n.children.forEach((id,i)=>{
         const custom=metro && lineStyle(incoming.get(id)).colour;
         stack.push([nodes.get(id),custom || (n.isRoot ? palette[i%palette.length] : colour)]);
@@ -3186,11 +3238,25 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   function readLabel(field){
     let raw="";
     const ranges=[];
-    const walker=document.createTreeWalker(field,NodeFilter.SHOW_TEXT);
+    // Store list markers as plain text. The existing mark offsets, history
+    // and file format stay valid without storing editable HTML.
+    let previous=null,breakLine=false;
+    const walker=document.createTreeWalker(field,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
     for(let part; (part=walker.nextNode()); ){
+      if(part.nodeType===1){
+        if(part.localName==="br") breakLine=true;
+        continue;
+      }
+      if(!part.length) continue;
+      const block=part.parentElement.closest("li,div,p");
+      if(previous!==block || breakLine){
+        if(raw) raw+="\n";
+        if(block?.localName==="li") raw+="• ";
+        previous=block;
+        breakLine=false;
+      }
       const from=raw.length;
       raw+=part.data.replaceAll("\u00a0"," ");
-      if(!part.length) continue;
       const style={};
       const el=part.parentElement;
       const css=getComputedStyle(el);
@@ -3225,10 +3291,40 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       if(target.classList.contains("node")) displayImage(target,node.image);
       return;
     }
-    let pos=0;
-    for(const {from,to,style} of node.marks || []){
-      if(from>pos) target.append(node.text.slice(pos,from));
-      let parent=target;
+    const marks=node.marks || [];
+    const lines=node.text.split("\n");
+    let list=null,offset=0,index=0;
+    for(const line of lines){
+      const bullet=line.startsWith("• ");
+      let container=target;
+      if(bullet){
+        if(!list){
+          list=document.createElement("ul");
+          target.append(list);
+        }
+        container=document.createElement("li");
+        list.append(container);
+      }else if(lines.length>1){
+        list=null;
+        container=document.createElement("div");
+        target.append(container);
+      }
+      const end=offset+line.length;
+      let pos=offset+(bullet ? 2 : 0);
+      while(index<marks.length && marks[index].to<=pos) index++;
+      for(let i=index;i<marks.length && marks[i].from<end;i++){
+        const {style}=marks[i];
+        const from=Math.max(pos,marks[i].from),to=Math.min(end,marks[i].to);
+        if(from>pos) container.append(node.text.slice(pos,from));
+        appendRun(container,node.text.slice(from,to),style);
+        pos=to;
+      }
+      if(pos<end) container.append(node.text.slice(pos,end));
+      offset=end+1;
+    }
+    if(!target.isContentEditable && target.classList.contains("node")) displayImage(target,node.image);
+    function appendRun(container,text,style){
+      let parent=container;
       function wrap(tag){
         const el=document.createElement(tag);
         parent.appendChild(el);
@@ -3252,11 +3348,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       if(style.underline) wrap("u");
       if(style.strike) wrap("s");
       if(style.script==="sup" || style.script==="sub") wrap(style.script);
-      parent.append(node.text.slice(from,to));
-      pos=to;
+      parent.append(text);
     }
-    if(pos<node.text.length) target.append(node.text.slice(pos));
-    if(!target.isContentEditable && target.classList.contains("node")) displayImage(target,node.image);
   }
 
   let editing=null;
@@ -3284,7 +3377,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }
     for(const button of tools.querySelectorAll("[data-cmd]")){
       const cmd=button.dataset.cmd;
-      if(["bold","italic","underline","strikeThrough","superscript","subscript"].includes(cmd))
+      if(["bold","italic","underline","strikeThrough","superscript","subscript","insertUnorderedList"].includes(cmd))
         button.setAttribute("aria-pressed",String(document.queryCommandState(cmd)));
     }
   }
@@ -3415,7 +3508,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(!node || editing || !isEditMode || drag || pendingDrag || plus.down || ptrs.size) return;
     cancelPendingUndo();
     selectNode(node.id,selectedIds.has(node.id) ? selectedIds : [node.id]);
-    const field=document.createElement("span");
+    const field=document.createElement("div");
+    field.setAttribute("aria-multiline","true");
     field.contentEditable="true";
     field.setAttribute("aria-label","Node text");
     field.setAttribute("role","textbox");
@@ -3476,13 +3570,20 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }
     field.addEventListener("blur",rememberRange);
     field.addEventListener("input",()=>{ redraw(); placeTools(); });
+    function continueList(){
+      const focus=getSelection().focusNode;
+      const item=(focus?.nodeType===1 ? focus : focus?.parentElement)?.closest("li");
+      return item && field.contains(item) && item.textContent.trim();
+    }
     field.addEventListener("paste",e=>{
       e.preventDefault();
-      format("insertText",e.clipboardData.getData("text/plain").replace(/[\r\n]+/g," "));
+      const text=e.clipboardData.getData("text/plain");
+      format("insertText",field.querySelector("ul") ? text.replace(/\r\n?/g,"\n") : text.replace(/[\r\n]+/g," "));
     });
     field.addEventListener("drop",e=>e.preventDefault());
     field.addEventListener("beforeinput",e=>{
       if(["insertParagraph","insertLineBreak"].includes(e.inputType) && !e.isComposing){
+        if(continueList()) return;
         e.preventDefault();
         finish(true);
       }
@@ -3490,10 +3591,14 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     field.addEventListener("keydown",e=>{
       e.stopPropagation();
       if(e.isComposing) return;
+      if(e.key==="Enter" && !e.ctrlKey && !e.metaKey && continueList()) return;
       if(e.key==="Enter" || e.key==="Escape"){
         e.preventDefault();
         finish(e.key==="Enter");
       }else if((e.ctrlKey || e.metaKey) && !e.altKey){
+        if(e.shiftKey && (e.code==="Digit8" || e.key==="*")){
+          e.preventDefault();format("insertUnorderedList");return;
+        }
         if(e.key.toLowerCase()==="k"){e.preventDefault();showLink();return;}
         const cmd=(e.shiftKey ? {x:"strikeThrough",z:"redo"} : {b:"bold",i:"italic",u:"underline", "\\":"removeFormat"})[e.key.toLowerCase()];
         if(cmd){ e.preventDefault(); format(cmd); }

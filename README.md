@@ -26,3 +26,9 @@ In supported desktop browsers, click the pipette beside a colour swatch and clic
 Select a connector and open **Path**. The second row offers no arrows, towards the child, towards the parent or both ways. Choose a direction independently of line shape, colour and stroke. Shift-select more connectors to change several branches together. Descendants inherit the direction. Click away to save or press Escape to cancel.
 
 In saved maps, the optional edge property `line.arrow` accepts `none`, `child`, `parent` or `both`. Older maps default to no arrows. Run `node tests/arrows.cjs` to exercise arrow controls across all seven themes.
+
+## Cartoon outlines and bullets
+
+Cartoon uses an asymmetric central outline and six hand-drawn branch outlines. The node ID determines the contour so it stays stable through moves and reloads. Explicit shapes and borderless media keep their own appearance.
+
+Open a node for editing and choose **Style → Bullet points** or press Ctrl+Shift+8 (Cmd+Shift+8 on Mac). Enter adds another item. Enter on an empty item, Ctrl+Enter or clicking away saves the node. Escape cancels. The saved text uses a bullet and space at the start of each list line, with rich text ranges preserved. Run `node tests/bullets.cjs` and `node tests/collection.cjs` with the preview running.
