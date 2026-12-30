@@ -7,6 +7,7 @@ import {handleAccount} from '../auth/account.mjs';
 export async function sandbox(port=0,beforeReply=()=>{}){
   const sql=new DatabaseSync(':memory:');
   sql.exec(readFileSync('auth/schema.sql','utf8'));
+  sql.exec(readFileSync('auth/maps.sql','utf8'));
   const db={
     prepare(text){
       const s=sql.prepare(text);
@@ -17,7 +18,7 @@ export async function sandbox(port=0,beforeReply=()=>{}){
     },
     batch(commands){
       sql.exec('BEGIN');
-      try{commands.forEach(q=>q.run());sql.exec('COMMIT');}
+      try{const results=commands.map(q=>({meta:q.run()}));sql.exec('COMMIT');return results;}
       catch(err){sql.exec('ROLLBACK');throw err;}
     }
   };
@@ -27,7 +28,7 @@ export async function sandbox(port=0,beforeReply=()=>{}){
         res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});
         return res.end(readFileSync('app/index.html'));
       }
-      if(req.url!=='/api/account'){res.writeHead(204);return res.end();}
+      if(!['/api/account','/api/maps'].includes(req.url)){res.writeHead(204);return res.end();}
       const parts=[];
       for await(const part of req) parts.push(part);
       const request=new Request(origin+req.url,{headers:req.headers,method:req.method,

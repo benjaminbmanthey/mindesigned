@@ -1,3 +1,4 @@
+import {maps} from './maps.mjs';
 import {
   generateRegistrationOptions, generateAuthenticationOptions,
   verifyRegistrationResponse, verifyAuthenticationResponse
@@ -24,7 +25,8 @@ export async function handleAccount(request,db,origin){
     request.headers.get('Content-Type')!=='application/json' ||
     request.headers.get('Sec-Fetch-Site')!=='same-origin') return fail(403);
   const length=Number(request.headers.get('Content-Length'));
-  if(!length || length>32768) return fail(413);
+  const cloud=url.pathname==='/api/maps';
+  if(!length || length>(cloud ? 8*1024*1024+2048 : 32768)) return fail(413);
   const now=Math.floor(Date.now()/1000);
   const query=(sql,...values)=>db.prepare(sql).bind(...values);
   const read=name=>(request.headers.get('Cookie')||'').split(';').map(c=>c.trim())
@@ -35,6 +37,11 @@ export async function handleAccount(request,db,origin){
   const session=()=>hash && query('SELECT owner FROM sessions WHERE digest=? AND expires>?',hash,now).first();
   const keys=async owner=>(await query('SELECT id FROM passkeys WHERE owner=?',owner).all()).results;
   try{
+    if(cloud){
+      const user=await session();
+      if(!user) return fail(401);
+      return await maps({request,db,query,owner:user.owner,guard:await digest('maps:'+sid),reply,fail});
+    }
     const {action,credential}=await request.json();
     if(action==='status'){
       const user=await session();
