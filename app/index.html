@@ -126,14 +126,32 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
   border:0;background:#111b;color:white;border-radius:50%;
   font:24px system-ui;cursor:pointer
 }
-.node:has(img){border-radius:20px}
+.clipFrame{position:relative;display:block;margin:0 auto 6px}
+.clipGrip{position:absolute;left:4px;top:4px;width:34px;height:34px;display:grid;place-items:center;
+  color:white;background:#10111699;border-radius:50%;font:18px system-ui;cursor:grab;touch-action:none}
+.node.editing .clipGrip,.viewOnly .clipGrip{display:none}
+.clipFrame:only-child{margin-bottom:0}
+.clipPlayer{position:relative;display:block;width:100%;height:100%;background:#101116;
+  border-radius:10px;overflow:hidden;color:white;cursor:auto}
+.clipPlayer video{display:block;width:100%;height:100%;object-fit:contain}
+.clipPlayer button{position:absolute;right:4px;top:4px;width:34px;height:34px;
+  background:#101116ba;color:white;border:none;border-radius:50%;cursor:pointer;
+  font:22px/1 system-ui;display:grid;place-items:center}
+.clipPlayer:popover-open{position:fixed;inset:0;margin:auto;width:94vw;height:86vh;height:86dvh;
+  border:none;padding:0;box-shadow:0 8px 50px #0006}
+.clipPlayer:popover-open::backdrop{background:#0c0e12df}
+.clipPlayer:popover-open button{width:44px;height:44px;top:8px;right:8px}
+.clipPlayer small{position:absolute;inset:36px 5px auto;font:12px system-ui;background:#101116}
+.node.editing .clipFrame{pointer-events:none}
+.node.imageBare .clipPlayer:not(:popover-open){border-radius:0}
+.node:has(img,video){border-radius:20px}
 .node img:only-child{margin:0 auto}
 .node.imageBare{
   border:0;padding:0;border-radius:0;
   background:transparent;box-shadow:none;
 }
 .node.imageBare img{border-radius:0;margin-top:0}
-.node:has(img) [contenteditable]:empty::before{
+.node:has(img,video) [contenteditable]:empty::before{
   content:"Add caption";font:13px system-ui;opacity:.55;pointer-events:none;
 }
 #imageOptions{border-top:1px solid #8883;margin-top:4px;padding-top:4px}
@@ -577,6 +595,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   <div id="insertPanel" class="options" hidden>
     <div class="row">
       <button id="pickImage">Image…</button>
+      <button id="pickVideo">Video…</button>
+    </div>
+    <div class="row">
       <button id="pickLink">Hyperlink</button>
       <button data-cmd="unlink" id="unlink">Unlink</button>
     </div>
@@ -586,6 +607,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         <button id="removeImage">Remove image</button>
       </div>
     </div>
+    <input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime" hidden>
     <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
     <div id="linkRow" hidden>
       <div class="row">
@@ -838,6 +860,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   function setEditMode(on){
     const changed=isEditMode!==!!on;
     isEditMode = !!on;
+    world.classList.toggle("viewOnly",!isEditMode);
     if(changed && isEditMode && explored){
       explored=false;
       loadState(history[histIndex]);
@@ -922,6 +945,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 
   // Plain scrolling belongs to the selection on the canvas, but to menus over tools.
   window.addEventListener("wheel",e=>{
+    if(e.target.closest?.(".clipPlayer[popover]")) return;
     if(!isEditMode || !selectedIds.size || viewer.open || deleteDialog.open || !mapTools.hidden) return;
     if(!viewport.contains(e.target) && !e.ctrlKey && !e.altKey) return;
     e.preventDefault();
@@ -962,6 +986,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   const media=new Map();
   const MiB=1024*1024, fileLimit=64*MiB;
   const imageTypes=["image/png","image/jpeg","image/webp"];
+  // The existing attachment slot stores one photo or clip. Only maps with
+  // video need v2. History references the same local blob across edits.
+  const videoTypes=["video/mp4","video/webm","video/quicktime"];
+  const videoLimit=40*MiB;
+  const isVideo=attachment=>videoTypes.includes(media.get(attachment?.src)?.type);
   function rememberImage(blob){
     const src=URL.createObjectURL(blob);
     media.set(src,blob);
@@ -977,7 +1006,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       delete n.display;
       if(n.image) n.image.src=media.get(n.image.src);
     }
-    return {format:"Mindesigned",version:1,theme:currentPresetKey,...(background ? {background} : {}),nextId,nodeList,edgeList};
+    const version=nodeList.some(n=>videoTypes.includes(n.image?.src?.type)) ? 2 : 1;
+    return {format:"Mindesigned",version,theme:currentPresetKey,...(background ? {background} : {}),nextId,nodeList,edgeList};
   }
   function check(ok,message="Invalid map data."){
     if(!ok) throw new Error(message);
@@ -1015,7 +1045,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   function validateDocument(doc){
     fields(doc,"format version theme background nextId nodeList edgeList");
     if("background" in doc) check(hex(doc.background));
-    check(doc.format==="Mindesigned" && doc.version===1,"Unsupported map format or version.");
+    check(doc.format==="Mindesigned" && [1,2].includes(doc.version),"Unsupported map format or version.");
     check(Object.hasOwn(PRESETS,doc.theme) && typeof doc.theme==="string");
     const {nodeList,edgeList,nextId}=doc;
     check(Array.isArray(nodeList) && integer(nodeList.length,1,2000),"Maps support up to 2,000 nodes.");
@@ -1044,7 +1074,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         fields(im,"src name width height bare");
         check(typeof im.name==="string" && im.name.length<=1024 && typeof im.bare==="boolean");
         check(integer(im.width,1,200) && integer(im.height,1,145));
-        check(im.src instanceof Blob && imageTypes.includes(im.src.type) && im.src.size<=10*MiB);
+        check(im.src instanceof Blob && im.src.size>0);
+        if(doc.version===2 && videoTypes.includes(im.src.type)) check(im.src.size<=videoLimit);
+        else check(imageTypes.includes(im.src.type) && im.src.size<=10*MiB);
       }
       check(numberIn(n.x,-1e7,1e7) && numberIn(n.y,-1e7,1e7) && numberIn(n.sizeScale,0.25,4));
       check(directions.includes(n.addSide) && Array.isArray(n.children));
@@ -1092,13 +1124,19 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       reader.readAsDataURL(blob);
     });
   }
+  function videoHeader(type,bytes){
+    return type==="video/webm" ? bytes.startsWith("\x1a\x45\xdf\xa3") : bytes.slice(4,8)==="ftyp";
+  }
   function parseImage(src){
-    check(typeof src==="string" && src.length<14*MiB);
-    const prefix=/^data:(image\/(?:png|jpeg|webp));base64,/.exec(src);
+    check(typeof src==="string" && src.length<54*MiB);
+    const prefix=/^data:(image\/(?:png|jpeg|webp)|video\/(?:mp4|webm|quicktime));base64,/.exec(src);
     check(prefix);
-    const bytes=atob(src.slice(prefix[0].length));
     const type=prefix[1];
-    check(type==="image/png" ? bytes.startsWith("\x89PNG\r\n\x1a\n") :
+    const limit=videoTypes.includes(type) ? videoLimit : 10*MiB;
+    check(src.length-prefix[0].length<=4*Math.ceil(limit/3));
+    const bytes=atob(src.slice(prefix[0].length));
+    check(videoTypes.includes(type) ? videoHeader(type,bytes) :
+      type==="image/png" ? bytes.startsWith("\x89PNG\r\n\x1a\n") :
       type==="image/jpeg" ? bytes.startsWith("\xff\xd8\xff") :
       bytes.startsWith("RIFF") && bytes.slice(8,12)==="WEBP");
     const data=new Uint8Array(bytes.length);
@@ -1113,6 +1151,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     validateDocument(doc);
     for(const n of doc.nodeList){
       if(!n.image) continue;
+      if(videoTypes.includes(n.image.src.type)) continue;
       const bitmap=await createImageBitmap(n.image.src);
       bitmap.close();
     }
@@ -1287,7 +1326,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       link.remove();
       setTimeout(()=>URL.revokeObjectURL(link.href),60000);
     }catch(err){
-      status(err.message==="size" ? "File exceeds 64 MB. Reduce image sizes before downloading." :
+      status(err.message==="size" ? "File exceeds 64 MB. Reduce media sizes before downloading." :
         "Download failed. Keep this tab open and check map data.",true);
     }
   }
@@ -1472,7 +1511,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     autosave();
   }
   document.addEventListener("keydown",(e)=>{
-    if(fileDialog.open || !ready) return;
+    if(fileDialog.open || !ready || document.querySelector(".clipPlayer[popover]")) return;
     if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="s" && !e.altKey){
       e.preventDefault();
       if(e.repeat || viewer.open || deleteDialog.open || drag || pendingDrag) return;
@@ -1695,6 +1734,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const id=stack.pop();
       const n=nodes.get(id);
       if(!n) continue;
+      n.el.querySelector("video")?.pause();
       n.el.style.display="none";
       for(const c of n.children) stack.push(c);
     }
@@ -2520,7 +2560,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     for(const n of nodes.values()){
       if(!visible(n)) continue;
       n.el.classList.toggle("branchRoot",n.isRoot);
-      n.el.classList.toggle("twig",!star && !n.isRoot && !n.el.dataset.shape && !n.image && !n.el.querySelector("img") &&
+      n.el.classList.toggle("twig",!star && !n.isRoot && !n.el.dataset.shape && !n.image && !n.el.querySelector("img,video") &&
         !n.el.style.getPropertyValue("--node-border") && !n.el.style.getPropertyValue("--node-border-w"));
       if(n.isRoot) ensureCloud(n.el);
     }
@@ -2769,6 +2809,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   const insertPanel=document.getElementById("insertPanel");
   const linkRow=document.getElementById("linkRow");
   const linkURL=document.getElementById("linkURL");
+  const videoFile=document.getElementById("videoFile");
   const imageFile=document.getElementById("imageFile");
   const statusText=document.getElementById("insertStatus");
   const removeImage=document.getElementById("removeImage");
@@ -2868,9 +2909,53 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     showPanel(null);
   }
 
-  // A single session-local photo per node. History shares its object URL.
+  function videoDimensions(file){
+    return new Promise((resolve,reject)=>{
+      const probe=document.createElement("video");
+      const url=URL.createObjectURL(file);
+      function finish(event){
+        clearTimeout(timeout);
+        const width=probe.videoWidth,height=probe.videoHeight;
+        probe.onloadeddata=probe.onerror=null;
+        probe.removeAttribute("src");
+        probe.load();
+        URL.revokeObjectURL(url);
+        if(event?.type==="loadeddata" && width && height) resolve({width,height});
+        else reject(Error("Cannot decode video"));
+      }
+      const timeout=setTimeout(finish,15000);
+      probe.muted=true;
+      probe.playsInline=true;
+      probe.preload="auto";
+      probe.onloadeddata=probe.onerror=finish;
+      probe.src=url;
+    });
+  }
+  videoFile.addEventListener("change",async()=>{
+    const file=videoFile.files[0],session=editing;
+    videoFile.value="";
+    if(!file || !session) return;
+    try{
+      check(videoTypes.includes(file.type) && file.size<=videoLimit);
+      const header=await file.slice(0,12).arrayBuffer();
+      const bytes=String.fromCharCode(...new Uint8Array(header));
+      check(videoHeader(file.type,bytes));
+      const {width,height}=await videoDimensions(file);
+      if(editing!==session) return;
+      draftImage({src:rememberImage(file),name:file.name,bare:!!session.image?.bare,
+        width:200,height:Math.round(clamp(200*height/width,108,145))});
+    }catch{
+      if(editing!==session) return;
+      statusText.textContent="Choose a playable MP4, WebM or MOV up to 40 MB.";
+      placeTools();
+    }
+  });
+
   const borderToggle=document.getElementById("borderToggle");
   function imageOptions(image){
+    const video=isVideo(image);
+    removeImage.textContent=video ? "Remove video" : "Remove image";
+    borderToggle.setAttribute("aria-label",video ? "Video border" : "Image border");
     document.getElementById("imageOptions").hidden=!image;
     borderToggle.setAttribute("aria-pressed",String(!image?.bare));
     borderToggle.textContent=image?.bare ? "Border off" : "Border on";
@@ -2879,11 +2964,65 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   const largeImage=viewer.querySelector("img");
   viewer.addEventListener("click",()=>viewer.close());
   viewer.addEventListener("close",()=>largeImage.removeAttribute("src"));
+  // Promote the same player to the top layer without restarting or seeking.
+  function videoFrame(attachment){
+    const frame=document.createElement("span");
+    frame.className="clipFrame";
+    frame.style.width=attachment.width+"px";
+    frame.style.height=attachment.height+"px";
+    const player=document.createElement("span");
+    player.className="clipPlayer";
+    const video=document.createElement("video");
+    video.controls=true;
+    video.playsInline=true;
+    video.preload="metadata";
+    video.setAttribute("aria-label",attachment.name);
+    video.addEventListener("error",()=>{
+      const notice=document.createElement("small");
+      notice.textContent="This browser cannot play this clip.";
+      player.append(notice);
+    },{once:true});
+    video.src=attachment.src;
+    const expand=document.createElement("button");
+    expand.type="button";
+    function label(open){
+      expand.textContent=open ? "×" : "⛶";
+      expand.title=open ? "Close enlarged video" : "Enlarge video";
+      expand.setAttribute("aria-label",expand.title);
+    }
+    label(false);
+    expand.addEventListener("click",()=>{
+      if(player.matches(":popover-open")) player.hidePopover();
+      else{
+        player.popover="auto";
+        player.showPopover();
+        expand.focus({preventScroll:true});
+      }
+    });
+    player.addEventListener("beforetoggle",e=>{
+      label(e.newState==="open");
+      if(e.newState==="closed") queueMicrotask(()=>{
+        if(!player.matches(":popover-open")) player.removeAttribute("popover");
+      });
+    });
+    // Leave native play, scrub and volume gestures alone.
+    for(const event of ["pointerdown","click","dblclick","wheel"]){
+      player.addEventListener(event,e=>e.stopPropagation());
+    }
+    player.append(video,expand);
+    const grip=document.createElement("span");
+    grip.className="clipGrip";
+    grip.title="Drag to move or hold to edit";
+    grip.textContent="\u283F";
+    frame.append(player,grip);
+    return frame;
+  }
   function displayImage(target,image){
     target.classList.toggle("imageBare",!!image?.bare);
     ensureCloud(target);
-    target.querySelector(":scope > img")?.remove();
+    target.querySelector(":scope > img, :scope > .clipFrame")?.remove();
     if(!image) return;
+    if(isVideo(image)){target.prepend(videoFrame(image));return;}
     const img=document.createElement("img");
     img.width=image.width;
     img.height=image.height;
@@ -3138,6 +3277,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }
     else if(button.dataset.face) applyFace(button.dataset.face);
     else if(button.id==="useFont") applyFace(fontSearch.value.trim());
+    else if(button.id==="pickVideo") videoFile.click();
     else if(button.id==="pickImage") imageFile.click();
     else if(button===removeImage) draftImage(null);
     else if(button===borderToggle && editing.image){
@@ -3316,7 +3456,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       }
       target.setPointerCapture(e.pointerId);
       // Focus on release so touch keyboards receive a user activation.
-      const perimeter=nearBorder(node,e);
+      const perimeter=!e.target.closest(".clipGrip") && nearBorder(node,e);
       pressStart.timer=setTimeout(()=>{
         if(!perimeter){node.el.classList.add("renameReady");return;}
         pressStart.styling=true;

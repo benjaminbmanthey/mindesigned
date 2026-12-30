@@ -8,3 +8,11 @@ Each colour panel pairs hue on the left with lightness on the right. The circula
 In **View mode**, double-tap or double-click a branch label to fold or unfold it. Returning to Edit mode restores the previous folds. Temporary folds stay out of undo history and saved files.
 
 With the preview running at http://127.0.0.1:8791/app/ and Playwright and Edge available, run `node tests/collection.cjs` and `node tests/shades.cjs` to check these controls.
+
+## Video nodes
+
+Long-press or right-click a node, choose **Insert → Video**, select a local clip and tap away to finish. Each node holds one image or video plus an optional caption. Choosing another attachment replaces the current one. Use the top-right button to enlarge the player and × or Escape to return. Drag the top-left grip to move the node or hold it to edit. Folding a branch pauses hidden clips.
+
+MP4, WebM and MOV clips must be playable by your browser and no larger than 40 MiB each. Downloads retain the 64 MiB total limit including base64 encoding. Clips are embedded in the map. Maps with video use format version 2, with the existing node image field carrying a video Blob locally or a video data URL in downloaded files. Other maps still use version 1. Playback position is temporary.
+
+Run `node tests/video.cjs` with the local preview running for a synthetic video round trip.
