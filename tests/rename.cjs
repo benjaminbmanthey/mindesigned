@@ -66,7 +66,7 @@ const assert=require('node:assert/strict');
     await hold(root,false);
     assert.equal(await page.getByRole('toolbar',{name:'Node options'}).isVisible(),true);
     await input.fill('My map');
-    await page.locator('#moreTools').tap();
+    await page.locator('#colourButton').tap();
     await page.locator('#marker .palette').fill('#ffbb22');
     await page.touchscreen.tap(30,30);
     assert.equal(await page.locator('#textTools').isVisible(),false);

@@ -59,7 +59,7 @@ const assert=require('node:assert/strict');
     assert.equal((await pos(3)).w,before[3].w);
     assert.equal((await pos(4)).w,before[4].w);
     await node(1).click({button:'right'});
-    await page.locator('#moreTools').click();
+    await page.locator('#colourButton').click();
     await page.locator('#marker .palette').fill('#123456');
     await page.locator('#ink .palette').fill('#ffeebb');
     await page.mouse.click(30,30);

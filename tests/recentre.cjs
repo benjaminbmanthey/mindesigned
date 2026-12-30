@@ -14,6 +14,8 @@ const assert=require('node:assert/strict');
     const fit=async()=>{
       await page.mouse.click(12,12,{delay:600});
       await page.locator('#recenter').click();
+      assert.ok(await page.locator('#mapTools').isVisible());
+      await page.keyboard.press('Escape');
       const bounds=await page.locator('.node:visible,#links path').evaluateAll(els=>{
         const boxes=els.map(el=>el.getBoundingClientRect());
         return [Math.min(...boxes.map(b=>b.left)),innerWidth-Math.max(...boxes.map(b=>b.right)),

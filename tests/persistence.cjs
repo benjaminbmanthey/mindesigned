@@ -27,12 +27,13 @@ const assert=require('node:assert/strict');
       await page.keyboard.press('Enter');
     }
     async function files(){
-      await page.mouse.click(42,85,{delay:590});
-      await click('filesButton');
+      if(!await page.locator('#mapTools').isVisible()) await page.mouse.click(42,85,{delay:590});
+      if(!await page.locator('#fileActions').isVisible()) await click('filesButton');
     }
     async function download(){
       await files();
       const [d]=await Promise.all([page.waitForEvent('download'),click('downloadMap')]);
+      assert.ok(await page.locator('#fileActions').isVisible());
       assert.match(d.suggestedFilename(),/\.mindesigned$/);
       return JSON.parse(await fs.readFile(await d.path(),'utf8'));
     }
@@ -74,9 +75,11 @@ const assert=require('node:assert/strict');
     await page.mouse.click(42,85,{delay:600});
     await click('themeButton');
     await page.locator('[data-theme=structure]').click();
+    await page.locator('#canvasColour').fill('#eaeafe');
     await saved();
     const original=await download();
     assert.equal(original.theme,'structure');
+    assert.equal(original.background,'#eaeafe');
     assert.equal(original.nodeList[0].marks[0].style.href,'https://example.org/');
     assert.ok(original.nodeList[1].sizeScale>1);
     assert.match(original.nodeList[1].image.src,/^data:image\/png;base64,/);
@@ -88,9 +91,10 @@ const assert=require('node:assert/strict');
     await choose(original);
     await page.locator('#confirmOpen').waitFor();
     await click('cancelOpen');
+    assert.ok(await page.locator('#fileActions').isVisible());
     assert.equal(await root().innerText(),'Keep this');
     for(const mutate of [
-      d=>d.version=99,d=>d.nodeList[1].id='1',d=>d.edgeList[0].parent='2',
+      d=>d.background='url(https://example.org/)',d=>d.version=99,d=>d.nodeList[1].id='1',d=>d.edgeList[0].parent='2',
       d=>d.nodeList[0].children=[],d=>d.nodeList[0].sides.right.children.push('2'),
       d=>d.nodeList[0].marks[0].style.href='javascript:alert(1)',
       d=>d.nodeList[1].image.src='https://example.org/x.png',
@@ -108,8 +112,10 @@ const assert=require('node:assert/strict');
     await choose(original);
     await click('confirmOpen');
     await saved();
+    assert.ok(await page.locator('#fileActions').isVisible());
     await page.reload();
     await page.locator('.node img').waitFor();
+    assert.equal(await page.locator('#viewport').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(234, 234, 254)');
     assert.deepEqual(await download(),original);
     await files();
     await click('recoverMap');

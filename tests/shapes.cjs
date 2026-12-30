@@ -30,13 +30,15 @@ const assert=require('node:assert/strict');
       }
       assert.equal(await button('Puffy cloud').isVisible(),false);
     };
-    const more=()=>button('More node styles').click();
+    const more=()=>button('Shape').click();
     const cloud=async i=>assert.equal(await node(i).locator('.cloudFace').count(),1);
     await hold(0);
     await more();
     await button('Puffy cloud').click();
-    await menu.getByLabel('Node fill').fill('#e2f0ff');
-    await menu.getByLabel('Node border').fill('#295985');
+    await button('Colour').click();
+    await menu.getByLabel('Node fill',{exact:true}).fill('#e2f0ff');
+    await menu.getByLabel('Node border',{exact:true}).fill('#295985');
+    await button('Border').click();
     await button('Thick').click();
     if(process.env.TEMP) await page.screenshot({path:process.env.TEMP+'/mm-cloud.png',clip:{x:310,y:100,width:430,height:380}});
     await away();

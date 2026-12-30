@@ -66,18 +66,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
   outline:none;
   font-weight:500;
 }
-#textTools{
-  position:fixed;z-index:1001;
-  background:var(--node-bg);color:var(--node-text);
-  border:1px solid color-mix(in srgb,currentColor 16%,transparent);
-  box-shadow:0 4px 18px rgba(0,0,0,.14);
-  border-radius:14px;padding:4px;
-  max-width:calc(100vw - 28px);
-  max-height:45vh;overflow:auto;
-  font:14px system-ui;user-select:none;
-}
 #textTools .row{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
-#textTools > .row{justify-content:space-between}
 #textTools button{
   font:inherit;color:inherit;cursor:pointer;border:none;
   background:transparent;border-radius:9px;
@@ -89,11 +78,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
   background:var(--node-text);color:var(--node-bg)
 }
 #textTools .divider{height:18px;width:1px;background:currentColor;opacity:.16;margin:0 3px}
-#textMore{border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);margin-top:4px;padding-top:4px}
 #textMore .row{justify-content:space-between}
-#textMore .colours{justify-content:space-evenly}
+#textColours .colours{justify-content:space-evenly}
 .colours > div{display:flex;align-items:center;gap:2px}
-#textMore .colours button{font-size:13px}
+#textColours .colours button{font-size:13px}
 #textTools input:not([type=file]){
   font:inherit;color:inherit;background:transparent;border:1px solid #8887;
   padding:6px;border-radius:7px;box-sizing:border-box;
@@ -110,9 +98,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
 #fontNote{display:block;max-width:270px}
 #fontList{height:min(160px,20vh);overflow:auto;overscroll-behavior:contain;margin-top:4px}
 #textTools #fontList button{display:block;width:100%;text-align:left;font-size:16px}
-#textMore:has(#fontPanel:not([hidden])) > .row:not(:first-child){display:none}
+#textTools #textMore:has(#fontPanel:not([hidden])) > .row{display:none}
 #textTools #linkURL{width:215px;max-width:55vw}
-#textTools input.palette, :is(#lineTools,#shapeTools) input.palette{
+#textTools input.palette, :is(#mapTools,#lineTools,#shapeTools) input.palette{
   box-sizing:border-box;
   width:26px;height:26px;border-radius:50%;cursor:pointer;
   background:conic-gradient(#ed405c,#fdce43,#42bd88,#4794ff,#ab57d4,#ed405c);
@@ -120,7 +108,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
 }
 .palette::-webkit-color-swatch-wrapper{padding:0}
 .palette::-webkit-color-swatch{border:2px solid var(--node-bg);border-radius:50%}
-#insertPanel{border-top:1px solid #8884;padding-top:4px}
 #insertStatus:not(:empty){display:block;max-width:280px;padding:6px}
 .node a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .node img{display:block;object-fit:contain;margin:2px auto 8px;border-radius:10px;cursor:zoom-in}
@@ -172,10 +159,6 @@ path.link{
   pointer-events:stroke;cursor:pointer
 }
 #links use.active{--hit-ink:rgba(95,149,220,.21);--hit-width:10px}
-:is(#mapTools,#lineTools,#shapeTools){position:fixed;z-index:1000;padding:4px;border-radius:14px;
-  background:var(--node-bg);color:var(--node-text);
-  border:1px solid color-mix(in srgb,currentColor 16%,transparent);
-  box-shadow:0 4px 18px rgba(0,0,0,.14);user-select:none}
 :is(#lineTools,#shapeTools) div{display:flex;align-items:center;justify-content:space-between;gap:2px}
 :is(#lineTools,#shapeTools) button{display:grid;place-items:center;min-width:36px;height:36px;
   padding:0 6px;border:none;border-radius:9px;color:inherit;background:transparent;
@@ -196,7 +179,7 @@ path.link{
   width:36px;height:36px;
   border:0;padding:0;
   background:transparent;
-  color:var(--node-text);
+  color:var(--canvas-ink,var(--node-text));
   display:none;
   place-items:center;
   z-index:50;
@@ -246,16 +229,6 @@ path.link{
 #deleteDialog button:hover{background:color-mix(in srgb, currentColor 8%, transparent)}
 #deleteDialog #confirmDelete{font-weight:600;color:var(--delete-color,#b42318)}
 
-.menuGrip{
-  display:grid;place-items:center;position:sticky;top:-4px;z-index:1;
-  height:18px;cursor:grab;touch-action:none;background:var(--node-bg);
-}
-.menuGrip::before{content:"";width:26px;height:3px;border-radius:3px;background:currentColor;opacity:.26}
-.menuGrip:hover::before,.menuGrip:active::before{opacity:.65}
-.menuGrip:active{cursor:grabbing}
-@media(pointer:coarse){.menuGrip{height:26px}}
-#mapTools,#shapeTools,#lineTools{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto}
-#mapTools div:not([hidden]){display:flex;justify-content:space-between;gap:2px;flex-wrap:wrap}
 #saveStatus{
   position:fixed;right:12px;bottom:12px;z-index:850;pointer-events:none;
   color:var(--node-text);background:var(--bg);font:12px system-ui;border-radius:9px;
@@ -272,18 +245,12 @@ path.link{
 #fileDialog footer{text-align:right}
 #fileDialog button{border:0;border-radius:9px;padding:9px 15px;background:none;color:inherit;cursor:pointer}
 #fileDialog #confirmOpen{background:var(--node-text);color:var(--node-bg)}
-#mapTools #fileActions,#mapTools #themes{border-top:1px solid #8884;padding-top:4px;margin-top:4px}
 #mapTools button{touch-action:manipulation;font:14px system-ui;color:inherit;background:transparent;border:0;
   border-radius:9px;min-height:36px;padding:0 9px;cursor:pointer}
 #mapTools button:hover{background:#8882}
 #mapTools button:is([aria-pressed=true],[aria-expanded=true]){background:var(--node-text);color:var(--node-bg)}
-:is(#shapeTools,#lineTools) button[hidden],
-:is(#shapeTools,#lineTools):not(.expanded) > div:not(.quick){display:none}
-:is(#shapeTools,#lineTools) .quick{justify-content:center}
-:is(#shapeTools,#lineTools).expanded .quick{border-bottom:1px solid #8884;margin-bottom:3px}
-:is(#shapeTools,#lineTools) .expand{font-weight:700;letter-spacing:1px}
 #shapeTools svg{width:28px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6px}
-#shapeTools label{display:flex;align-items:center;gap:4px;font-size:12px;margin:0 4px}
+#shapeTools label,#lineTools label{display:flex;align-items:center;gap:4px;font-size:12px;margin:0 4px}
 .node[data-shape="pill"]{border-radius:999px}
 .node[data-shape="rounded"]{border-radius:10px}
 .node[data-shape="box"]{border-radius:0}
@@ -302,6 +269,149 @@ path.link{
 .node.droptarget .cloudFace{filter:drop-shadow(0 0 5px #327fe3)}
 .node[data-shape="cloud"].imageBare{padding:0;filter:none}
 .node.imageBare .cloudFace{display:none}
+/* Branch uses the normal centre shape unless the user picks a different one. */
+#world.branching .node:not(.branchRoot){
+  transform:translate(-50%,-50%) rotate(var(--tilt,0rad)) scale(var(--node-scale,1));
+  font-weight:500;
+}
+#world.branching .node.twig{
+  background:var(--node-fill,transparent);padding:4px 7px;border:0;
+  border-radius:6px;box-shadow:none;
+}
+#world.branching .node.twig:is(.selected,.editing,.droptarget){
+  box-shadow:0 0 0 2px var(--limb);background:var(--node-fill,#fff);
+}
+#world.branching .node.twig.droptarget{box-shadow:0 0 0 4px var(--limb)}
+#world.starburst .node:not(.branchRoot){
+  --node-border:var(--limb);
+  --node-bg:color-mix(in srgb,var(--limb) 8%,white);
+}
+#world.starburst .node.branchRoot:not(.imageBare):is(:not([data-shape]),[data-shape=""]){
+  padding:20px 25px;font-size:19px;--node-border:#393659;--node-border-w:3px;
+}
+#world.starburst .node.branchRoot:not(.selected):not(.imageBare):is(:not([data-shape]),[data-shape=""]){
+  box-shadow:0 0 0 5px #fff,0 0 0 7px #77719980,0 5px 18px #27265420;
+}
+#world.branching .twig:not(.selected,.editing,.droptarget,.filled){color:var(--canvas-ink,var(--node-text))}
+#mapTools #themes [data-theme=starburst],#mapTools .canvasColour{grid-column:1/-1}
+#mapTools .canvasColour{display:flex;gap:8px;align-items:center;justify-content:center;border-top:1px solid #8884;padding:4px 4px 0}
+#mapTools .canvasColour label{display:flex;gap:6px;align-items:center;font-size:13px}
+#mapTools .canvasColour button{font-size:12px}
+#saveStatus{background:var(--node-bg)}
+path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-width,1px);vector-effect:non-scaling-stroke}
+/* A shared fan of categories. The centre grip moves the whole menu. */
+:is(#mapTools,#textTools,#shapeTools,#lineTools).fan{
+  position:fixed;z-index:1001;width:min(288px,calc(100vw - 16px));height:126px;
+  max-width:none;max-height:none;overflow:visible;background:none;border:0;
+  box-shadow:none;padding:0;color:var(--node-text);font:14px system-ui;user-select:none;
+  pointer-events:none;isolation:isolate;
+}
+.fan .categories{display:flex;height:100%;justify-content:space-around;position:relative}
+.fan .stems{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1}
+.fan .menuGrip,.fan .categories button,.fan .options{
+  pointer-events:auto;background:var(--node-bg);
+  box-shadow:0 3px 12px #17223519,0 1px 3px #17223512;
+}
+.fan .menuGrip{
+  display:grid;place-items:center;position:absolute;bottom:1px;left:50%;transform:translateX(-50%);
+  width:40px;height:40px;border:1px solid #9995;border-radius:50%;cursor:grab;touch-action:none;
+}
+.fan .menuGrip::before{content:"";width:18px;height:12px;
+  background:radial-gradient(circle,currentColor 1.3px,transparent 1.6px) 0 0/6px 6px;opacity:.58}
+.fan .menuGrip:hover::before{opacity:1}
+.fan .menuGrip:active{cursor:grabbing}
+.fan .categories button:nth-child(1){--accent:#8cbb3e}
+.fan .categories button:nth-child(2){--accent:#ef9d08}
+.fan .categories button:nth-child(3){--accent:#04aaa4}
+.fan .categories button:nth-child(4){--accent:#199fd7}
+.fan .categories button:first-child,.fan .categories button:last-child,
+.fan .categories button:has(+[hidden]){margin-top:44px}
+:is(#mapTools,#textTools,#shapeTools,#lineTools).fan .categories button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  box-sizing:border-box;width:min(64px,22vw);height:min(64px,22vw);border-radius:50%;
+  font:600 10.5px/1.1 system-ui;letter-spacing:-.15px;white-space:nowrap;
+  border:3px solid var(--accent);background:var(--node-bg);color:var(--node-text);padding:0;
+  cursor:pointer;touch-action:manipulation;
+}
+:is(#mapTools,#textTools,#shapeTools,#lineTools).fan .categories button:hover{
+  background:color-mix(in srgb,var(--accent) 10%,var(--node-bg))
+}
+:is(#mapTools,#textTools,#shapeTools,#lineTools).fan .categories button[aria-expanded=true]{
+  background:color-mix(in srgb,var(--accent) 18%,var(--node-bg));
+  box-shadow:0 0 0 3px var(--node-bg),0 0 0 4px var(--accent),0 4px 12px #0001
+}
+:is(#mapTools,#textTools,#shapeTools,#lineTools).fan .categories svg{
+  width:21px;height:21px;fill:none;stroke:color-mix(in srgb,var(--accent) 78%,var(--node-text));
+  stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;
+}
+.fan .categories .reuse::after{content:"Last"}
+.fan .categories .reuse svg{overflow:visible}
+#shapeTools.fan .categories .reuse svg{width:27px;height:21px}
+:is(#mapTools,#textTools,#shapeTools,#lineTools).fan [hidden],
+:is(#shapeTools,#lineTools).fan .categories button[hidden]{display:none}
+:is(#mapTools,#textTools,#shapeTools,#lineTools).fan > .options{
+  position:absolute;box-sizing:border-box;width:max-content;max-width:100%;
+  border:2px solid var(--active);border-radius:21px;padding:6px;
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+}
+.fan .options button{border-radius:16px}
+:is(#mapTools,#shapeTools,#lineTools,#textTools).fan .options button:is([aria-pressed=true],[aria-expanded=true]){
+  background:color-mix(in srgb,var(--active) 18%,var(--node-bg));
+  color:var(--node-text);
+}
+#textTools .options .row{justify-content:space-evenly}
+:is(#shapeTools,#lineTools,#mapTools).fan > .options:not([hidden]){
+  display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px
+}
+#mapTools.fan > #themes:not([hidden]),#mapTools.fan > #fileActions:has(#recoverMap:not([hidden])):not([hidden]){
+  display:grid;grid-template-columns:1fr 1fr
+}
+#textTools.fan #fontButton{width:min(135px,36vw)}
+#textTools.fan #textMore{width:100%}
+#textTools.fan #fontPanel{padding:2px}
+#textTools.fan #fontList{height:min(160px,20vh,var(--list-room,160px))}
+#textTools.fan #linkURL{width:min(170px,48vw)}
+#textTools.fan #insertPanel{min-width:245px}
+.fan .options button:focus-visible,.fan .categories button:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+
+/* Shade controls stay inside the expanded colour group. */
+#shapeTools.fan #shapeColours,#lineTools.fan #lineColours,#textTools.fan #textColours{
+  width:min(272px,100%);
+}
+#textTools.fan #textColours .colours{display:grid;gap:3px}
+#textColours .divider{display:none}
+#textTools #textColours .colours > div,#shapeColours .shadeRow,#lineColours .shadeRow{
+  display:flex;align-items:center;gap:6px;width:100%;
+}
+#textTools #textColours button{font-size:13px;width:68px;padding:0;text-align:left}
+#shapeTools .shadeRow label,#lineTools .shadeRow label{
+  justify-content:space-between;width:90px;margin:0;font-size:13px;
+}
+#mapTools .canvasColour{display:grid;grid-template-columns:1fr auto;gap:0 6px}
+#mapTools .canvasColour .shadeRail{grid-column:1/-1;grid-row:2}
+.fan .shadeRail{
+  display:flex;flex:1;align-items:center;gap:6px;min-width:0;
+  font:500 12px system-ui;font-variant-numeric:tabular-nums;
+}
+.fan .shadeRail span{width:34px;text-align:right}
+:is(#textTools,#mapTools,#lineTools,#shapeTools) .shadeRail input[type=range]{
+  appearance:none;box-sizing:border-box;cursor:pointer;touch-action:pan-y;
+  margin:0;padding:0;height:34px;min-width:0;width:100%;flex:1;border:0;
+  background:linear-gradient(90deg,#000,var(--mid),#fff) center/100% 10px no-repeat;
+}
+.shadeRail input::-webkit-slider-runnable-track{
+  height:10px;border-radius:8px;box-shadow:0 0 0 1px #8886;
+}
+.shadeRail input::-webkit-slider-thumb{
+  appearance:none;width:16px;height:16px;margin-top:-3px;
+  border-radius:50%;background:transparent;border:3px solid #fff;
+  box-shadow:0 0 0 1px #0005,0 1px 4px #0004;
+}
+.shadeRail input::-moz-range-thumb{
+  width:11px;height:11px;border-radius:50%;background:transparent;border:3px solid #fff;
+  box-shadow:0 0 0 1px #0005,0 1px 4px #0004;
+}
+.shadeRail input:focus-visible{outline:2px solid var(--active);outline-offset:1px}
 </style>
 </head>
 <body>
@@ -316,11 +426,13 @@ path.link{
 </div>
 
 <div id="shapeTools" role="toolbar" aria-label="Node style" hidden>
-  <div class="quick">
+  <section class="categories">
+    <button data-icon="shape" id="shapesButton" aria-controls="shapeChoices" aria-expanded="false">Shape</button>
+    <button data-icon="border" id="borderButton" aria-controls="borderChoices" aria-expanded="false">Border</button>
+    <button data-icon="colour" id="shapeColoursButton" aria-controls="shapeColours" aria-expanded="false">Colour</button>
     <button class="reuse" title="Apply last node style" aria-label="Apply last node style" hidden></button>
-    <button class="expand" title="More node styles" aria-label="More node styles" aria-expanded="false">•••</button>
-  </div>
-  <div>
+  </section>
+  <div id="shapeChoices" class="options" hidden>
     <button data-shape="pill" title="Pill" aria-label="Pill"><svg><rect x="2" y="4" width="24" height="14" rx="7"/></svg></button>
     <button data-shape="rounded" title="Rounded rectangle" aria-label="Rounded rectangle"><svg><rect x="2" y="3" width="24" height="16" rx="3"/></svg></button>
     <button data-shape="box" title="Rectangle" aria-label="Rectangle"><svg><rect x="2" y="3" width="24" height="16"/></svg></button>
@@ -328,29 +440,30 @@ path.link{
     <button data-shape="cloud" title="Puffy cloud" aria-label="Puffy cloud"><svg viewBox="-8 -8 176 106"><path vector-effect="non-scaling-stroke" d="M0 45 C0 35 7 28 17 27 C13 12 34 3 48 15 C55 -5 96 -5 105 12 C122 1 143 11 140 26 C152 25 160 34 160 45 C160 55 154 62 144 63 C147 77 128 86 114 76 C105 94 65 95 57 78 C42 89 21 81 21 66 C8 66 0 57 0 45 Z"/></svg></button>
     <button id="shapeReset">Reset</button>
   </div>
-  <div>
-    <label>Fill <input type="color" class="palette" aria-label="Node fill"></label>
-    <label>Border <input type="color" class="palette" aria-label="Node border"></label>
-    <span class="divider"></span>
+  <div id="borderChoices" class="options" hidden>
     <button data-width="1" aria-label="Thin" title="Thin"></button>
     <button data-width="2" aria-label="Medium" title="Medium"></button>
     <button data-width="4" aria-label="Thick" title="Thick"></button>
   </div>
+  <div id="shapeColours" class="options" hidden>
+    <span class="shadeRow"><label>Fill <input type="color" class="palette" aria-label="Node fill"></label></span>
+    <span class="shadeRow"><label>Border <input type="color" class="palette" aria-label="Node border"></label></span>
+  </div>
 </div>
 <div id="lineTools" role="toolbar" aria-label="Branch lines" hidden>
-  <div class="quick">
+  <section class="categories">
+    <button data-icon="route" id="routesButton" aria-controls="routeChoices" aria-expanded="false">Path</button>
+    <button data-icon="stroke" id="strokeButton" aria-controls="strokeChoices" aria-expanded="false">Stroke</button>
+    <button data-icon="colour" id="lineColoursButton" aria-controls="lineColours" aria-expanded="false">Colour</button>
     <button class="reuse" title="Apply last line style" aria-label="Apply last line style" hidden></button>
-    <button class="expand" title="More line styles" aria-label="More line styles" aria-expanded="false">•••</button>
-  </div>
-  <div>
+  </section>
+  <div id="routeChoices" class="options" hidden>
     <button data-route="straight" aria-label="Straight" title="Straight"><svg viewBox="0 0 24 20"><path d="M2 17L22 3"/></svg></button>
     <button data-route="bezier" aria-label="Curved" title="Curved"><svg viewBox="0 0 24 20"><path d="M2 17C16 17 8 3 22 3"/></svg></button>
     <button data-route="elbow" aria-label="Elbow" title="Elbow"><svg viewBox="0 0 24 20"><path d="M2 17H12V3H22"/></svg></button>
-    <span class="divider"></span>
-    <input id="lineColour" type="color" class="palette" aria-label="Line colour" title="Line colour">
     <button id="lineReset" title="Restore theme lines">Reset</button>
   </div>
-  <div>
+  <div id="strokeChoices" class="options" hidden>
     <button data-width="1" aria-label="Thin" title="Thin"></button>
     <button data-width="2" aria-label="Medium" title="Medium"></button>
     <button data-width="4" aria-label="Thick" title="Thick"></button>
@@ -359,17 +472,33 @@ path.link{
     <button data-pattern="dashed" aria-label="Dashed" title="Dashed"></button>
     <button data-pattern="dotted" aria-label="Dotted" title="Dotted"></button>
   </div>
+  <div id="lineColours" class="options" hidden>
+    <span class="shadeRow"><label>Line <input id="lineColour" type="color" class="palette" aria-label="Line colour" title="Line colour"></label></span>
+  </div>
 </div>
 <div id="textTools" role="toolbar" aria-label="Node options" hidden>
-  <div class="row">
+  <section class="categories">
+    <button data-icon="style" id="styleButton" aria-controls="typeStyles" aria-expanded="false">Style</button>
+    <button data-icon="font" id="moreTools" aria-controls="textMore" aria-expanded="false">Font</button>
+    <button data-icon="colour" id="colourButton" aria-controls="textColours" aria-expanded="false">Colour</button>
+    <button data-icon="insert" id="insertButton" aria-controls="insertPanel" aria-expanded="false">Insert</button>
+  </section>
+  <div id="typeStyles" class="options" hidden>
+    <div class="row">
     <button data-cmd="bold" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button>
     <button data-cmd="italic" title="Italic (Ctrl+I)" aria-label="Italic"><i>I</i></button>
     <button data-cmd="underline" title="Underline (Ctrl+U)" aria-label="Underline"><u>U</u></button>
     <button data-cmd="strikeThrough" title="Strikethrough (Ctrl+Shift+X)" aria-label="Strikethrough"><s>S</s></button>
-    <button id="insertButton" aria-expanded="false" aria-controls="insertPanel">Insert</button>
-    <button id="moreTools" aria-label="More formatting" title="More formatting" aria-expanded="false" aria-controls="textMore">•••</button>
+      <button data-cmd="subscript" title="Subscript">x₂</button>
+      <button data-cmd="superscript" title="Superscript">x²</button>
+    </div>
+    <div class="row">
+      <button data-cmd="undo" title="Undo" aria-label="Undo">↶</button>
+      <button data-cmd="redo" title="Redo" aria-label="Redo">↷</button>
+      <button data-cmd="removeFormat" title="Clear formatting">Clear styles</button>
+    </div>
   </div>
-  <div id="textMore" hidden>
+  <div id="textMore" class="options" hidden>
     <div class="row">
       <button id="fontButton" aria-label="Font family" aria-expanded="false" aria-controls="fontPanel">Font</button>
       <label><input id="pixels" type="number" min="0.1" step="any" aria-label="Font size in pixels"> px</label>
@@ -383,6 +512,8 @@ path.link{
       <small id="fontNote" role="status"></small>
       <div id="fontList" role="group" aria-label="Fonts"></div>
     </div>
+  </div>
+  <div id="textColours" class="options" hidden>
     <div class="row colours">
       <div id="ink">
         <button data-cmd="foreColor" title="Apply current text colour">Text</button>
@@ -394,15 +525,8 @@ path.link{
         <input class="palette" type="color" value="#fff19a" aria-label="Full highlight palette">
       </div>
     </div>
-    <div class="row">
-      <button data-cmd="undo" title="Undo" aria-label="Undo">↶</button>
-      <button data-cmd="redo" title="Redo" aria-label="Redo">↷</button>
-      <button data-cmd="subscript" title="Subscript">x₂</button>
-      <button data-cmd="superscript" title="Superscript">x²</button>
-      <button data-cmd="removeFormat" title="Clear formatting">Clear styles</button>
-    </div>
   </div>
-  <div id="insertPanel" hidden>
+  <div id="insertPanel" class="options" hidden>
     <div class="row">
       <button id="pickImage">Image…</button>
       <button id="pickLink">Hyperlink</button>
@@ -445,22 +569,28 @@ path.link{
   </footer>
 </dialog>
 <div id="mapTools" role="toolbar" aria-label="Map options" hidden>
-  <div>
-    <button id="filesButton" aria-controls="fileActions" aria-expanded="false">Files</button>
-    <button id="toggleMode">View mode</button>
-    <button id="themeButton" aria-controls="themes" aria-expanded="false">Theme</button>
-    <button id="recenter">Recentre</button>
-  </div>
-  <div id="fileActions" hidden>
+  <section class="categories">
+    <button data-icon="files" id="filesButton" aria-controls="fileActions" aria-expanded="false">Files</button>
+    <button data-icon="theme" id="themeButton" aria-controls="themes" aria-expanded="false">Theme</button>
+    <button data-icon="view" id="toggleMode">View mode</button>
+    <button data-icon="centre" id="recenter">Recentre</button>
+  </section>
+  <div id="fileActions" class="options" hidden>
     <button id="newMap">New</button>
     <button id="downloadMap">Download</button>
     <button id="openMap">Open</button>
     <button id="recoverMap" hidden>Restore previous</button>
   </div>
-  <div id="themes" hidden>
+  <div id="themes" class="options" hidden>
     <button data-theme="clarity">Clarity</button>
     <button data-theme="structure">Structure</button>
     <button data-theme="presentation">Presentation</button>
+    <button data-theme="branching">Branch</button>
+    <button data-theme="starburst">Starburst</button>
+    <div class="canvasColour">
+      <label>Background <input class="palette" id="canvasColour" type="color" aria-label="Background colour"></label>
+      <button id="resetCanvas" title="Restore the theme background">Reset</button>
+    </div>
   </div>
 </div>
 
@@ -511,6 +641,7 @@ path.link{
     return {w:w*n.sizeScale,h:h*n.sizeScale};
   }
   function renderFill(node,fill){
+    node.el.classList.toggle("filled",!!fill);
     if(fill) node.el.style.setProperty("--node-fill",fill);
     else node.el.style.removeProperty("--node-fill");
   }
@@ -596,7 +727,26 @@ path.link{
       bezierCurv: 70
     }
   };
+  PRESETS.branching={...PRESETS.clarity,name:"Branch",
+    css:{...PRESETS.clarity.css,"--node-text":"#282234","--link":"#e3243c"}};
+  PRESETS.starburst={...PRESETS.clarity,name:"Starburst",connectorStyle:"straight",
+    css:{...PRESETS.clarity.css,"--node-text":"#28263e","--link":"#6356bf"}};
+  const usesRadialLayout=key=>key==="branching" || key==="starburst";
   let currentPresetKey = "clarity";
+  let canvasColour=null;
+  function paintCanvas(){
+    const preset=PRESETS[currentPresetKey].css;
+    const colour=canvasColour || preset["--bg"];
+    document.documentElement.style.setProperty("--bg",colour);
+    const [r,g,b]=colour.slice(1).match(/../g).map(part=>parseInt(part,16));
+    const dark=(r*299+g*587+b*114)<140000;
+    const ink=dark ? "#ffffff" : "#20202c";
+    viewport.style.setProperty("--canvas-ink",canvasColour ? ink : "");
+    world.style.setProperty("--link",canvasColour && !usesRadialLayout(currentPresetKey) ? ink : "");
+    const picker=document.getElementById("canvasColour");
+    picker.value=colour;
+    syncShade(picker);
+  }
 
   function applyCssVars(vars){
     for(const k in vars){
@@ -610,7 +760,19 @@ path.link{
     connectorStyle = p.connectorStyle;
     bezierCurv = p.bezierCurv;
     currentPresetKey = key;
+    paintCanvas();
+    world.classList.toggle("branching",key==="branching");
+    world.classList.toggle("starburst",key==="starburst");
+    if(!usesRadialLayout(key)){
+      for(const n of nodes.values()){
+        delete n.branch;
+        n.el.classList.remove("branchRoot","twig");
+        ensureCloud(n.el);
+        render(n);
+      }
+    }
     redraw();
+    positionAdd();
   }
   function setEditMode(on){
     const changed=isEditMode!==!!on;
@@ -651,7 +813,10 @@ path.link{
     for(const node of nodes.values()){
       if(!visible(node)) continue;
       const {w,h}=measure(node);
-      include(node.x-w/2,node.y-h/2,w,h);
+      const {x,y,tilt=0}=node.branch || node;
+      const cos=Math.abs(Math.cos(tilt)),sin=Math.abs(Math.sin(tilt));
+      const width=w*cos+h*sin,height=w*sin+h*cos;
+      include(x-width/2,y-height/2,width,height);
     }
     if(!Number.isFinite(left)) return;
     if(linksSvg.childElementCount){
@@ -742,13 +907,13 @@ path.link{
     media.delete(src);
     URL.revokeObjectURL(src);
   }
-  function documentFrom(snapshot){
+  function documentFrom(snapshot,background=canvasColour){
     const {nextId,nodeList,edgeList}=JSON.parse(snapshot);
     for(const n of nodeList){
       delete n.display;
       if(n.image) n.image.src=media.get(n.image.src);
     }
-    return {format:"Mindesigned",version:1,theme:currentPresetKey,nextId,nodeList,edgeList};
+    return {format:"Mindesigned",version:1,theme:currentPresetKey,...(background ? {background} : {}),nextId,nodeList,edgeList};
   }
   function check(ok,message="Invalid map data."){
     if(!ok) throw new Error(message);
@@ -784,9 +949,10 @@ path.link{
     }
   }
   function validateDocument(doc){
-    fields(doc,"format version theme nextId nodeList edgeList");
+    fields(doc,"format version theme background nextId nodeList edgeList");
+    if("background" in doc) check(hex(doc.background));
     check(doc.format==="Mindesigned" && doc.version===1,"Unsupported map format or version.");
-    check(["clarity","structure","presentation"].includes(doc.theme));
+    check(Object.hasOwn(PRESETS,doc.theme) && typeof doc.theme==="string");
     const {nodeList,edgeList,nextId}=doc;
     check(Array.isArray(nodeList) && integer(nodeList.length,1,2000),"Maps support up to 2,000 nodes.");
     check(Array.isArray(edgeList) && edgeList.length===nodeList.length-1 && integer(nextId,1,1e9));
@@ -946,7 +1112,7 @@ path.link{
     if(!ready) return;
     dirty=true;
     if(!db || conflict){saveFailed();return;}
-    pending={snapshot:history[histIndex],theme:currentPresetKey};
+    pending={snapshot:history[histIndex],theme:currentPresetKey,background:canvasColour};
     status("Saving...");
     if(!writing) writing=flushSaves();
   }
@@ -957,7 +1123,7 @@ path.link{
       while(pending){
         const job=pending;
         pending=null;
-        const doc=documentFrom(job.snapshot);
+        const doc=documentFrom(job.snapshot,job.background);
         doc.theme=job.theme;
         validateDocument(doc);
         await storeDocument(doc);
@@ -985,8 +1151,9 @@ path.link{
     }
     const oldUrls=[...media.keys()];
     for(const n of data.nodeList) if(n.image) n.image.src=rememberImage(n.image.src);
-    const oldTheme=currentPresetKey, oldSnapshot=history[histIndex];
+    const oldTheme=currentPresetKey, oldBackground=canvasColour, oldSnapshot=history[histIndex];
     try{
+      canvasColour=doc.background ?? null;
       applyPreset(doc.theme);
       loadState(JSON.stringify(data));
       recenter();
@@ -994,6 +1161,7 @@ path.link{
       histIndex=0;
       for(const url of oldUrls) forgetImage(url);
     }catch(err){
+      canvasColour=oldBackground;
       applyPreset(oldTheme);
       if(oldSnapshot) loadState(oldSnapshot);
       throw err;
@@ -1110,6 +1278,10 @@ path.link{
       }
       installDocument(candidate);
       fileDialog.close();
+      if(!mapTools.hidden){
+        refreshMapTools();
+        placeMenu(mapTools,mapTools.offsetLeft,mapTools.offsetTop);
+      }
       if(db){dirty=false;status("Saved on this device");}
       else{dirty=true;saveFailed();}
     }catch{
@@ -1240,7 +1412,6 @@ path.link{
       editing?.finish(true);
       closeShapes(true);
       closeLineTools(true);
-      closeMapTools();
       downloadMap();
       return;
     }
@@ -1358,7 +1529,8 @@ path.link{
       requestAnimationFrame(positionAdd);
       return;
     }
-    const p=borderPoint(n, n.addSide);
+    const displayed=projected(n);
+    const p=borderPoint(displayed,n.addSide);
     const {cx,cy}=center();
     const horizontal=n.addSide==="left" || n.addSide==="right";
     const direction=n.addSide==="left" || n.addSide==="up" ? -1 : 1;
@@ -1390,7 +1562,7 @@ path.link{
     if(!plus.down || e.pointerId!==plus.pointer || nodes.get(selectedId)!==plus.node) return;
     if(!plus.dragging && Math.hypot(e.clientX-plus.x,e.clientY-plus.y)<TAP_MOVE_PX) return;
     plus.dragging=true;
-    const n=plus.node;
+    const n=projected(plus.node);
     const {cx,cy}=center();
     const dx=e.clientX-(cx+panX+n.x*scale), dy=e.clientY-(cy+panY+n.y*scale);
     if(Math.hypot(dx,dy)<4) return;
@@ -1530,6 +1702,10 @@ path.link{
     child.addSide = parent.addSide;
 
     layoutAndSettleNow();
+    if(currentPresetKey==="starburst"){
+      const box=child.el.getBoundingClientRect();
+      if(box.left<6 || box.right>innerWidth-6 || box.top<6 || box.bottom>innerHeight-6) recenter();
+    }
     commitState();
   }
 
@@ -1634,7 +1810,7 @@ path.link{
     for(const n of nodes.values()){
       if(!visible(n)) continue;
       if(excludeSet.has(n.id)) continue;
-      const r=nodeHitRect(n);
+      const r=nodeHitRect(projected(n));
       if(!containsPoint(r, worldPt)) continue;
       const d=Math.hypot(worldPt.x-r.cx, worldPt.y-r.cy);
       if(d<bestD){ bestD=d; best=n; }
@@ -1653,8 +1829,8 @@ path.link{
     const oldP = nodes.get(oldParentId);
     if(!oldP) return;
 
-    const dx = moved.x - newP.x;
-    const dy = moved.y - newP.y;
+    const dx = moved.x - projected(newP).x;
+    const dy = moved.y - projected(newP).y;
     const newSide = sideFromGeometry(dx,dy);
 
     const oldEdge = findEdge(oldParentId, movedId);
@@ -1906,15 +2082,11 @@ path.link{
   }
 
   const shapeTools=document.getElementById("shapeTools");
-  const [shapeFill,shapeBorder]=shapeTools.querySelectorAll("input");
+  const [shapeFill,shapeBorder]=shapeTools.querySelectorAll("input.palette");
   const cloudPath=shapeTools.querySelector('[data-shape="cloud"] path');
   let shapeEdit=null, lastShape=null, lastLine=null;
-  function expandStyles(bar,expanded){
-    bar.classList.toggle("expanded",expanded);
-    bar.querySelector(".expand").setAttribute("aria-expanded",String(expanded));
-  }
   function prepareStyles(bar,last){
-    expandStyles(bar,false);
+    revealGroup(bar,null);
     const reuse=bar.querySelector(".reuse");
     reuse.hidden=!last;
     if(!last) return;
@@ -1939,6 +2111,7 @@ path.link{
     svg.setAttribute("aria-hidden","true");
     svg.setAttribute("viewBox","0 0 160 90");
     svg.setAttribute("preserveAspectRatio","none");
+
     svg.appendChild(cloudPath.cloneNode());
     el.appendChild(svg);
   }
@@ -1955,7 +2128,7 @@ path.link{
     const tolerance=Math.min(e.pointerType==="touch" ? 13 : 9, Math.min(box.width,box.height)*0.28);
     const distance=Math.hypot(dx,dy);
     if(distance<1) return false;
-    const point=pointOnPill(node,Math.atan2(dy,dx));
+    const point=pointOnPill(node,Math.atan2(dy,dx)-(node.branch?.tilt || 0));
     return distance>=Math.hypot(point.x-node.x,point.y-node.y)*scale-tolerance;
   }
   function previewShapes(){
@@ -1968,6 +2141,8 @@ path.link{
     const current=items.find(item=>item.node===node);
     shapeFill.value=current.fill || css.getPropertyValue("--node-bg").trim();
     shapeBorder.value=current.appearance.border || css.getPropertyValue("--node-border").trim();
+    syncShade(shapeFill);
+    syncShade(shapeBorder);
     const theme=css.getPropertyValue("--node-radius").trim()==="999px" ? "pill" : "rounded";
     for(const button of shapeTools.querySelectorAll("[data-shape],[data-width]")){
       const active=items.every(({appearance:a})=>button.dataset.shape
@@ -2016,11 +2191,6 @@ path.link{
   shapeTools.addEventListener("click",e=>{
     const button=e.target.closest("button");
     if(!button || !shapeEdit) return;
-    if(button.classList.contains("expand")){
-      expandStyles(shapeTools,!shapeTools.classList.contains("expanded"));
-      previewShapes();
-      return;
-    }
     shapeEdit.chosen=button.id!=="shapeReset";
     for(const item of shapeEdit.items){
       if(button.classList.contains("reuse")){
@@ -2034,7 +2204,7 @@ path.link{
     previewShapes();
   });
   shapeTools.addEventListener("input",e=>{
-    if(!shapeEdit) return;
+    if(!shapeEdit || !e.target.matches(".palette")) return;
     shapeEdit.chosen=true;
     for(const item of shapeEdit.items){
       if(e.target===shapeFill) item.fill=e.target.value;
@@ -2058,7 +2228,9 @@ path.link{
   function updateLineTools(){
     const styles=[...lineEdit.roots].map(lineStyle);
     const css=getComputedStyle(document.documentElement);
-    lineColour.value=styles.at(-1).colour || css.getPropertyValue("--link").trim();
+    const limb=nodes.get([...lineEdit.roots].at(-1).child).branch;
+    lineColour.value=styles.at(-1).colour || limb?.colour || getComputedStyle(world).getPropertyValue("--link").trim();
+    syncShade(lineColour);
     const defaultWidth=Math.round(parseFloat(css.getPropertyValue("--link-w")));
     for(const button of lineTools.querySelectorAll("button[data-route],button[data-width],button[data-pattern]")){
       const d=button.dataset;
@@ -2138,11 +2310,6 @@ path.link{
     const button=e.target.closest("button");
     if(!button || !lineEdit) return;
     const d=button.dataset;
-    if(button.classList.contains("expand")){
-      expandStyles(lineTools,!lineTools.classList.contains("expanded"));
-      placeLineTools();
-      return;
-    }
     if(button.classList.contains("reuse")){
       lineEdit.reset=true;
       lineEdit.patch={...lastLine};
@@ -2166,8 +2333,193 @@ path.link{
   },true);
   window.addEventListener("resize",()=>{if(lineEdit) placeLineTools();});
 
+  // Branch coordinates are a view of the tree. Keep ordinary layout coordinates
+  // in the document so theme changes, undo and downloads are reversible.
+  const limbColours=["#e3243c","#079c62","#764328","#e8af08","#863eaa",
+    "#214798","#db1683","#029fd6","#f27522","#007f87","#7245ce"];
+  const sideAngles={right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2};
+  function projected(n){
+    return n.branch ? {...n,x:n.branch.x,y:n.branch.y} : n;
+  }
+  function branchFrame(origin,angle,depth,size,manual,boxed,rootSize,extra){
+    const sign=Math.cos(angle)>=0 ? 1 : -1;
+    const tilt=boxed ? 0 : clamp(Math.atan2(Math.sin(angle)*sign*.56,Math.abs(Math.cos(angle))),-1.12,1.12);
+    const ux=Math.cos(tilt)*sign, uy=Math.sin(tilt)*sign;
+    const nx=-Math.sin(tilt), ny=Math.cos(tilt);
+    const offset=size.h/2+2;
+    const length=extra+(depth===1 ? 104+Math.hypot(rootSize.w*Math.cos(angle),rootSize.h*Math.sin(angle))/2 : 94);
+    const dx=length*Math.cos(angle), dy=length*Math.sin(angle)*.85;
+    const x=manual ? manual.x : origin.x+dx+ux*size.w/2-nx*offset;
+    const y=manual ? manual.y : origin.y+dy+uy*size.w/2-ny*offset;
+    const base={x:x+nx*offset,y:y+ny*offset};
+    const tip={x:base.x+ux*(size.w/2+5),y:base.y+uy*(size.w/2+5)};
+    const start={x:base.x-ux*size.w/2,y:base.y-uy*size.w/2};
+    return {x,y,angle,tilt,tip,start,ux,uy};
+  }
+
+  // Outline a cubic with a diminishing radius, then continue below the label.
+  function drawLimb(edge,origin,frame,depth,colour,style){
+    const {start,tip,ux,uy}=frame;
+    const dx=start.x-origin.x,dy=start.y-origin.y;
+    const length=Math.hypot(dx,dy);
+    const sign=Math.sin(frame.angle*3+.7)>0 ? 1 : -1;
+    const bend=sign*Math.min(32,length*.18);
+    const a={x:origin.x+dx*.4-dy*bend/(length||1),y:origin.y+dy*.4+dx*bend/(length||1)};
+    const b={x:start.x-ux*length*.28,y:start.y-uy*length*.28};
+    const points=[origin];
+    if(style.route==="elbow"){
+      points.push({x:start.x,y:origin.y},start);
+    }else if(style.route==="straight"){
+      points.push(start);
+    }else{
+      for(let i=1;i<=24;i++){
+        const t=i/24, u=1-t;
+        const at=k=>u*u*u*origin[k]+3*u*u*t*a[k]+3*u*t*t*b[k]+t*t*t*start[k];
+        points.push({x:at("x"),y:at("y")});
+      }
+    }
+    points.push(tip);
+    const pathFor=list=>"M"+list.map(p=>p.x.toFixed(2)+" "+p.y.toFixed(2)).join(" L");
+    const path=document.createElementNS(linksSvg.namespaceURI,"path");
+    path.id="edge-"+edge.child;
+    path.setAttribute("d",pathFor(points));
+    const width=style.width ? style.width*2 : Math.max(2.8,10*Math.pow(.58,depth-1));
+    if(style.pattern==="dotted" || style.pattern==="dashed"){
+      path.setAttribute("class","link");
+      path.style.setProperty("--link",colour);
+      path.style.setProperty("--link-w",width*.63+"px");
+      path.style.setProperty("--dash",style.pattern==="dashed" ? "9 6" : "0.1 7");
+      path.style.strokeLinecap="round";
+    }else{
+      path.setAttribute("class","spine");
+      const left=[],right=[];
+      let travelled=0;
+      const total=length+Math.hypot(tip.x-start.x,tip.y-start.y);
+      for(let i=0;i<points.length;i++){
+        const p=points[i], prev=points[i-1] || p, next=points[i+1] || p;
+        travelled+=Math.hypot(p.x-prev.x,p.y-prev.y);
+        const vx=next.x-prev.x,vy=next.y-prev.y;
+        const radius=width*.5*(1-.59*Math.min(1,travelled/(total||1)));
+        const k=radius/(Math.hypot(vx,vy)||1);
+        left.push({x:p.x-vy*k,y:p.y+vx*k});
+        right.push({x:p.x+vy*k,y:p.y-vx*k});
+      }
+      const ribbon=document.createElementNS(linksSvg.namespaceURI,"path");
+      ribbon.setAttribute("class","limb");
+      ribbon.setAttribute("fill",colour);
+      ribbon.setAttribute("d",pathFor(left.concat(right.reverse()))+"Z");
+      linksSvg.appendChild(ribbon);
+    }
+    appendConnector(path,edge.child);
+  }
+
+  function starFrame(origin,angle,depth,size,manual,rootSize,extra,count){
+    const radius=depth===1
+      ? Math.max(208,rootSize.w/2+size.w/2+74,34*count)
+      : Math.max(156,origin.width/2+size.w/2+60,42*count);
+    const x=manual ? manual.x : origin.x+Math.cos(angle)*(radius+extra);
+    const y=manual ? manual.y : origin.y+Math.sin(angle)*(radius+extra);
+    return {x,y,angle,tilt:0,tip:{x,y,width:size.w}};
+  }
+  function drawSpoke(edge,parent,node,depth,colour,style){
+    const p=projected(parent),c=projected(node);
+    const angle=Math.atan2(c.y-p.y,c.x-p.x);
+    const start=pointOnPill(p,angle),end=pointOnPill(c,angle+Math.PI);
+    const path=document.createElementNS(linksSvg.namespaceURI,"path");
+    path.id="edge-"+node.id;
+    path.setAttribute("class","link spoke");
+    path.style.setProperty("--link",colour);
+    path.style.setProperty("--link-w",(style.width || (depth===1 ? 3 : 2))+"px");
+    path.style.strokeLinecap="round";
+    if(style.pattern==="dashed") path.style.setProperty("--dash","9 6");
+    if(style.pattern==="dotted") path.style.setProperty("--dash","0.1 7");
+    let d="M "+start.x+" "+start.y+" L "+end.x+" "+end.y;
+    if(style.route==="elbow") d=elbowPath(p,c,sideFromGeometry(c.x-p.x,c.y-p.y));
+    if(style.route==="bezier"){
+      const dx=end.x-start.x,dy=end.y-start.y;
+      d="M "+start.x+" "+start.y+" Q "+((start.x+end.x)/2-dy*.25)+" "+
+        ((start.y+end.y)/2+dx*.25)+" "+end.x+" "+end.y;
+    }
+    path.setAttribute("d",d);
+    appendConnector(path,node.id);
+  }
+  function drawBranches(){
+    const star=currentPresetKey==="starburst";
+    const root=[...nodes.values()].find(n=>n.isRoot);
+    if(!root) return;
+    const incoming=new Map(edges.map(edge=>[edge.child,edge]));
+    const sizes=new Map();
+    for(const n of nodes.values()){
+      if(!visible(n)) continue;
+      n.el.classList.toggle("branchRoot",n.isRoot);
+      n.el.classList.toggle("twig",!star && !n.isRoot && !n.el.dataset.shape && !n.image && !n.el.querySelector("img") &&
+        !n.el.style.getPropertyValue("--node-border") && !n.el.style.getPropertyValue("--node-border-w"));
+      if(n.isRoot) ensureCloud(n.el);
+    }
+    for(const n of nodes.values()) if(visible(n)) sizes.set(n.id,measure(n));
+    const rootSize=sizes.get(root.id);
+    // Leave space for hand-placed labels first, then extend crowded tips outwards.
+    const occupied=[];
+    function labelBounds({x,y,tilt=0},size){
+      const cos=Math.abs(Math.cos(tilt)),sin=Math.abs(Math.sin(tilt));
+      const w=(size.w*cos+size.h*sin)/2+3, h=(size.h*cos+size.w*sin)/2+3;
+      return {l:x-w,r:x+w,t:y-h,b:y+h};
+    }
+    for(const n of nodes.values()){
+      if(visible(n) && (n.isRoot || n.manual)) occupied.push(labelBounds(n,sizes.get(n.id)));
+    }
+    function grow(parent,origin,angle,depth,inherited){
+      if(parent.collapsed) return;
+      const children=parent.children.map(id=>nodes.get(id)).filter(visible);
+      const count=children.length;
+      if(!count) return;
+      const firstSide=incoming.get(children[0].id).side;
+      const radial=depth===1 && (star || children.every(n=>incoming.get(n.id).side===firstSide));
+      const groups=new Map();
+      for(const n of children){
+        const side=incoming.get(n.id).side;
+        if(!groups.has(side)) groups.set(side,[]);
+        groups.get(side).push(n);
+      }
+      children.forEach((n,i)=>{
+        const edge=incoming.get(n.id),style=lineStyle(edge);
+        const colour=style.colour || inherited || limbColours[i%limbColours.length];
+        const siblings=groups.get(edge.side);
+        const spread=depth===1 ? 1.38 : Math.min(1.55,.53*(siblings.length-1));
+        const fan=siblings.length>1 ? (siblings.indexOf(n)/(siblings.length-1)-.5)*spread : 0;
+        let direction;
+        if(star && radial) direction=sideAngles[firstSide]+i*2*Math.PI/count;
+        else if(star) direction=angle+(count===1 ? 0 : (i/(count-1)-.5)*Math.min(2,.78*(count-1)));
+        else if(radial) direction=sideAngles[firstSide]+(i+(count>2 ? .12 : 0))*2*Math.PI/count;
+        else if(depth===1 || edge.side!==incoming.get(parent.id).side) direction=sideAngles[edge.side]+fan;
+        else direction=angle+fan;
+        if(n.manual) direction=Math.atan2(n.y-origin.y,n.x-origin.x);
+        const size=sizes.get(n.id),boxed=!n.el.classList.contains("twig");
+        let frame,bounds;
+        for(let extra=0;extra<=480;extra+=32){
+          frame=star ? starFrame(origin,direction,depth,size,n.manual ? n : null,rootSize,extra,count)
+            : branchFrame(origin,direction,depth,size,n.manual ? n : null,boxed,rootSize,extra);
+          bounds=labelBounds(frame,size);
+          if(n.manual || !occupied.some(other=>overlapRect(bounds,other))) break;
+        }
+        if(!n.manual) occupied.push(bounds);
+        n.branch={...frame,colour};
+        n.el.style.left=frame.x+"px";
+        n.el.style.top=frame.y+"px";
+        n.el.style.setProperty("--tilt",frame.tilt+"rad");
+        n.el.style.setProperty("--limb",colour);
+        if(star) drawSpoke(edge,parent,n,depth,colour,style);
+        else drawLimb(edge,origin,frame,depth,colour,style);
+        grow(n,frame.tip,direction,depth+1,colour);
+      });
+    }
+    grow(root,root,0,1,null);
+    positionAdd();
+  }
+
   function redraw(){
     linksSvg.innerHTML="";
+    if(usesRadialLayout(currentPresetKey)){drawBranches();return;}
 
     const rectsById = new Map();
     for(const [id,n] of nodes){
@@ -2219,16 +2571,17 @@ path.link{
         }
         path.setAttribute("d", `M ${b.s.x} ${b.s.y} C ${b.c1.x} ${b.c1.y}, ${b.c2.x} ${b.c2.y}, ${b.t.x} ${b.t.y}`);
       }
-      linksSvg.appendChild(path);
-      if(isEditMode){
-        // Reuse the geometry to give thin or dotted lines a continuous tap area.
-        const hit=document.createElementNS(linksSvg.namespaceURI,"use");
-        hit.setAttribute("href","#"+path.id);
-        hit.dataset.child=c.id;
-        if(lineEdit?.roots.has(e)) hit.classList.add("active");
-        linksSvg.appendChild(hit);
-      }
+      appendConnector(path,c.id);
     }
+  }
+  function appendConnector(path,child){
+    linksSvg.appendChild(path);
+    if(!isEditMode) return;
+    const hit=document.createElementNS(linksSvg.namespaceURI,"use");
+    hit.setAttribute("href","#"+path.id);
+    hit.dataset.child=child;
+    if(lineEdit?.roots.has(findEdge(nodes.get(child).parentId,child))) hit.classList.add("active");
+    linksSvg.appendChild(hit);
   }
 
   /* =========================
@@ -2242,8 +2595,6 @@ path.link{
   // The draft uses the browser's native selection and typing history. Only
   // plain text and whitelisted style ranges enter the map's history.
   const tools=document.getElementById("textTools");
-  const more=document.getElementById("textMore");
-  const expand=document.getElementById("moreTools");
   const fontButton=document.getElementById("fontButton");
   const fontPanel=document.getElementById("fontPanel");
   const fontSearch=document.getElementById("fontSearch");
@@ -2316,7 +2667,6 @@ path.link{
 
   const pixels=document.getElementById("pixels");
   const insertPanel=document.getElementById("insertPanel");
-  const insertButton=document.getElementById("insertButton");
   const linkRow=document.getElementById("linkRow");
   const linkURL=document.getElementById("linkURL");
   const imageFile=document.getElementById("imageFile");
@@ -2387,10 +2737,8 @@ path.link{
   }
   function showPanel(panel){
     closeFonts();
-    more.hidden=panel!==more;
-    insertPanel.hidden=panel!==insertPanel;
-    expand.setAttribute("aria-expanded",String(!more.hidden));
-    insertButton.setAttribute("aria-expanded",String(!insertPanel.hidden));
+    if(panel!==insertPanel) linkRow.hidden=true;
+    revealGroup(tools,panel);
     placeTools();
   }
   function showLink(){
@@ -2663,6 +3011,11 @@ path.link{
   });
   tools.addEventListener("keydown",e=>{
     if(!editing) return;
+    if(e.target.type==="range" && (e.key==="Enter" || e.key==="Escape")){
+      e.preventDefault();
+      editing.finish(e.key==="Enter");
+      return;
+    }
     if(e.key==="Escape"){
       e.preventDefault();
       if(!fontPanel.hidden){closeFonts();focusDraft();placeTools();}
@@ -2679,14 +3032,12 @@ path.link{
   tools.addEventListener("click",e=>{
     const button=e.target.closest("button");
     if(!editing || !button) return;
-    if(button===expand) showPanel(more.hidden ? more : null);
-    else if(button===fontButton){
+    if(button===fontButton){
       if(fontPanel.hidden) openFonts();
       else{closeFonts();focusDraft();placeTools();}
     }
     else if(button.dataset.face) applyFace(button.dataset.face);
     else if(button.id==="useFont") applyFace(fontSearch.value.trim());
-    else if(button===insertButton) showPanel(insertPanel.hidden ? insertPanel : null);
     else if(button.id==="pickImage") imageFile.click();
     else if(button===removeImage) draftImage(null);
     else if(button===borderToggle && editing.image){
@@ -2717,8 +3068,7 @@ path.link{
     renderLabel(field,node);
     editing={field,finish,node,originalSizes:new Map(),patch:{},fill:node.fill,image:node.image || null,originalImage:node.image};
     statusText.textContent="";
-    linkRow.hidden=insertPanel.hidden=true;
-    insertButton.setAttribute("aria-expanded","false");
+    linkRow.hidden=true;
     imageOptions(node.image);
     addBtn.style.display=deleteBtn.style.display="none";
     node.el.classList.add("editing");
@@ -2726,8 +3076,7 @@ path.link{
     displayImage(node.el,node.image);
     tools.hidden=false;
     closeFonts();
-    more.hidden=true;
-    expand.setAttribute("aria-expanded","false");
+    revealGroup(tools,null);
 
     function finish(save){
       if(editing?.field!==field) return;
@@ -2813,6 +3162,7 @@ path.link{
   // moves siblings on opposite sides towards or away from the same parent.
   function branchAxis(node){
     const parent=nodes.get(node.parentId);
+    if(node.branch) return {x:Math.cos(node.branch.angle),y:Math.sin(node.branch.angle)};
     const side=findEdge(parent.id,node.id)?.side || sideFromGeometry(node.x-parent.x,node.y-parent.y);
     return {x:side==="left" ? -1 : side==="right" ? 1 : 0,
             y:side==="up" ? -1 : side==="down" ? 1 : 0};
@@ -2889,7 +3239,7 @@ path.link{
         nodeId: node.id,
         startX:e.clientX, startY:e.clientY,
         origin:screenToWorld(e.clientX,e.clientY),
-        startNode:{x:node.x,y:node.y},
+        startNode:{x:projected(node).x,y:projected(node).y},
         axes,
         subtreeSet,
         started:false
@@ -2908,7 +3258,7 @@ path.link{
         drag=pendingDrag;
         drag.before=[...drag.subtreeSet].map(id=>{
           const n=nodes.get(id);
-          return {id,x:n.x,y:n.y,manual:n.manual};
+          return {id,x:n.x,y:n.y,manual:n.manual,projected:n.branch};
         });
         for(const id of drag.roots){
           const n=nodes.get(id);
@@ -2919,7 +3269,7 @@ path.link{
       if(!drag || drag.nodeId!==node.id) return;
 
       const now=screenToWorld(e.clientX,e.clientY);
-      const parent=nodes.get(node.parentId);
+      const parent=projected(nodes.get(node.parentId));
       const goal={
         x:drag.startNode.x+now.x-drag.origin.x,
         y:drag.startNode.y+now.y-drag.origin.y
@@ -2935,8 +3285,9 @@ path.link{
       for(const start of drag.before){
         const n=nodes.get(start.id);
         const direction=drag.axes.get(start.id);
-        n.x=start.x+(changeDistance ? distance*direction.x : dx);
-        n.y=start.y+(changeDistance ? distance*direction.y : dy);
+        const base=start.projected || start;
+        n.x=base.x+(changeDistance ? distance*direction.x : dx);
+        n.y=base.y+(changeDistance ? distance*direction.y : dy);
         render(n);
       }
 
@@ -3010,7 +3361,7 @@ path.link{
       if(drag && drag.nodeId===node.id){
         for(const previous of drag.before){
           const n=nodes.get(previous.id);
-          Object.assign(n,previous);
+          Object.assign(n,{x:previous.x,y:previous.y,manual:previous.manual});
           n.el.classList.toggle("manual",n.manual);
           render(n);
         }
@@ -3020,6 +3371,78 @@ path.link{
       }
       if(pendingDrag && pendingDrag.nodeId===node.id) pendingDrag=null;
     });
+  }
+
+  // All four menus share one disclosure model. Only the active group is exposed.
+  const menuIcons={
+    shape:"M3 4h12v12H3z M10 16a6 6 0 1 0 5-6",
+    border:"M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM7 8h10v8H7z",
+    colour:"M12 3C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-12z M9 15q0 2 2 3",
+    route:"M3 19C11 19 10 5 21 5M3 17v4m16-18 2 2-2 2",
+    stroke:"M3 5h18M3 11h18M3 13h18M3 19h4m4 0h3m4 0h3",
+    style:"M7 4h6a4 4 0 0 1 0 8H7zm0 8h7a4 4 0 0 1 0 8H7z",
+    font:"M3 19 9 4l6 15M5 14h8M15 9h7m-3.5 0v10",
+    insert:"M12 4v16M4 12h16",
+    files:"M3 6q0-2 2-2h5l2 3h7q2 0 2 2v9q0 2-2 2H5q-2 0-2-2z M3 10h18",
+    theme:"M12 3a9 9 0 1 0 0 18c5 0-1-6 4-6h2c6 0 4-12-6-12zM8 9h.1M12 7h.1M16 9h.1M6 13h.1",
+    view:"M2 12Q12-3 22 12Q12 27 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+    edit:"M4 16 16 4l4 4L8 20H4zM14 6l4 4",
+    centre:"M12 2v5m0 10v5M2 12h5m10 0h5M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0"
+  };
+  function setCategoryIcon(button,key){
+    const svg=document.createElementNS(linksSvg.namespaceURI,"svg");
+    svg.setAttribute("aria-hidden","true");
+    svg.setAttribute("viewBox","0 0 24 24");
+    const path=document.createElementNS(svg.namespaceURI,"path");
+    path.setAttribute("d",menuIcons[key]);
+    svg.append(path);
+    button.prepend(svg);
+  }
+  function revealGroup(bar,panel){
+    for(const button of bar.querySelectorAll(".categories [aria-controls]")){
+      const group=document.getElementById(button.getAttribute("aria-controls"));
+      group.hidden=group!==panel;
+      button.setAttribute("aria-expanded",String(group===panel));
+    }
+  }
+  function arrangeFan(bar,viewTop,height){
+    const stems=bar.querySelector(".stems");
+    const width=bar.offsetWidth;
+    const middle=width/2;
+    stems.replaceChildren();
+    function branch(d,colour,weight){
+      const path=document.createElementNS(stems.namespaceURI,"path");
+      path.setAttribute("d",d);
+      path.setAttribute("fill","none");
+      path.setAttribute("stroke",colour);
+      path.setAttribute("stroke-width",weight);
+      stems.append(path);
+    }
+    for(const button of bar.querySelectorAll(".categories button:not([hidden])")){
+      const x=button.offsetLeft+button.offsetWidth/2,y=button.offsetTop+button.offsetHeight/2;
+      const accent=getComputedStyle(button).getPropertyValue("--accent");
+      branch("M"+middle+" 104 Q"+x+" 100 "+x+" "+y,accent,1.6);
+      if(button.getAttribute("aria-expanded")!=="true") continue;
+      const panel=document.getElementById(button.getAttribute("aria-controls"));
+      const space=height-12-bar.offsetHeight-12;
+      const above=bar.offsetTop-viewTop;
+      const below=height-above-bar.offsetHeight;
+      // Keep a tall font list on the same side as the categories when possible.
+      const limit=bar===tools && !fontPanel.hidden && above>=168 ? above-18 : space;
+      panel.style.maxHeight=Math.max(48,limit)+"px";
+      if(bar===tools) panel.style.setProperty("--list-room",Math.max(54,limit-90)+"px");
+      const h=panel.offsetHeight,w=panel.offsetWidth;
+      const left=clamp(x-w/2,0,width-w);
+      const down=above<h+18 && below>above;
+      const top=down ? bar.offsetHeight+12 : -h-12;
+      const shift=down ? Math.min(0,below-h-18) : Math.max(0,h+18-above);
+      if(shift) bar.style.top=bar.offsetTop+shift+"px";
+      panel.style.left=left+"px";
+      panel.style.top=top+"px";
+      bar.style.setProperty("--active",accent);
+      const endX=clamp(x,left+20,left+w-20),endY=down ? top+1 : top+h-1;
+      branch("M"+x+" "+y+" L"+endX+" "+endY,accent,3);
+    }
   }
 
   // Positions last for one opening, independent of camera and document history.
@@ -3032,12 +3455,37 @@ path.link{
     const saved=movedMenus.get(bar);
     bar.style.left=clamp(saved?.x ?? x,left,Math.max(left,left+width-bar.offsetWidth-12))+"px";
     bar.style.top=clamp(saved?.y ?? y,top,Math.max(top,top+height-bar.offsetHeight-12))+"px";
+    arrangeFan(bar,top-6,height);
   }
   for(const bar of menus){
+    bar.classList.add("fan");
+    const stems=document.createElementNS(linksSvg.namespaceURI,"svg");
+    stems.setAttribute("class","stems");
+    stems.setAttribute("aria-hidden","true");
+    bar.prepend(stems);
+    for(const button of bar.querySelectorAll(".categories [data-icon]")){
+      setCategoryIcon(button,button.dataset.icon);
+    }
+    bar.querySelector(".categories").addEventListener("click",e=>{
+      const button=e.target.closest("button[aria-controls]");
+      if(!button) return;
+      e.stopPropagation();
+      const group=document.getElementById(button.getAttribute("aria-controls"));
+      const next=group.hidden ? group : null;
+      if(bar===tools){
+        if(document.activeElement===pixels && editing.sizeTyped && pixels.valueAsNumber>0) applyPixels();
+        if(tools.contains(document.activeElement)) focusDraft();
+        showPanel(next);
+      }
+      else{
+        revealGroup(bar,next);
+        placeMenu(bar,bar.offsetLeft,bar.offsetTop);
+      }
+    });
     const grip=document.createElement("span");
     grip.className="menuGrip";
     grip.title="Drag to move";
-    bar.prepend(grip);
+    bar.append(grip);
     let dragOffset=null;
     grip.addEventListener("pointerdown",e=>{
       if(e.button!==0 || dragOffset) return;
@@ -3062,25 +3510,80 @@ path.link{
   window.visualViewport?.addEventListener("resize",constrainMenus);
   window.visualViewport?.addEventListener("scroll",constrainMenus);
 
+  // Reconstruct the colour at 50% HSL lightness. Interpolate either half
+  // from this fixed midpoint so dragging through black or white retains hue.
+  const shades=new WeakMap();
+  function syncShade(picker){
+    const state=shades.get(picker);
+    if(!state || state.value===picker.value) return;
+    const rgb=picker.value.slice(1).match(/../g).map(pair=>parseInt(pair,16)/255);
+    const light=(Math.max(...rgb)+Math.min(...rgb))/2;
+    const span=2*Math.min(light,1-light);
+    state.mid=rgb.map(c=>span ? .5+(c-light)/span : .5);
+    state.value=picker.value;
+    state.range.style.setProperty("--mid",shadeHex(state.mid,.5));
+    state.range.value=Math.round(light*100);
+    showDegree(state);
+  }
+  function shadeHex(mid,light){
+    const span=2*Math.min(light,1-light);
+    return "#"+mid.map(c=>Math.round(255*clamp(light+(c-.5)*span,0,1))
+      .toString(16).padStart(2,"0")).join("");
+  }
+  function showDegree({range,degree}){
+    degree.textContent=range.value+"%";
+    range.setAttribute("aria-valuetext",range.value+"% lightness");
+  }
+  function addShadeSlider(picker){
+    const rail=document.createElement("span");
+    rail.className="shadeRail";
+    const range=document.createElement("input");
+    range.type="range";
+    range.min="0";
+    range.max="100";
+    const label=picker.getAttribute("aria-label").replace(/^Full | palette$| colour$/g,"");
+    range.title="Lightness (0% black to 100% white)";
+    range.setAttribute("aria-label",label+" lightness");
+    const degree=document.createElement("span");
+    rail.append(range,degree);
+    (picker.closest("label") || picker).after(rail);
+    const state={range,degree};
+    shades.set(picker,state);
+    syncShade(picker);
+    for(const event of ["input","change"]) picker.addEventListener(event,()=>syncShade(picker));
+    range.addEventListener("input",()=>{
+      const focused=document.activeElement===range;
+      picker.value=shadeHex(state.mid,range.valueAsNumber/100);
+      state.value=picker.value;
+      showDegree(state);
+      // Keep previews, selected siblings, saved colours and history on the
+      // same path as the rainbow picker.
+      picker.dispatchEvent(new Event("input",{bubbles:true}));
+      picker.dispatchEvent(new Event("change",{bubbles:true}));
+      if(focused && document.activeElement!==range) range.focus({preventScroll:true});
+    });
+  }
+  for(const picker of document.querySelectorAll("input.palette")) addShadeSlider(picker);
+
   const themes=mapTools.querySelector("#themes");
-  const themeButton=mapTools.querySelector("#themeButton");
-  const fileActions=document.getElementById("fileActions");
-  const filesButton=document.getElementById("filesButton");
-  function showFiles(show){
-    fileActions.hidden=!show;
-    filesButton.setAttribute("aria-expanded",String(show));
+  function setCanvasColour(value){
+    if(value===canvasColour) return;
+    canvasColour=value;
+    paintCanvas();
+    autosave();
   }
-  function showThemes(show){
-    themes.hidden=!show;
-    themeButton.setAttribute("aria-expanded",String(show));
-  }
-  function openMapTools(x,y){
-    showThemes(false);
-    showFiles(false);
-    mapTools.querySelector("#toggleMode").textContent=isEditMode ? "View mode" : "Edit mode";
-    for(const button of themes.querySelectorAll("button")){
+  document.getElementById("canvasColour").addEventListener("input",e=>setCanvasColour(e.target.value));
+  function refreshMapTools(){
+    const toggle=mapTools.querySelector("#toggleMode");
+    toggle.textContent=isEditMode ? "View mode" : "Edit mode";
+    setCategoryIcon(toggle,isEditMode ? "view" : "edit");
+    for(const button of themes.querySelectorAll("[data-theme]")){
       button.setAttribute("aria-pressed",String(button.dataset.theme===currentPresetKey));
     }
+  }
+  function openMapTools(x,y){
+    revealGroup(mapTools,null);
+    refreshMapTools();
     mapTools.hidden=false;
     placeMenu(mapTools,x-mapTools.offsetWidth/2,y>mapTools.offsetHeight+20 ? y-mapTools.offsetHeight-12 : y+12);
   }
@@ -3091,26 +3594,26 @@ path.link{
   mapTools.addEventListener("click",e=>{
     const button=e.target.closest("button");
     if(!button) return;
-    if(button===filesButton || button===themeButton){
-      showFiles(button===filesButton && fileActions.hidden);
-      showThemes(button===themeButton && themes.hidden);
-      placeMenu(mapTools,mapTools.offsetLeft,mapTools.offsetTop);
-      return;
+    if(button.dataset.theme){
+      const fit=usesRadialLayout(currentPresetKey) || usesRadialLayout(button.dataset.theme);
+      applyPreset(button.dataset.theme);
+      if(fit) recenter();
+      autosave();
     }
-    if(button.dataset.theme){applyPreset(button.dataset.theme);autosave();}
+    else if(button.id==="resetCanvas") setCanvasColour(null);
     else if(button.id==="downloadMap") downloadMap();
     else if(button.id==="newMap") chooseDocument(null,true);
     else if(button.id==="openMap") filePicker.click();
     else if(button===recoverButton) chooseDocument();
     else if(button.id==="toggleMode") setEditMode(!isEditMode);
     else if(button.id==="recenter") recenter();
-    closeMapTools();
+    refreshMapTools();
   });
   document.addEventListener("pointerdown",e=>{
-    if(!mapTools.hidden && !mapTools.contains(e.target)) closeMapTools();
+    if(!mapTools.hidden && !fileDialog.open && !mapTools.contains(e.target)) closeMapTools();
   },true);
   document.addEventListener("keydown",e=>{
-    if(!mapTools.hidden && e.key==="Escape") closeMapTools();
+    if(!mapTools.hidden && !fileDialog.open && e.key==="Escape") closeMapTools();
   });
 
 
