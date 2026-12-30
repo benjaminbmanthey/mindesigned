@@ -335,12 +335,40 @@ path.link{
 }
 #world.branching .twig:not(.selected,.editing,.droptarget,.filled){color:var(--canvas-ink,var(--node-text))}
 #mapTools.fan > #themes{width:min(278px,100%)}
-#themeCollection{grid-column:1/-1}
-#themeCollection summary{cursor:pointer;padding:8px 10px;font-weight:600}
+#themeCollection{grid-column:1/-1;position:relative;min-width:0}
+#themeCollection summary{cursor:pointer;padding:8px 10px;font-weight:600;touch-action:manipulation}
 #themeName{float:right;font-weight:400;opacity:.76}
-.themeGrid{display:grid;grid-template-columns:1fr 1fr;gap:3px}
-#mapTools .themeGrid button{text-align:left;font-size:13px;padding:6px 8px}
-.themeGrid button::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--sample,#3a98ce)}
+#themeCollection[open] summary{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1;
+  display:grid;place-content:center;gap:2px;width:76px;height:76px;box-sizing:border-box;
+  border:1px solid #8885;border-radius:50%;background:var(--node-bg);text-align:center;
+  font-size:12px;box-shadow:0 2px 8px #0001;list-style:none
+}
+#themeCollection[open] summary::-webkit-details-marker{display:none}
+#themeCollection[open] #themeName{display:none}
+#themeCollection[open] summary::after{content:"⌃";font-size:16px;line-height:10px;opacity:.7}
+.themeGrid{position:relative;height:258px;isolation:isolate}
+#mapTools.fan #themeCollection button{
+  position:absolute;box-sizing:border-box;width:70px;height:70px;min-width:0;min-height:0;
+  left:calc(50% + var(--x));top:calc(50% + var(--y));transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  border:3px solid var(--sample);border-radius:50%;background:var(--node-bg);color:var(--node-text);
+  padding:0;font:600 10.5px/1.1 system-ui;letter-spacing:-.2px
+}
+#mapTools.fan #themeCollection button[data-theme=presentation]{font-size:9.5px}
+#mapTools.fan #themeCollection button:hover{background:color-mix(in srgb,var(--sample) 10%,var(--node-bg))}
+#mapTools.fan #themeCollection button[aria-pressed=true]{
+  background:color-mix(in srgb,var(--sample) 18%,var(--node-bg));
+  box-shadow:0 0 0 2px var(--node-bg),0 0 0 3px var(--sample)
+}
+.themeGrid svg{width:27px;height:21px;fill:none;stroke:color-mix(in srgb,var(--sample) 80%,var(--node-text));
+  stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.themeGrid::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-conic-gradient(from -0.75deg,#8886 0deg 1.5deg,transparent 1.5deg calc(360deg / 7));
+  mask:radial-gradient(circle,black 60px,transparent 61px)
+}
+[data-theme=clarity]{--sample:#3a98ce}
 [data-theme=structure]{--sample:#749085}
 [data-theme=presentation]{--sample:#55566c}
 [data-theme=branching]{--sample:#db4765}
@@ -3846,6 +3874,28 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
   document.getElementById("canvasColour").addEventListener("input",e=>setCanvasColour(e.target.value));
   const collection=document.getElementById("themeCollection");
+  const themeIcons={
+    clarity:"M2 15 C10 -9 18 29 26 5",
+    structure:"M4 10H13V4H25 M13 10V16H25",
+    presentation:"M3 2H25V15H3Z M14 15V20 M10 20H18 M8 11L12 7L16 10L21 6",
+    branching:"M3 18Q14 17 15 3 M11 14Q18 9 25 11 M8 16Q10 7 4 5 M18 11Q21 8 22 5",
+    starburst:"M14 1V19 M3 10H25 M6 3L22 17 M6 17L22 3",
+    cartoon:"M7 3Q1 3 2 13Q2 17 7 17L8 20L13 16Q26 17 26 12L25 6Q24 2 7 3Z M9 9H10 M14 9H15 M19 9H20",
+    subway:"M1 15H4 M10 15H13L22 6 M4 15a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M20 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"
+  };
+  const choices=collection.querySelectorAll("[data-theme]");
+  choices.forEach((button,i)=>{
+    const angle=i*2*Math.PI/choices.length;
+    button.style.setProperty("--x",Math.sin(angle)*92+"px");
+    button.style.setProperty("--y",-Math.cos(angle)*92+"px");
+    const svg=document.createElementNS(linksSvg.namespaceURI,"svg");
+    svg.setAttribute("aria-hidden","true");
+    svg.setAttribute("viewBox","0 0 28 21");
+    const path=document.createElementNS(svg.namespaceURI,"path");
+    path.setAttribute("d",themeIcons[button.dataset.theme]);
+    svg.append(path);
+    button.prepend(svg);
+  });
   collection.addEventListener("toggle",()=>constrainMenus());
   function refreshMapTools(){
     document.getElementById("themeName").textContent=PRESETS[currentPresetKey].name;

@@ -25,6 +25,12 @@ const assert=require('node:assert/strict');
     assert.equal(await at('#themeName').textContent(),'Wave');
     assert.equal(await at('.themeGrid').isVisible(),false);
     await click('#themeCollection summary');
+    const circles=at('.themeGrid button');
+    assert.equal(await circles.count(),7);
+    for(const choice of await circles.all()){
+      assert.ok(await choice.evaluate(el=>getComputedStyle(el).borderRadius==='50%' &&
+        el.scrollWidth<=el.clientWidth+1 && !!el.querySelector('svg')));
+    }
     await theme('cartoon');
     const fill=i=>node(i).evaluate(n=>getComputedStyle(n).backgroundColor);
     assert.equal(await fill(1),await fill(2));
@@ -48,6 +54,17 @@ const assert=require('node:assert/strict');
     await page.reload();
     await node(4).waitFor();
     assert.equal(await at('.station').count(),5);
+    await page.setViewportSize({width:320,height:568});
+    await open();await click('#themeButton');await click('#themeCollection summary');
+    await shot('theme-mobile');
+    for(const choice of await circles.all()){
+      const box=await choice.boundingBox();
+      assert.ok(box.x>=0 && box.y>=0 && box.x+box.width<=320 && box.y+box.height<=568);
+      await choice.tap();
+      assert.equal(await choice.getAttribute('aria-pressed'),'true');
+    }
+    await click('#themeCollection summary');
+    assert.equal(await at('.themeGrid').isVisible(),false);
     assert.deepEqual(errors,[]);
     assert.equal(await at('#errorBanner').isVisible(),false);
     console.log('Theme collection, route colours, temporary View folds and reload passed');

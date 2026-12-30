@@ -1,7 +1,7 @@
 # mindesigned
 ## Editor controls
 
-Long-press an empty area of the map and choose **Theme**. Expand **Themes** to see the collection. Wave is the new name for Clarity. Existing files keep the key `clarity`. Cartoon uses bold outlines and a colour for each main branch. Subway uses coloured routes and circular stops. Both keep existing node positions and respect custom styling. Dense routes can overlap, so drag nodes in Edit mode to adjust spacing.
+Long-press an empty area of the map and choose **Theme**. Expand **Themes** to see seven circular choices. Tap a circle to apply a theme or the centre to collapse the collection. Wave is the new name for Clarity. Existing files keep the key `clarity`. Cartoon uses bold outlines and a colour for each main branch. Subway uses coloured routes and circular stops. Both keep existing node positions and respect custom styling. Dense routes can overlap, so drag nodes in Edit mode to adjust spacing.
 
 Each colour panel pairs hue on the left with lightness on the right. The circular swatch opens the device colour picker.
 
