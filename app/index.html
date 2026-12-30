@@ -281,7 +281,9 @@ path.link{
   position:fixed;right:12px;bottom:12px;z-index:850;pointer-events:none;
   color:var(--node-text);background:var(--bg);font:12px system-ui;border-radius:9px;
 }
-#saveStatus:not(:empty){padding:5px 9px}
+#saveStatus:not(:empty){padding:5px 9px;max-width:80vw}
+#saveStatus.confirmed{opacity:.72;animation:savedFade 3s ease forwards}
+@keyframes savedFade{0%,70%{opacity:.72}100%{opacity:0}}
 #saveStatus.warning{color:#972e1e;background:#fff0e9}
 #cloudDialog{width:min(360px,80vw);max-height:80dvh;padding:20px;border:1px solid #8885;
   border-radius:22px;color:var(--node-text);background:var(--node-bg);font:15px/1.4 system-ui}
@@ -295,7 +297,7 @@ path.link{
 #cloudTitle{width:100%;box-sizing:border-box;cursor:text;border:1px solid #8887;border-radius:10px}
 .cloudActions,#cloudList>div{display:flex;gap:6px;align-items:center;padding:7px 0}
 .cloudActions button{flex:1;border-radius:20px;box-shadow:inset 0 0 0 1px #8887}
-#cloudDialog #cloudUpdate,#cloudDialog #cloudUpdate[hidden]+button{background:var(--node-text);color:var(--node-bg)}
+#cloudDialog #cloudNew{background:var(--node-text);color:var(--node-bg)}
 #cloudList>div{border-top:1px solid #8884}
 #cloudList button:first-child{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
 #cloudList small{display:block;margin-top:3px}
@@ -529,7 +531,13 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 :is(#shapeTools,#lineTools,#mapTools).fan > .options:not([hidden]){
   display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px
 }
-#mapTools.fan > #themes:not([hidden]),#mapTools.fan > #fileActions:has(:is(#recoverMap,#accountButton):not([hidden])):not([hidden]){
+#mapTools.fan > #fileActions:not([hidden]){
+  display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr))
+}
+#mapTools.fan #fileActions button{padding:8px 2px;font-size:13px;min-height:40px}
+#mapTools.fan #fileActions #recoverMap{grid-column:span 1;font-size:12px;line-height:1.1}
+#mapTools.fan #fileActions:has(#accountButton:not([hidden])) #recoverMap{grid-column:1/-1}
+#mapTools.fan > #themes:not([hidden]){
   display:grid;grid-template-columns:1fr 1fr
 }
 #textTools.fan #fontButton{width:min(135px,36vw)}
@@ -767,11 +775,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 <dialog id="cloudDialog" aria-labelledby="cloudHeading">
   <form method="dialog"><button aria-label="Close cloud maps" autofocus>×</button></form>
   <h2 id="cloudHeading">Cloud maps</h2>
-  <p class="note">Private to this account. Save changes here manually. Opened maps also stay in this browser after sign-out.</p>
+  <p class="note" id="cloudNote"></p>
+  <button id="fromDevice">Open from device</button>
   <input id="cloudTitle" placeholder="Map name" aria-label="Map name" maxlength="100" autocomplete="off">
   <div class="cloudActions">
-    <button id="cloudUpdate" hidden>Save changes</button>
-    <button id="cloudNew">Save new</button>
+    <button id="cloudNew">Save</button>
   </div>
   <p role="status"></p>
   <div id="cloudList"></div>
@@ -786,7 +794,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   <button hidden data-account="backup">Add a backup passkey</button>
   <button hidden data-account="logout">Sign out</button>
   <p class="note">Keep a second passkey on another device or password manager. Losing all passkeys means losing account access.</p>
-  <p class="note">Use Files → Cloud to save maps to your account. Local copies remain accessible in this browser after sign-out.</p>
+  <p class="note">Use Files → Save to start cloud autosave. Local copies remain accessible in this browser after sign-out.</p>
 </dialog>
 <dialog id="fileDialog" aria-labelledby="fileMessage">
   <p id="fileMessage"></p>
@@ -804,9 +812,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   </section>
   <div id="fileActions" class="options" hidden>
     <button id="newMap">New</button>
-    <button id="downloadMap">Download</button>
     <button id="openMap">Open</button>
-    <button id="cloudButton" hidden>Cloud</button>
+    <button id="cloudButton" hidden>Open</button>
+    <button id="saveMap">Save</button>
+    <button id="saveAs">Save as</button>
+    <button id="downloadMap">Download</button>
     <button id="accountButton" hidden>Account</button>
     <button id="recoverMap" hidden>Restore previous</button>
   </div>
@@ -1351,7 +1361,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   const buttons=account.querySelectorAll("[data-account]");
   const supported=window.PublicKeyCredential?.parseCreationOptionsFromJSON &&
     PublicKeyCredential.parseRequestOptionsFromJSON && PublicKeyCredential.prototype.toJSON;
-  let working=false;
+  let working=false, saveAfterLogin=false, signedInHere=null;
+  account.addEventListener("close",()=>{saveAfterLogin=false;});
   async function requestAccount(action,credential){
     const response=await fetch("/api/account",{method:"POST",credentials:"same-origin",
       headers:{"Content-Type":"application/json"},body:JSON.stringify({action,credential}),
@@ -1361,8 +1372,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
   function showAccount(info){
     const signedIn=!!info.name;
-    cloudButton.hidden=!signedIn;
-    if(!signedIn) activeMap=null;
+    setIdentity(signedIn);
     accountStatus.textContent=signedIn ? "Signed in as "+info.name+" · "+info.keys+" passkey"+(info.keys===1 ? "" : "s") :
       "Use a passkey on your device. No password or email needed.";
     for(const button of buttons){
@@ -1376,6 +1386,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     buttons.forEach(b=>b.disabled=true);
     accountStatus.textContent=action==="backup" ? "Verify your current passkey first." : "Please wait…";
     try{
+      if(action==="logout") await syncMap();
       let info=await requestAccount(action);
       while(info.options){
         const create=!!info.options.user;
@@ -1386,6 +1397,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         info=await requestAccount("finish",credential.toJSON());
       }
       showAccount(info);
+      if(info.name && saveAfterLogin && account.open){
+        account.close();
+        showLibrary(true);
+      }
     }catch(error){
       accountStatus.textContent=error.name==="NotAllowedError" ? "Passkey cancelled or unavailable." :
         error.message==="limited" ? "Too many attempts. Please wait five minutes." :
@@ -1406,7 +1421,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     requestAccount("status").then(info=>{
       if(info && Object.hasOwn(info,"name")){
         accountButton.hidden=false;
-        cloudButton.hidden=!info.name;
+        setIdentity(!!info.name);
       }
     }).catch(()=>{}); // Guest editing remains available offline or without the database.
   }
@@ -1416,20 +1431,18 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   const cloudTitle=document.getElementById("cloudTitle");
   const cloudList=document.getElementById("cloudList");
   const cloudStatus=cloud.querySelector("[role=status]");
-  const updateButton=document.getElementById("cloudUpdate");
   const newButton=document.getElementById("cloudNew");
   let activeMap=null, pendingMap=null, cloudToken=null, cloudBusy=false, entries=[];
-  async function cloudRequest(action,data={}){
+  async function cloudRequest(action,data={},token=cloudToken){
     const response=await fetch("/api/maps",{method:"POST",credentials:"same-origin",
       headers:{"Content-Type":"application/json"},cache:"no-store",redirect:"error",
-      body:JSON.stringify({action,...data,token:cloudToken})});
+      signal:AbortSignal.timeout(25000),body:JSON.stringify({action,...data,token})});
     if(!response.ok) throw Error(String(response.status));
     return response.json();
   }
   function renderLibrary(){
     cloudList.replaceChildren();
-    updateButton.hidden=!activeMap;
-    newButton.textContent=activeMap ? "Save a copy" : "Save new";
+
     for(const item of entries){
       const row=document.createElement("div"), open=document.createElement("button");
       const time=document.createElement("small"), remove=document.createElement("button");
@@ -1465,7 +1478,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
   function cloudControls(){
     for(const el of cloud.querySelectorAll("button,input")) el.disabled=cloudBusy;
-    if(!cloudToken) newButton.disabled=updateButton.disabled=true;
+    if(!cloudToken) newButton.disabled=true;
   }
   async function cloudTask(fn){
     if(cloudBusy) return;
@@ -1476,15 +1489,13 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     catch(err){
       if(err.message==="401"){
         clearLibrary();
-        cloudStatus.textContent="Session changed. Check Files → Account and reopen Cloud.";
+        setIdentity(false);
+        cloudStatus.textContent="Session changed. Check Files → Account.";
       }else if(err.message==="409"){
-        activeMap=null;
-        updateButton.hidden=true;
-        newButton.textContent="Save a copy";
-        cloudStatus.textContent="The cloud copy changed or was removed. Save a copy or reopen Cloud to refresh.";
+        cloudStatus.textContent="Cloud copy changed or was removed. Close and reopen Files → Open.";
       }else if(["size","413"].includes(err.message)) cloudStatus.textContent="Map exceeds 8 MiB. Use Download instead.";
       else if(err.message==="507") cloudStatus.textContent="Storage full. Download a backup before deleting any cloud maps.";
-      else cloudStatus.textContent="Couldn’t confirm the change. Check your connection and reopen Cloud.";
+      else cloudStatus.textContent="Couldn’t confirm the change. Check your connection and try again.";
     }finally{cloudBusy=false;cloudControls();}
   }
   function clearLibrary(){
@@ -1493,43 +1504,166 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     cloudList.replaceChildren();
     cloudTitle.value="";
     cloudStatus.textContent="";
-    updateButton.hidden=true;
   }
   cloud.addEventListener("cancel",e=>{if(cloudBusy) e.preventDefault();});
   cloud.addEventListener("close",clearLibrary);
-  cloudButton.onclick=()=>{
+  // Serialize writes and keep the last acknowledged revision as the only update target.
+  let syncTimer, syncFlight=null, editNumber=0, retryMs=4000, waitingSince=0;
+  function setIdentity(signedIn){
+    signedInHere=signedIn;
+    cloudButton.hidden=!signedIn;
+    if(signedIn && activeMap) delete activeMap.token;
+    document.getElementById("openMap").hidden=signedIn;
+    if(!signedIn && activeMap) unlinkMap(activeMap.pending ? "Signed out. Changes saved locally only." : "");
+  }
+  function unlinkMap(message){
+    clearTimeout(syncTimer);
+    waitingSince=0;
+    activeMap=null;
+    rememberCloudLink(null);
+    if(message) status(message,true);
+  }
+  function queueSync(delay=1600){
+    clearTimeout(syncTimer);
+    if(!activeMap?.pending || conflict) return;
+    waitingSince ||= Date.now();
+    syncTimer=setTimeout(()=>syncMap(),Math.min(delay,Math.max(0,15000-(Date.now()-waitingSince))));
+  }
+  async function syncMap(force=false){
+    if(syncFlight){
+      await syncFlight;
+      if(!force || !activeMap?.pending) return;
+    }
+    if(!activeMap || (!force && !activeMap.pending) || conflict) return;
+    if(cloudBusy || opening || cloud.open || fileDialog.open){
+      waitingSince=0;
+      queueSync();
+      return;
+    }
+    clearTimeout(syncTimer);
+    waitingSince=0;
+    const target=activeMap;
+    target.pending=true;
+    syncFlight=pushChanges(target);
+    try{await syncFlight;}finally{syncFlight=null;}
+  }
+  async function pushChanges(target){
+    let retry=false;
+    try{
+      await writing;
+      if(target!==activeMap || conflict) return;
+      if(dirty){saveFailed();return;}
+      if(!navigator.onLine) throw Error("offline");
+      status("Saving…");
+      if(!target.token){
+        const info=await cloudRequest("list");
+        const current=info.maps.find(m=>m.id===target.id);
+        if(!current || current.revision!==target.revision) throw Error("409");
+        target.title=current.title;
+        target.token=info.token;
+      }
+      if(target!==activeMap) return;
+      const sent=editNumber;
+      const doc=await cloudDocument();
+      const result=await cloudRequest("update",{id:target.id,revision:target.revision,title:target.title,doc},target.token);
+      if(target!==activeMap) return;
+      target.revision=result.revision;
+      target.pending=sent!==editNumber;
+      retryMs=4000;
+      await rememberCloudLink(target);
+      if(target!==activeMap || conflict || dirty) return;
+      if(target.pending) queueSync();
+      else status("Saved ✓");
+    }catch(err){
+      if(target!==activeMap || conflict) return;
+      if(err.message==="409") return unlinkMap("Cloud copy changed. Use Save as to keep your edits.");
+      if(err.message==="401"){
+        setIdentity(false);
+        status("Cloud save paused. Sign in and use Save as.",true);
+        return;
+      }
+      if(["413","size"].includes(err.message)) status("Local only. Map exceeds 8 MiB.",true);
+      else if(err.message==="507") status("Local only. Cloud storage full.",true);
+      else{
+        retry=true;
+        status(navigator.onLine ? "Saved locally · retrying cloud save" : "Offline · saved locally",true);
+      }
+      if(retry && navigator.onLine){
+        waitingSince=0;
+        syncTimer=setTimeout(()=>syncMap(),retryMs);
+        retryMs=Math.min(60000,retryMs*2);
+      }
+    }
+  }
+  window.addEventListener("online",()=>queueSync(100));
+  // Keep pending work in recovery during navigation. A late request on pagehide
+  // can commit on the server after the old page has lost its acknowledgement.
+  window.addEventListener("pagehide",()=>clearTimeout(syncTimer));
+  window.addEventListener("pageshow",()=>queueSync(250));
+  async function cloudDocument(){
+    const doc=await portableDocument(8*MiB);
+    if(new Blob([JSON.stringify(doc)]).size>8*MiB) throw Error("size");
+    return doc;
+  }
+  function saveFile(copy=false){
+    if(!ready || cloudBusy || cloud.open || account.open || fileDialog.open) return;
+    if(activeMap && !copy){
+      if(conflict) saveFailed();
+      else syncMap(true);
+    }else if(!cloudButton.hidden) showLibrary(true);
+    else if(!accountButton.hidden){
+      saveAfterLogin=true;
+      accountButton.click();
+    }else downloadMap();
+  }
+  document.getElementById("saveMap").onclick=()=>saveFile();
+  document.getElementById("saveAs").onclick=()=>saveFile(true);
+  document.getElementById("fromDevice").onclick=()=>{cloud.close();filePicker.click();};
+  cloudButton.onclick=()=>showLibrary(false);
+  function showLibrary(saving){
     if(cloudBusy) return;
     clearLibrary();
+    document.getElementById("cloudHeading").textContent=saving ? (activeMap ? "Save as" : "Save to cloud") : "Open";
+    document.getElementById("fromDevice").hidden=saving;
+    cloudList.hidden=saving;
+    cloudTitle.hidden=newButton.hidden=!saving;
+    document.getElementById("cloudNote").textContent=saving ?
+      "Private to your account. Changes to this map will save automatically." :
+      "Cloud maps autosave. Local copies stay in this browser after sign-out.";
     cloud.showModal();
     cloudTask(async()=>{
+      await syncFlight;
       const info=await cloudRequest("list");
       cloudToken=info.token;
       entries=info.maps;
       const current=entries.find(m=>m.id===activeMap?.id);
-      const stale=activeMap && current?.revision!==activeMap.revision;
-      activeMap=stale ? null : current ?? null;
-      cloudTitle.value=activeMap?.title || fileSnapshot().nodeList.find(n=>n.isRoot).text.trim().slice(0,100) || "Untitled";
+      cloudTitle.value=current ? (current.title.slice(0,95)+" copy") :
+        fileSnapshot().nodeList.find(n=>n.isRoot).text.trim().slice(0,100) || "Untitled";
       renderLibrary();
-      cloudStatus.textContent=stale ? "Cloud copy changed. Open the latest or save a new copy." :
-        entries.length ? "Open a saved map" : "No cloud maps yet.";
-    });
-  };
-  function saveCloud(update){
+      cloudStatus.textContent=saving ? "" : entries.length ? "Your cloud maps" : "No cloud maps yet.";
+    }).then(()=>{if(saving && cloud.open){cloudTitle.focus();cloudTitle.select();}});
+  }
+  function saveCloud(){
     const title=cloudTitle.value.trim();
     if(!title){cloudStatus.textContent="Enter a map name.";cloudTitle.focus();return;}
     cloudTask(async()=>{
-      const doc=await portableDocument(8*MiB);
-      if(new Blob([JSON.stringify(doc)]).size>8*MiB) throw Error("size");
-      const result=await cloudRequest(update ? "update" : "create",{...(update ? activeMap : {}),title,doc});
-      activeMap=result;
-      await rememberCloudLink(result);
-      entries=[result,...entries.filter(m=>m.id!==result.id)];
-      renderLibrary();
-      cloudStatus.textContent="Saved to cloud";
+      await writing;
+      const doc=await cloudDocument();
+      const result=await cloudRequest("create",{title,doc});
+      clearTimeout(syncTimer);
+      activeMap={...result,token:cloudToken};
+      if(db && !revision && !conflict && !dirty){
+        try{await storeDocument(fileSnapshot());}catch{dirty=true;}
+      }else await rememberCloudLink(activeMap);
+      cloud.close();
+      if(dirty || conflict) saveFailed();
+      else status("Saved ✓");
     });
   }
-  newButton.onclick=()=>saveCloud(false);
-  updateButton.onclick=()=>saveCloud(true);
+  newButton.onclick=saveCloud;
+  cloudTitle.addEventListener("keydown",e=>{
+    if(e.key==="Enter" && !e.isComposing){e.preventDefault();newButton.click();}
+  });
 
   const fileDialog=document.getElementById("fileDialog");
   const recoverButton=document.getElementById("recoverMap");
@@ -1539,6 +1673,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   let conflict=false, statusTimer;
   function status(message,warning=false){
     clearTimeout(statusTimer);
+    saveStatus.classList.toggle("confirmed",message==="Saved ✓");
     saveStatus.textContent=message;
     saveStatus.classList.toggle("warning",warning);
     if(!warning && !dirty) statusTimer=setTimeout(()=>{saveStatus.textContent="";},3000);
@@ -1563,7 +1698,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     });
   }
   // Only an opaque reference goes into local recovery, never the account or token.
-  const cloudLink=item=>item ? {id:item.id,revision:item.revision} : null;
+  const cloudLink=item=>item ? {id:item.id,revision:item.revision,pending:!!item.pending} : null;
   async function rememberCloudLink(item){
     await writing;
     if(!db || conflict || dirty) return;
@@ -1592,6 +1727,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
           store.put(backup,"previous");
           store.put(cloudLink(pendingMap),"cloudLink");
         }
+        if(!backup) store.put(cloudLink(activeMap),"cloudLink");
         store.put(doc,"current");
         store.put(revision+1,"revision");
       };
@@ -1601,6 +1737,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
   function autosave(){
     if(!ready) return;
+    editNumber++;
+    if(activeMap) activeMap.pending=true;
     dirty=true;
     if(!db || conflict){saveFailed();return;}
     pending={snapshot:history[histIndex],theme:currentPresetKey,background:canvasColour};
@@ -1620,7 +1758,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         await storeDocument(doc);
       }
       dirty=false;
-      status("Saved on this device");
+      if(activeMap?.pending){
+        status(navigator.onLine ? "Saving…" : "Offline · saved locally",!navigator.onLine);
+        queueSync();
+      }else status("Saved on this device");
     }catch{saveFailed();}
     finally{writing=null;}
   }
@@ -1682,7 +1823,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       if(doc || revision){
         try{
           installDocument(await prepareDocument(doc));
-          activeMap=link || null;
+          activeMap=signedInHere===false ? null : link || null;
           status("Restored from this device");
         }catch{
           if(!previousKey) throw Error("No recovery copy");
@@ -1757,6 +1898,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     fileMessage.textContent="Checking map...";
     fileDialog.showModal();
     try{
+      await syncFlight;
       await writing;
       if(dirty || conflict) throw Error("unsaved");
       if(file && file.size>fileLimit) throw Error("size");
@@ -1767,6 +1909,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       fileMessage.textContent=(fresh ? "Start a new map? " : "Open "+title+"? ")+(db ?
         "The current map will become your only recovery copy. Download any maps you want to keep." :
         "Local saving is unavailable. Download a copy after opening.");
+      if(activeMap?.pending) fileMessage.textContent="Cloud changes are pending. Switching stops their upload. "+fileMessage.textContent;
       openButton.hidden=false;
     }catch(err){
       fileMessage.textContent=err.message==="unsaved" ? "Download your unsaved map before switching. Reload to retry local storage." :
@@ -1786,6 +1929,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         recoverButton.hidden=false;
       }
       installDocument(candidate);
+      clearTimeout(syncTimer);
       activeMap=pendingMap;
       fileDialog.close();
       if(!mapTools.hidden){
@@ -1929,7 +2073,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       editing?.finish(true);
       closeShapes(true);
       closeLineTools(true);
-      downloadMap();
+      if(activeMap || !cloudButton.hidden) saveFile(e.shiftKey);
+      else downloadMap();
       return;
     }
     if(editing || viewer.open || deleteDialog.open || !mapTools.hidden || pendingDrag) return;
@@ -4848,7 +4993,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
      INIT
   ========================= */
   async function init(){
-    if(await restoreLocal()){ready=true;return;}
+    if(await restoreLocal()){
+      ready=true;
+      if(activeMap?.pending) queueSync(250);
+      return;
+    }
     applyPreset(currentPresetKey);
 
     const root = createNode({text:"Main Theme", x:0, y:0, isRoot:true, addSide:"right"});

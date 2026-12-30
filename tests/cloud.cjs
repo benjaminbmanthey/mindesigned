@@ -40,10 +40,16 @@ const assert=require('node:assert/strict');
   async function panel(p){
     await files(p);
     await p.click('#cloudButton');
-    await p.waitForSelector('#cloudNew:enabled');
+    await p.waitForSelector('#fromDevice:enabled');
   }
   const close=p=>p.click('[aria-label="Close cloud maps"]');
-  const saved=p=>p.getByText('Saved to cloud',{exact:true}).waitFor();
+  const saved=p=>p.getByText('Saved ✓',{exact:true}).waitFor({timeout:12000});
+  async function edit(p,text){
+    await p.locator('.node').first().click({button:'right'});
+    await p.locator('[contenteditable=true]').fill(text);
+    await p.keyboard.press('Enter');
+    await p.waitForFunction(()=>!document.querySelector('#saveStatus').classList.contains('confirmed'));
+  }
   async function logout(p){
     await files(p);
     await p.click('#accountButton');
@@ -56,34 +62,86 @@ const assert=require('node:assert/strict');
     await a.locator('.node').first().click({button:'right'});
     await a.locator('[contenteditable=true]').fill('Ocean notes');
     await a.keyboard.press('Enter');
-    await panel(a);
+    await files(a);
+    assert.deepEqual(await a.locator('#fileActions button:visible').allTextContents(),
+      ['New','Open','Save','Save as','Download','Account']);
+    await a.click('#saveMap');
+    await a.waitForSelector('#cloudNew:enabled');
     await a.fill('#cloudTitle','Ocean');
     await a.click('#cloudNew');
     await saved(a);
-    await close(a);
     await a.reload();
     await a.locator('.node').first().waitFor();
-    await panel(a);
-    await a.waitForSelector('#cloudUpdate:visible');
+    if(!live){
+      await a.context().setOffline(true);
+      await edit(a,'Offline change');
+      await a.getByText(/Offline .*saved locally/).waitFor();
+      await a.context().setOffline(false);
+      await saved(a);
+      console.log('Offline edit resumed');
+      await a.route('**/api/maps',r=>r.abort());
+      await edit(a,'Waiting for network');
+      await a.getByText(/retrying cloud save/).waitFor();
+      await a.unroute('**/api/maps');
+      await a.reload();
+      await saved(a).catch(async err=>{console.log('Reload status',await a.locator('#saveStatus').textContent());throw err;});
+      const resumed=(await api(a,{action:'list'})).body;
+      assert.equal((await api(a,{action:'open',...resumed.maps[0],token:resumed.token})).body.nodeList[0].text,'Waiting for network');
+      console.log('Pending save restored across reload');
+      let release,started;
+      const blocked=new Promise(resolve=>release=resolve);
+      const sent=new Promise(resolve=>started=resolve);
+      await a.route('**/api/maps',async route=>{
+        if(route.request().postDataJSON().action==='update'){started();await blocked;}
+        await route.continue();
+      });
+      await edit(a,'In transit');
+      await Promise.race([sent,a.waitForTimeout(5500).then(()=>{throw Error('No upload');})]);
+      await edit(a,'Latest change');
+      release();
+      await saved(a);
+      await a.unroute('**/api/maps');
+      const latest=(await api(a,{action:'list'})).body;
+      assert.equal((await api(a,{action:'open',...latest.maps[0],token:latest.token})).body.nodeList[0].text,'Latest change');
+      console.log('Queued edits saved');
+    }
+    await edit(a,'Ocean draft');
+    await saved(a);
     let {maps:[item],token}= (await api(a,{action:'list'})).body;
     const doc=(await api(a,{action:'open',token,...item})).body;
-    assert.equal(doc.nodeList[0].text,'Ocean notes');
+    assert.equal(doc.nodeList[0].text,'Ocean draft');
     console.log('Saved and retrieved');
     const {p:b}=await device(credential,true);
+    await files(b);
+    for(const button of await b.locator('#fileActions button:visible').all()){
+      const box=await button.boundingBox();
+      assert.ok(box.x>=0 && box.x+box.width<=390 && box.y>=0 && box.y+box.height<=780);
+    }
+    if(process.env.MAP_SHOTS && !live) await b.screenshot({path:process.env.MAP_SHOTS+'/mindesigned-autosave-menu.png'});
     await panel(b);
     await b.click('#cloudList button:first-child');
     await b.click('#confirmOpen');
-    await b.getByText('Ocean notes',{exact:true}).first().waitFor();
-    await panel(b);
-    await b.fill('#cloudTitle','Ocean revised');
-    await b.click('#cloudUpdate');
+    await b.getByText('Ocean draft',{exact:true}).first().waitFor();
+    await edit(b,'Ocean revised');
     await saved(b);
     console.log('Second browser opened and updated');
-    await a.click('#cloudUpdate');
-    await a.getByText(/cloud copy changed or was removed/i).waitFor();
+    await edit(a,'Conflicting draft');
+    await a.getByText(/cloud copy changed/i).waitFor({timeout:10000});
     assert.equal((await api(a,{action:'delete',token,...item})).status,409);
     const current=(await api(a,{action:'list'})).body.maps[0];
-    assert.equal(current.title,'Ocean revised');
+    assert.equal(current.title,'Ocean');
+    assert.equal((await api(a,{action:'open',token,...current})).body.nodeList[0].text,'Ocean revised');
+    await files(a);
+    await a.click('#saveAs');
+    await a.waitForSelector('#cloudNew:enabled');
+    await a.fill('#cloudTitle','Spare');
+    await a.click('#cloudNew');
+    await saved(a);
+    assert.equal((await api(a,{action:'list'})).body.maps.length,2);
+    await panel(a);
+    await a.locator('#cloudList>div').filter({hasText:'Spare'}).locator('button:last-child').click();
+    await a.getByText('Confirm delete',{exact:true}).click();
+    await a.getByText(/Cloud copy deleted/).waitFor();
     const {p:other}=await device();
     const outside=(await api(other,{action:'list'})).body;
     assert.deepEqual(outside.maps,[]);
@@ -101,6 +159,7 @@ const assert=require('node:assert/strict');
       await api(a,{action:'delete',...result.body,token});
       assert.equal((await api(a,{action:'create',doc:{...doc,edgeList:[{}]},title:'Invalid',token})).status,400);
     }
+    await panel(b);
     await b.click('#cloudList button:last-child');
     await b.getByText('Confirm delete',{exact:true}).click();
     await b.getByText(/Cloud copy deleted/).waitFor();

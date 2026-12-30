@@ -6,7 +6,9 @@ The Pages Function checks the origin and verifies user presence and verification
 
 ## Private cloud maps
 
-Files → Cloud explicitly saves a named snapshot. Save changes replaces the selected revision. Save a copy creates a separate entry. On another device sign in with the same account and open the entry from Cloud. Only local recovery is automatic. Opening copies a document to the browser, including on shared devices. Signing out does not erase this copy.
+Files → Save creates the first named cloud copy. Open lists private maps and offers Open from device. Save as makes a separate, linked copy. Download exports a local file. Sign in with the same account on another device and use Open to retrieve the latest cloud revision.
+
+Edits to linked maps save locally first. Cloud writes use a short delay, one request at a time, with pending revisions tracked in IndexedDB across reloads. Saved ✓ appears only after acknowledgement. Offline edits retry on reconnect or when the editor reopens with the same session. No background transfers occur with the editor closed. Switching maps or signing out stops pending uploads. A revision conflict leaves the latest cloud map untouched and detaches the local copy. Use Save as to preserve both versions. Opening copies a document to the browser, including on shared devices. Signing out does not erase this copy.
 
 POST /api/maps uses the verified session and a session-specific guard for all actions except listing. Cloudflare D1 stores ordinary JSON readable by authorised database administrators. No public link or end-to-end encryption. A successful update replaces the old contents. Confirming deletion removes the active map and its parts. Infrastructure backups may retain older records within the D1 recovery window. Keep independent downloads.
 
