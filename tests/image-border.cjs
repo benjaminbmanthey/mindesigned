@@ -68,7 +68,7 @@ const assert=require('node:assert/strict');
     await edit();
     await tap('removeImage');
     await done();
-    assert.equal(await child.innerText(),'Node');
+    assert.equal(await child.innerText(),'');
     assert.equal(await img.count(),0);
     await edit();
     await page.getByRole('textbox',{name:'Node text'}).fill('My caption');

@@ -20,7 +20,7 @@ const assert = require('node:assert/strict');
     if(process.env.TEMP) await page.screenshot({path:process.env.TEMP+'/mindesigned-root.png'});
     await root.click();
     await add.click();
-    const child = page.getByText('Node', {exact:true});
+    const child = page.locator('.node').nth(1);
     await child.waitFor({timeout:3000});
     assert.equal(await page.locator('#links path').count(), 1);
     await page.mouse.move(100,100);

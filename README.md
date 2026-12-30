@@ -38,3 +38,9 @@ In saved maps, the optional edge property `line.arrow` accepts `none`, `child`, 
 Cartoon uses an asymmetric central outline and six hand-drawn branch outlines. The node ID determines the contour so it stays stable through moves and reloads. Explicit shapes and borderless media keep their own appearance.
 
 Open a node for editing and choose **Style → Bullet points** or press Ctrl+Shift+8 (Cmd+Shift+8 on Mac). Enter adds another item. Enter on an empty item, Ctrl+Enter or clicking away saves the node. Escape cancels. The saved text uses a bullet and space at the start of each list line, with rich text ranges preserved. Run `node tests/bullets.cjs` and `node tests/collection.cjs` with the preview running.
+
+## Width and text entry
+
+New child nodes are blank. Select a node and drag the small blue grip opposite the plus to wrap text without changing the font size. Shift-select siblings to adjust their widths together. Double-click the grip to restore automatic sizing. Alt+Enter inserts a line break. Enter saves ordinary text and continues a bullet list.
+
+The optional node property `wrapWidth` records the text column in unscaled pixels. Blank labels use empty text and the placeholder flag, with an optional zero-length mark for inherited formatting. Test with `node tests/width.cjs`.

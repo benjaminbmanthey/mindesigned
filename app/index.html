@@ -59,6 +59,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
   cursor:grab;
   box-shadow:0 6px 18px var(--shadow);
 }
+.node.blank{min-width:40px;min-height:1.2em}
 .node:active{cursor:grabbing}
 .node.renameReady{outline:2px solid var(--node-border);outline-offset:3px}
 .node.editing{z-index:55;touch-action:auto}
@@ -206,6 +207,20 @@ path.link{
 :is(#lineTools,#shapeTools) button[data-pattern="dashed"]::before{border-top-style:dashed}
 :is(#lineTools,#shapeTools) button[data-pattern="dotted"]::before{border-top-style:dotted}
 
+#widthGrip{
+  position:fixed;z-index:51;width:24px;height:30px;display:grid;place-items:center;
+  background:none;border:0;padding:0;cursor:ew-resize;touch-action:none;
+  transform:translate(-50%,-50%) rotate(var(--tilt,0rad))
+}
+#widthGrip[hidden]{display:none}
+#widthGrip::before{
+  content:"";width:5px;height:14px;border-radius:5px;border:1.5px solid #3175ce;
+  background:white;box-shadow:0 1px 3px #0002
+}
+#widthGrip:active::before{background:#3175ce}
+#world .node.wrapped{width:max(var(--media-width,0px),var(--wrap-width));max-width:none}
+#world .node.wrapped [contenteditable]{min-width:0;max-width:100%}
+#world.atoms .node.atom.wrapped{min-width:var(--atom-fit,0px);max-width:none}
 #addBtn, #deleteBtn{
   position:fixed;
   box-sizing:border-box;
@@ -572,6 +587,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     <svg id="links" style="overflow:visible"></svg>
   </div>
   <div id="addBtn" aria-label="Add child"></div>
+  <button id="widthGrip" hidden aria-label="Adjust node width" title="Drag to wrap text · Double-click for automatic width"></button>
   <button id="deleteBtn" aria-label="Delete node"></button>
 </div>
 
@@ -786,6 +802,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   const world    = document.getElementById("world");
   const linksSvg = document.getElementById("links");
   const addBtn   = document.getElementById("addBtn");
+  const widthGrip=document.getElementById("widthGrip");
   const deleteBtn = document.getElementById("deleteBtn");
   const deleteDialog = document.getElementById("deleteDialog");
   const mapTools=document.getElementById("mapTools");
@@ -812,7 +829,12 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(fill) node.el.style.setProperty("--node-fill",fill);
     else node.el.style.removeProperty("--node-fill");
   }
+  function paintWidth(n){
+    n.el.classList.toggle("wrapped",!!n.wrapWidth);
+    n.el.style.setProperty("--wrap-width",n.wrapWidth ? n.wrapWidth+"px" : "");
+  }
   function render(n){
+    paintWidth(n);
     renderFill(n,n.fill);
     n.el.style.setProperty("--node-scale",n.sizeScale);
     n.el.style.left = n.x+"px";
@@ -1045,6 +1067,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   // Plain scrolling belongs to the selection on the canvas, but to menus over tools.
   window.addEventListener("wheel",e=>{
     if(e.target.closest?.(".clipPlayer[popover]")) return;
+    if(widthDrag){e.preventDefault();e.stopPropagation();return;}
     if(!isEditMode || !selectedIds.size || viewer.open || deleteDialog.open || !mapTools.hidden) return;
     if(!viewport.contains(e.target) && !e.ctrlKey && !e.altKey) return;
     e.preventDefault();
@@ -1125,7 +1148,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     for(const mark of n.marks){
       fields(mark,"from to style");
       const {from,to,style}=mark;
-      check(integer(from,end,n.text.length) && integer(to,from+1,n.text.length));
+      // An empty label can carry one style for the first typed character.
+      if(!n.text.length) check(n.marks.length===1 && from===0 && to===0 && !style.href);
+      else check(integer(from,end,n.text.length) && integer(to,from+1,n.text.length));
       end=to;
       fields(style,"bold italic strike underline script size face href color");
       for(const [key,v] of Object.entries(style)){
@@ -1158,12 +1183,13 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const index=new Map(), incoming=new Map();
     let root=null;
     for(const n of nodeList){
-      fields(n,"id text fill appearance placeholder marks image x y sizeScale isRoot addSide manual parentId children collapsed sides");
+      fields(n,"id text fill appearance placeholder marks image x y sizeScale wrapWidth isRoot addSide manual parentId children collapsed sides");
+      if("wrapWidth" in n) check(numberIn(n.wrapWidth,32,10000));
       check(typeof n.id==="string" && /^[1-9]\d*$/.test(n.id) && Number(n.id)<=nextId && !index.has(n.id));
       index.set(n.id,n);
       check([n.isRoot,n.placeholder,n.collapsed,n.manual].every(v=>typeof v==="boolean"));
       if(n.isRoot){check(!root && n.parentId===null); root=n;}
-      check(typeof n.text==="string" && n.text.length<=100000 && (n.text.length || n.image));
+      check(typeof n.text==="string" && n.text.length<=100000 && (n.text.length || n.image || n.placeholder));
       validateMarks(n);
       check(n.fill===null || hex(n.fill));
       if(n.appearance!==undefined){
@@ -1517,7 +1543,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 
   function serializeState(){
     const nodeList=[...nodes.values()].map(n=>({
-      id:n.id, text:n.text, fill:n.fill, appearance:n.appearance, placeholder:!!n.placeholder, marks:n.marks || [], image:n.image || null,
+      id:n.id, text:n.text, wrapWidth:n.wrapWidth, fill:n.fill, appearance:n.appearance, placeholder:!!n.placeholder, marks:n.marks || [], image:n.image || null,
       x:n.x, y:n.y, sizeScale:n.sizeScale,
       isRoot:n.isRoot,
       addSide:n.addSide,
@@ -1557,7 +1583,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       world.appendChild(el);
 
       const node={
-        id:nd.id, text:nd.text, fill:nd.fill || null, appearance:nd.appearance, placeholder:nd.placeholder, marks:nd.marks || [], image:nd.image || null, x:nd.x, y:nd.y, el,
+        id:nd.id, text:nd.text, wrapWidth:nd.wrapWidth, fill:nd.fill || null, appearance:nd.appearance, placeholder:nd.placeholder, marks:nd.marks || [], image:nd.image || null, x:nd.x, y:nd.y, el,
         isRoot:!!nd.isRoot, sizeScale:nd.sizeScale ?? 1,
         addSide:nd.addSide || "right",
         manual:!!nd.manual,
@@ -1627,6 +1653,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     autosave();
   }
   document.addEventListener("keydown",(e)=>{
+    if(widthDrag){
+      if(e.key==="Escape") endWidth(null);
+      return;
+    }
     if(fileDialog.open || !ready || document.querySelector(".clipPlayer[popover]")) return;
     if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="s" && !e.altKey){
       e.preventDefault();
@@ -1678,6 +1708,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
      Selection + plus
   ========================= */
   function clearSelection(){
+    widthGrip.hidden=true;
     selectedId=null;
     selectedIds.clear();
     nodes.forEach(n=>n.el.classList.remove("selected"));
@@ -1741,7 +1772,83 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }
     return {x:node.x+low*dx,y:node.y+low*dy};
   }
+  // Width is the text column in map units, independent of camera and font size.
+  let widthDrag=null;
+  function positionWidth(){
+    const n=nodes.get(selectedId);
+    widthGrip.hidden=!isEditMode || !!editing || !!shapeEdit || !visible(n) || n.el.classList.contains("imageBare");
+    if(widthGrip.hidden) return;
+    const p=projected(n),tilt=n.branch?.tilt || 0;
+    const side=n.addSide==="right" ? -1 : 1;
+    const offset=measure(n).w/2*side;
+    const {cx,cy}=center();
+    widthGrip.style.left=cx+panX+(p.x+Math.cos(tilt)*offset)*scale+"px";
+    widthGrip.style.top=cy+panY+(p.y+Math.sin(tilt)*offset)*scale+"px";
+    widthGrip.style.setProperty("--tilt",tilt+"rad");
+  }
+  function selectedWidths(){
+    return [...selectedIds].map(id=>{
+      const n=nodes.get(id);
+      return {n,before:n.wrapWidth,start:parseFloat(getComputedStyle(n.el).width)};
+    });
+  }
+  function setWidths(items,delta){
+    for(const item of items){
+      const {n}=item;
+      n.wrapWidth=delta===null ? item.before : clamp(Math.round(item.start+delta),Math.max(32,n.image?.width || 0),10000);
+      paintWidth(n);
+    }
+  }
+  widthGrip.addEventListener("pointerdown",e=>{
+    e.stopPropagation();
+    if(!e.isPrimary || e.button!==0 || widthDrag || drag || pendingDrag || ptrs.size || plus.down) return;
+    e.preventDefault();
+    const n=nodes.get(selectedId);
+    const items=selectedWidths();
+    widthDrag={items,id:e.pointerId,x:e.clientX,y:e.clientY,angle:n.branch?.tilt || 0,
+      factor:(n.addSide==="right" ? -2 : 2)/(scale*n.sizeScale)};
+    widthGrip.setPointerCapture(e.pointerId);
+  });
+  widthGrip.addEventListener("pointermove",e=>{
+    const d=widthDrag;
+    if(!d || d.id!==e.pointerId) return;
+    const distance=(e.clientX-d.x)*Math.cos(d.angle)+(e.clientY-d.y)*Math.sin(d.angle);
+    if(!d.moved && Math.abs(distance)<3) return;
+    d.moved=true;
+    setWidths(d.items,distance*d.factor);
+    redraw();
+    positionAdd();
+  });
+  function endWidth(e){
+    const d=widthDrag;
+    if(!d || (e && e.pointerId!==d.id)) return;
+    widthDrag=null;
+    if(!d.moved) return;
+    const save=e?.type==="pointerup";
+    if(!save) setWidths(d.items,null);
+    layoutAndSettleNow();
+    if(save) commitState();
+  }
+  for(const event of ["pointerup","pointercancel","lostpointercapture"]) widthGrip.addEventListener(event,endWidth);
+  widthGrip.addEventListener("dblclick",()=>{
+    for(const id of selectedIds){
+      const n=nodes.get(id);
+      delete n.wrapWidth;
+      paintWidth(n);
+    }
+    layoutAndSettleNow();
+    commitState();
+  });
+  widthGrip.addEventListener("keydown",e=>{
+    if(!["ArrowLeft","ArrowRight"].includes(e.key)) return;
+    e.preventDefault();
+    const items=selectedWidths();
+    setWidths(items,e.key==="ArrowRight" ? 10 : -10);
+    layoutAndSettleNow();
+    commitState("width:"+[...selectedIds].join(","));
+  });
   function positionAdd(){
+    positionWidth();
     if(shapeEdit) return;
     if(editing){ placeTools(); return; }
     if(!selectedId || !isEditMode) return;
@@ -1910,7 +2017,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       showSubtree(parent.id);
     }
     // Flatten explicit formatting once. Later runs win conflicts on mixed labels.
-    const text="Node";
+    const text="";
     const style={};
     for(const mark of parent.marks) Object.assign(style,mark.style);
     delete style.href;
@@ -2391,6 +2498,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     shapeEdit={node,items};
     prepareStyles(shapeTools,lastShape);
     shapeTools.hidden=false;
+    widthGrip.hidden=true;
     addBtn.style.display=deleteBtn.style.display="none";
     previewShapes();
   }
@@ -3262,6 +3370,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
   function displayImage(target,image){
     target.classList.toggle("imageBare",!!image?.bare);
+    target.style.setProperty("--media-width",image ? image.width+"px" : "");
     ensureCloud(target);
     target.querySelector(":scope > img, :scope > .clipFrame")?.remove();
     if(!image) return;
@@ -3278,7 +3387,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   function draftImage(image){
     if(editing.image && editing.image.src!==editing.originalImage?.src) forgetImage(editing.image.src);
     const {field,node}=editing;
-    if(image && node.placeholder && field.textContent===node.text){
+    if(image && node.placeholder && field.textContent.replaceAll("\u200b","")===node.text){
       field.replaceChildren();
     }else if(!image && !field.textContent.trim()){
       renderLabel(field,{...node,image:null});
@@ -3316,23 +3425,24 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const ranges=[];
     // Store list markers as plain text. The existing mark offsets, history
     // and file format stay valid without storing editable HTML.
-    let previous=null,breakLine=false;
+    let previous=null,breaks=0;
     const walker=document.createTreeWalker(field,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
     for(let part; (part=walker.nextNode()); ){
       if(part.nodeType===1){
-        if(part.localName==="br") breakLine=true;
+        if(part.localName==="br") breaks++;
         continue;
       }
-      if(!part.length) continue;
+      const content=part.data.replaceAll("\u00a0"," ").replaceAll("\u200b","");
+      if(!content) continue;
       const block=part.parentElement.closest("li,div,p");
-      if(previous!==block || breakLine){
-        if(raw) raw+="\n";
+      if(previous!==block || breaks){
+        if(raw) raw+="\n".repeat(Math.max(1,breaks));
         if(block?.localName==="li") raw+="• ";
         previous=block;
-        breakLine=false;
+        breaks=0;
       }
       const from=raw.length;
-      raw+=part.data.replaceAll("\u00a0"," ");
+      raw+=content;
       const style={};
       const el=part.parentElement;
       const css=getComputedStyle(el);
@@ -3363,11 +3473,15 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 
   function renderLabel(target,node){
     target.replaceChildren();
+    if(target.classList.contains("node")) target.classList.toggle("blank",!node.text && !node.image);
     if(node.image && node.placeholder){
       if(target.classList.contains("node")) displayImage(target,node.image);
       return;
     }
     const marks=node.marks || [];
+    // A selected, temporary character lets the browser inherit rich typing
+    // styles. It never enters a saved label or a rendered blank node.
+    if(!node.text && marks.length) appendRun(target,target.hasAttribute("contenteditable") ? "\u200b" : "",marks[0].style);
     const lines=node.text.split("\n");
     let list=null,offset=0,index=0;
     for(const line of lines){
@@ -3396,6 +3510,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         pos=to;
       }
       if(pos<end) container.append(node.text.slice(pos,end));
+      if(!line && lines.length>1) container.append(document.createElement("br"));
       offset=end+1;
     }
     if(!target.isContentEditable && target.classList.contains("node")) displayImage(target,node.image);
@@ -3469,7 +3584,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const sibling=nodes.get(id);
       const marks=[];
       function append(from,to,base={}){
-        if(from>=to) return;
+        if(from>=to && sibling.text.length) return;
         const style=clearStyles ? {} : {...base};
         if(base.href) style.href=base.href;
         for(const [key,value] of Object.entries(patch)){
@@ -3482,12 +3597,12 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         else marks.push({from,to,style});
       }
       let pos=0;
-      for(const mark of sibling.marks){
+      for(const mark of sibling.text ? sibling.marks : []){
         append(pos,mark.from);
         append(mark.from,mark.to,mark.style);
         pos=mark.to;
       }
-      append(pos,sibling.text.length);
+      append(pos,sibling.text.length,sibling.text ? {} : sibling.marks[0]?.style || {});
       if(fillChanged && sibling.fill!==fill){
         sibling.fill=fill;
         renderFill(sibling,fill);
@@ -3595,6 +3710,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     statusText.textContent="";
     linkRow.hidden=true;
     imageOptions(node.image);
+    widthGrip.hidden=true;
     addBtn.style.display=deleteBtn.style.display="none";
     node.el.classList.add("editing");
     node.el.replaceChildren(field);
@@ -3609,15 +3725,18 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       if(draft){
         draft.image=editing.image;
         draft.fill=editing.fill;
-        // Keep the generated label and its inherited styles available on removal.
-        draft.placeholder=!!node.placeholder && draft.text===node.text;
-        if(draft.image && !draft.text){
-          draft.placeholder=true;
-          draft.text=node.isRoot ? "Main Theme" : "Node";
-          draft.marks=node.placeholder ? node.marks : [];
+        draft.placeholder=!draft.text;
+        if(!draft.text){
+          const style=editing.clearStyles ? {} : {...node.marks?.[0]?.style};
+          delete style.href;
+          for(const [key,value] of Object.entries(editing.patch)){
+            if(value) style[key]=value;
+            else delete style[key];
+          }
+          draft.marks=Object.keys(style).length ? [{from:0,to:0,style}] : [];
         }
       }
-      if((!save || !draft.text) && editing.image && editing.image.src!==node.image?.src)
+      if(!save && editing.image && editing.image.src!==node.image?.src)
         forgetImage(editing.image.src);
       let resized=false;
       for(const [id,original] of editing.originalSizes){
@@ -3631,7 +3750,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       editing=null;
       tools.hidden=true;
       movedMenus.delete(tools);
-      const changed=draft?.text && (draft.fill!==node.fill || draft.text!==node.text || draft.image?.src!==node.image?.src ||
+      const changed=draft && (draft.fill!==node.fill || draft.text!==node.text || draft.image?.src!==node.image?.src ||
         draft.placeholder!==!!node.placeholder || draft.image?.bare!==node.image?.bare ||
         JSON.stringify(draft.marks)!==JSON.stringify(node.marks || []));
       if(changed) Object.assign(node,draft);
@@ -3659,7 +3778,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     field.addEventListener("drop",e=>e.preventDefault());
     field.addEventListener("beforeinput",e=>{
       if(["insertParagraph","insertLineBreak"].includes(e.inputType) && !e.isComposing){
-        if(continueList()) return;
+        if(e.inputType==="insertLineBreak" || continueList()) return;
         e.preventDefault();
         finish(true);
       }
@@ -3667,6 +3786,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     field.addEventListener("keydown",e=>{
       e.stopPropagation();
       if(e.isComposing) return;
+      if(e.key==="Enter" && e.altKey){
+        e.preventDefault();
+        format("insertLineBreak");
+        return;
+      }
       if(e.key==="Enter" && !e.ctrlKey && !e.metaKey && continueList()) return;
       if(e.key==="Enter" || e.key==="Escape"){
         e.preventDefault();
@@ -3731,7 +3855,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 
     node.el.addEventListener("pointerdown",(e)=>{
       e.stopPropagation();
-      if(editing || e.button!==0 || !e.isPrimary || plus.down || ptrs.size) return;
+      if(editing || widthDrag || e.button!==0 || !e.isPrimary || plus.down || ptrs.size) return;
       suppressClick=false;
       pressStart={x:e.clientX,y:e.clientY,id:e.pointerId};
 
@@ -4304,7 +4428,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
 
   viewport.addEventListener("pointerdown",(e)=>{
-    if(!mapTools.hidden) return;
+    if(!mapTools.hidden || widthDrag) return;
 
     const lineId=e.target.dataset.child;
     linePress=isEditMode && lineId && !ptrs.size && e.button===0 && !plus.down && !pendingDrag
