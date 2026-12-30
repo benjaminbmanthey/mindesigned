@@ -505,6 +505,21 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   width:11px;height:11px;border-radius:50%;background:transparent;border:3px solid #fff;
   box-shadow:0 0 0 1px #0005,0 1px 4px #0004;
 }
+/* Keep the pipette alongside the swatch, outside the colour input label. */
+#textTools #textColours .colours > div:has(.pipette){grid-template-columns:1fr auto auto}
+#mapTools .canvasColour:has(.pipette){grid-template-columns:auto auto 1fr}
+#mapTools .canvasColour:has(.pipette) #resetCanvas{justify-self:end}
+#shapeTools #shapeColours .shadeRow:has(.pipette) label{grid-column:1}
+:is(#textTools,#mapTools,#shapeTools,#lineTools).fan .options button.pipette{
+  display:grid;place-items:center;box-sizing:border-box;width:32px;height:32px;
+  min-width:0;min-height:0;flex:none;padding:0;border:0;border-radius:50%;
+  background:transparent;color:inherit;cursor:crosshair
+}
+:is(#textTools,#mapTools,#shapeTools,#lineTools).fan .options button.pipette:is(:hover,:focus-visible){
+  background:color-mix(in srgb,var(--active) 16%,transparent)
+}
+.pipette svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
 .shadeRail input:focus-visible{outline:2px solid var(--active);outline-offset:1px}
 </style>
 </head>
@@ -3815,6 +3830,37 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     degree.textContent=range.value+"%";
     range.setAttribute("aria-valuetext",range.value+"% lightness");
   }
+  function notifyColour(picker){
+    picker.dispatchEvent(new Event("input",{bubbles:true}));
+    picker.dispatchEvent(new Event("change",{bubbles:true}));
+  }
+  function addEyedropper(picker,label,rail){
+    if(typeof window.EyeDropper!=="function") return;
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="pipette";
+    button.title="Pick "+label.toLowerCase()+" colour from anywhere on screen (Esc to cancel)";
+    button.setAttribute("aria-label",button.title);
+    const svg=document.createElementNS(linksSvg.namespaceURI,"svg");
+    svg.setAttribute("viewBox","0 0 24 24");
+    svg.setAttribute("aria-hidden","true");
+    const path=document.createElementNS(svg.namespaceURI,"path");
+    path.setAttribute("d","M10 7l7 7 M12 9l6-6a2.12 2.12 0 0 1 3 3l-6 6 M11 8l-7.5 7.5L2 22l6.5-1.5L16 13 M7 16h5");
+    svg.append(path);
+    button.append(svg);
+    rail.before(button);
+    button.addEventListener("click",async e=>{
+      e.stopPropagation();
+      try{
+        const {sRGBHex}=await new window.EyeDropper().open();
+        if(!button.getClientRects().length || !/^#[a-f0-9]{6}$/i.test(sRGBHex)) return;
+        picker.value=sRGBHex;
+        notifyColour(picker);
+      }catch(error){
+        if(error.name!=="AbortError") status("Screen colour unavailable. Use the palette or sliders.");
+      }
+    });
+  }
   function addShadeSlider(picker){
     const rail=document.createElement("span");
     rail.className="shadeRail";
@@ -3836,6 +3882,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     hue.setAttribute("aria-label",label+" hue");
     rail.append(hue,range,degree);
     (picker.closest("label") || picker).after(rail);
+    addEyedropper(picker,label,rail);
     const state={range,degree,hue};
     shades.set(picker,state);
     syncShade(picker);
@@ -3857,8 +3904,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       showDegree(state);
       // Keep previews, selected siblings, saved colours and history on the
       // same path as the rainbow picker.
-      picker.dispatchEvent(new Event("input",{bubbles:true}));
-      picker.dispatchEvent(new Event("change",{bubbles:true}));
+      notifyColour(picker);
       if(focused && document.activeElement!==control) control.focus({preventScroll:true});
     }
     for(const control of [hue,range]) control.addEventListener("input",()=>adjust(control));

@@ -16,3 +16,7 @@ Long-press or right-click a node, choose **Insert → Video**, select a local cl
 MP4, WebM and MOV clips must be playable by your browser and no larger than 40 MiB each. Downloads retain the 64 MiB total limit including base64 encoding. Clips are embedded in the map. Maps with video use format version 2, with the existing node image field carrying a video Blob locally or a video data URL in downloaded files. Other maps still use version 1. Playback position is temporary.
 
 Run `node tests/video.cjs` with the local preview running for a synthetic video round trip.
+
+## Screen colours
+
+In supported desktop browsers, click the pipette beside a colour swatch and click any visible pixel, including in another window. Escape cancels. The browser supplies only the selected colour. Browsers without the EyeDropper API keep the palette and sliders. Use HTTPS or localhost. Run `node tests/shades.cjs` for simulated selection and cancellation across all six controls.

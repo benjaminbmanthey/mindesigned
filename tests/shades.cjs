@@ -8,6 +8,15 @@ const assert=require('node:assert/strict');
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
     p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+    // Inject deterministic native picker outcomes without sampling a user's screen.
+    await p.addInitScript(()=>{
+      window.EyeDropper=class{
+        async open(){
+          if(!window.sampleColour) throw new DOMException('Cancelled','AbortError');
+          return {sRGBHex:window.sampleColour};
+        }
+      };
+    });
     await p.goto(process.argv[2] || 'http://127.0.0.1:8791/app/');
     const root=p.locator('.node').first(),away=()=>p.mouse.click(14,14);
     const slider=name=>p.getByRole('slider',{name:name+' lightness',exact:true});
@@ -18,6 +27,16 @@ const assert=require('node:assert/strict');
       const hue=p.getByRole('slider',{name:name+' hue',exact:true});
       const [a,b]=await Promise.all([hue.boundingBox(),rail.boundingBox()]);
       assert.ok(a.width>60 && a.x+a.width<=b.x && Math.abs(a.y-b.y)<1,name);
+      const drop=p.getByRole('button',{name:'Pick '+name.toLowerCase()+' colour from anywhere on screen (Esc to cancel)'});
+      const before=await picker.inputValue();
+      await p.evaluate(()=>window.sampleColour=null);
+      await drop.click();
+      assert.equal(await picker.inputValue(),before);
+      await p.evaluate(()=>window.sampleColour='#008040');
+      await drop.click();
+      assert.equal(await picker.inputValue(),'#008040');
+      assert.equal(await rail.inputValue(),'25');
+      assert.equal(await hue.inputValue(),'150');
       await picker.fill('#ff0000');
       await hue.fill('120');
       assert.equal(await picker.inputValue(),'#00ff00');
@@ -91,6 +110,10 @@ const assert=require('node:assert/strict');
     await click('resetCanvas');
     assert.equal(await bg.inputValue(),'100');
     assert.equal(await p.locator('#errorBanner').isVisible(),false);
+    await p.addInitScript(()=>Object.defineProperty(window,'EyeDropper',{value:undefined,configurable:true,writable:false}));
+    await p.reload();await root.waitFor();
+    assert.equal(await p.locator('.pipette').count(),0);
+    assert.equal(await p.locator('input.palette').count(),6);
     assert.deepEqual(errors,[]);
     console.log('All six lightness sliders, hue recovery, continuous drag, undo, touch, persistence and reset passed');
   }finally{await browser.close();}
