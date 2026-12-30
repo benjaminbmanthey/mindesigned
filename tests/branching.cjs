@@ -26,6 +26,7 @@ const fs=require('node:fs/promises');
     const theme=async key=>{
       await menu();
       await p.locator('#themeButton').click();
+      await p.locator('#themeCollection summary').click();
       await p.locator('[data-theme='+key+']').click();
       await p.keyboard.press('Escape');
     };

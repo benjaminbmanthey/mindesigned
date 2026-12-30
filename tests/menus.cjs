@@ -58,6 +58,7 @@ const assert=require('node:assert/strict');
     await open();
     const pos=await move('mapTools',true);
     await page.locator('#themeButton').tap();
+    await page.locator('#themeCollection summary').click();
     assert.equal((await map.boundingBox()).x,pos.x);
     assert.equal(await page.locator('[data-theme=branching]').innerText(),'Branch');
     await page.getByText('Starburst',{exact:true}).tap();

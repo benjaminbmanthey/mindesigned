@@ -1,0 +1,55 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+  const browser=await chromium.launch({channel:'msedge'});
+  try{
+    const page=await browser.newPage({viewport:{width:1100,height:720},hasTouch:true});
+    page.setDefaultTimeout(4000);
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(process.argv[2] || 'http://127.0.0.1:8791/app/');
+    const at=s=>page.locator(s), click=s=>at(s).click();
+    const node=i=>at('.node').nth(i);
+    const open=()=>page.mouse.click(28,30,{delay:610});
+    const close=()=>page.keyboard.press('Escape');
+    const theme=key=>click('[data-theme='+key+']');
+    const shot=async name=>{
+      if(process.env.MAP_SHOTS) await page.screenshot({path:process.env.MAP_SHOTS+'/'+name+'.png'});
+    };
+    for(const i of [0,1,0,0]){
+      await node(i).click();
+      await click('#addBtn');
+    }
+    await open();
+    await click('#themeButton');
+    assert.equal(await at('#themeName').textContent(),'Wave');
+    assert.equal(await at('.themeGrid').isVisible(),false);
+    await click('#themeCollection summary');
+    await theme('cartoon');
+    const fill=i=>node(i).evaluate(n=>getComputedStyle(n).backgroundColor);
+    assert.equal(await fill(1),await fill(2));
+    assert.notEqual(await fill(1),await fill(3));
+    await shot('cartoon');
+    await theme('subway');
+    assert.equal(await at('.station').count(),5);
+    await shot('subway');
+    await click('#toggleMode');await close();
+    await node(1).dblclick();
+    assert.equal(await node(2).isVisible(),false);
+    await node(0).tap();await node(0).tap();
+    assert.equal(await at('.node:visible').count(),1);
+    await page.waitForTimeout(520);
+    await node(0).tap();await node(0).tap();
+    assert.equal(await at('.node:visible').count(),4);
+    assert.equal(await at('#addBtn').isVisible(),false);
+    await open();await click('#toggleMode');await close();
+    assert.equal(await at('.node:visible').count(),5);
+    await page.getByText('Saved on this device',{exact:true}).waitFor();
+    await page.reload();
+    await node(4).waitFor();
+    assert.equal(await at('.station').count(),5);
+    assert.deepEqual(errors,[]);
+    assert.equal(await at('#errorBanner').isVisible(),false);
+    console.log('Theme collection, route colours, temporary View folds and reload passed');
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

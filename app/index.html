@@ -269,6 +269,29 @@ path.link{
 .node.droptarget .cloudFace{filter:drop-shadow(0 0 5px #327fe3)}
 .node[data-shape="cloud"].imageBare{padding:0;filter:none}
 .node.imageBare .cloudFace{display:none}
+#world.cartoon .node{
+  --node-bg:var(--route-colour,#80d338);font-weight:800;color:#090909
+}
+#world.cartoon .node:is([data-shape=""],:not([data-shape])):not(.imageBare){
+  border-radius:24% 16% 21% 14% / 30% 26% 34% 23%;
+}
+#world.cartoon .node:nth-child(odd):is([data-shape=""],:not([data-shape])):not(.imageBare){
+  border-radius:13% 27% 17% 22% / 23% 36% 20% 29%;
+}
+#world.cartoon .node.hub:not(.imageBare):is([data-shape=""],:not([data-shape])){
+  border-radius:27% 40% 48% 25% / 48% 42% 55% 40%;padding:17px 23px
+}
+#world.subway .node{--node-border:var(--route-colour,#243043)}
+#world.subway .node.station{
+  font-size:14px;border:0;border-bottom:22px solid transparent;
+  padding:3px 6px;background-clip:padding-box;border-radius:5px;
+}
+#world.subway .station::before{
+  content:"";position:absolute;left:50%;bottom:-11px;transform:translate(-50%,50%);
+  width:11px;height:11px;border:3px solid var(--node-border);border-radius:50%;background:white
+}
+#world.subway .station.hub::before{box-shadow:0 0 0 2px white,0 0 0 4px #243043}
+#world:is(.subway,.cartoon) path.link{stroke-linejoin:round;stroke-linecap:round;vector-effect:none}
 /* Branch uses the normal centre shape unless the user picks a different one. */
 #world.branching .node:not(.branchRoot){
   transform:translate(-50%,-50%) rotate(var(--tilt,0rad)) scale(var(--node-scale,1));
@@ -293,7 +316,20 @@ path.link{
   box-shadow:0 0 0 5px #fff,0 0 0 7px #77719980,0 5px 18px #27265420;
 }
 #world.branching .twig:not(.selected,.editing,.droptarget,.filled){color:var(--canvas-ink,var(--node-text))}
-#mapTools #themes [data-theme=starburst],#mapTools .canvasColour{grid-column:1/-1}
+#mapTools.fan > #themes{width:min(278px,100%)}
+#themeCollection{grid-column:1/-1}
+#themeCollection summary{cursor:pointer;padding:8px 10px;font-weight:600}
+#themeName{float:right;font-weight:400;opacity:.76}
+.themeGrid{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+#mapTools .themeGrid button{text-align:left;font-size:13px;padding:6px 8px}
+.themeGrid button::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--sample,#3a98ce)}
+[data-theme=structure]{--sample:#749085}
+[data-theme=presentation]{--sample:#55566c}
+[data-theme=branching]{--sample:#db4765}
+[data-theme=starburst]{--sample:#8861cf}
+[data-theme=cartoon]{--sample:#ff9c09}
+[data-theme=subway]{--sample:#00ad83}
+#mapTools .canvasColour{grid-column:1/-1}
 #mapTools .canvasColour{display:flex;gap:8px;align-items:center;justify-content:center;border-top:1px solid #8884;padding:4px 4px 0}
 #mapTools .canvasColour label{display:flex;gap:6px;align-items:center;font-size:13px}
 #mapTools .canvasColour button{font-size:12px}
@@ -389,6 +425,18 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 }
 #mapTools .canvasColour{display:grid;grid-template-columns:1fr auto;gap:0 6px}
 #mapTools .canvasColour .shadeRail{grid-column:1/-1;grid-row:2}
+.fan .shadeRail .hue{background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00) center/100% 10px no-repeat!important}
+#textTools #textColours .colours > div,#shapeColours .shadeRow{
+  display:grid;grid-template-columns:1fr auto;gap:0 6px
+}
+#textTools #textColours .colours > div .shadeRail,#shapeColours .shadeRail{
+  grid-column:1/-1;width:100%
+}
+#shapeTools .shadeRow label{grid-column:1/-1;width:auto}
+#lineTools .shadeRow label{width:28px;font-size:0}
+#textTools #textColours .colours > div + div,#shapeColours .shadeRow + .shadeRow{
+  border-top:1px solid #8884;padding-top:3px
+}
 .fan .shadeRail{
   display:flex;flex:1;align-items:center;gap:6px;min-width:0;
   font:500 12px system-ui;font-variant-numeric:tabular-nums;
@@ -582,11 +630,18 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     <button id="recoverMap" hidden>Restore previous</button>
   </div>
   <div id="themes" class="options" hidden>
-    <button data-theme="clarity">Clarity</button>
-    <button data-theme="structure">Structure</button>
-    <button data-theme="presentation">Presentation</button>
-    <button data-theme="branching">Branch</button>
-    <button data-theme="starburst">Starburst</button>
+    <details id="themeCollection">
+      <summary>Themes <span id="themeName"></span></summary>
+      <div class="themeGrid">
+        <button data-theme="clarity">Wave</button>
+        <button data-theme="structure">Structure</button>
+        <button data-theme="presentation">Presentation</button>
+        <button data-theme="branching">Branch</button>
+        <button data-theme="starburst">Starburst</button>
+        <button data-theme="cartoon">Cartoon</button>
+        <button data-theme="subway">Subway</button>
+      </div>
+    </details>
     <div class="canvasColour">
       <label>Background <input class="palette" id="canvasColour" type="color" aria-label="Background colour"></label>
       <button id="resetCanvas" title="Restore the theme background">Reset</button>
@@ -673,13 +728,13 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   /* =========================
      GLOBAL SETTINGS + PRESETS (safe now)
   ========================= */
-  let isEditMode = true;
+  let isEditMode = true, explored=false;
   let connectorStyle = "bezier"; // "bezier" | "elbow"
   let bezierCurv = 60;
 
   const PRESETS = {
     clarity: {
-      name: "Clarity",
+      name: "Wave",
       css: {
         "--bg":"#ffffff",
         "--node-bg":"#ffffff",
@@ -731,6 +786,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     css:{...PRESETS.clarity.css,"--node-text":"#282234","--link":"#e3243c"}};
   PRESETS.starburst={...PRESETS.clarity,name:"Starburst",connectorStyle:"straight",
     css:{...PRESETS.clarity.css,"--node-text":"#28263e","--link":"#6356bf"}};
+  PRESETS.cartoon={...PRESETS.clarity,name:"Cartoon",
+    css:{...PRESETS.clarity.css,"--node-border-w":"7px","--node-border":"#090909","--link":"#090909","--link-w":"7px","--shadow":"transparent"}};
+  PRESETS.subway={...PRESETS.clarity,name:"Subway",connectorStyle:"elbow",
+    css:{...PRESETS.clarity.css,"--link-w":"5px","--shadow":"transparent","--node-text":"#1d2a37"}};
   const usesRadialLayout=key=>key==="branching" || key==="starburst";
   let currentPresetKey = "clarity";
   let canvasColour=null;
@@ -761,6 +820,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     bezierCurv = p.bezierCurv;
     currentPresetKey = key;
     paintCanvas();
+    world.classList.toggle("cartoon",key==="cartoon");
+    world.classList.toggle("subway",key==="subway");
     world.classList.toggle("branching",key==="branching");
     world.classList.toggle("starburst",key==="starburst");
     if(!usesRadialLayout(key)){
@@ -777,7 +838,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   function setEditMode(on){
     const changed=isEditMode!==!!on;
     isEditMode = !!on;
-    if(changed) redraw();
+    if(changed && isEditMode && explored){
+      explored=false;
+      loadState(history[histIndex]);
+    }else if(changed) redraw();
     if(!isEditMode){
       clearSelection();
       addBtn.style.display = "none";
@@ -1326,6 +1390,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
   function loadState(json){
     resizeBurst=null;
+    explored=false;
     const data=JSON.parse(json);
     clearWorldDom();
     nextId = data.nextId || 0;
@@ -1393,12 +1458,14 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     autosave();
   }
   function undo(){
+    if(!isEditMode) return;
     if(histIndex<=0) return;
     histIndex--;
     loadState(history[histIndex]);
     autosave();
   }
   function redo(){
+    if(!isEditMode) return;
     if(histIndex>=history.length-1) return;
     histIndex++;
     loadState(history[histIndex]);
@@ -1617,7 +1684,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(selectedId===id) positionAdd();
 
     layoutAndSettleNow();
-    commitState();
+    if(isEditMode) commitState();
+    else explored=true;
   }
   function hideSubtree(rootId){
     const root=nodes.get(rootId);
@@ -2517,10 +2585,39 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     positionAdd();
   }
 
+  // Derive colours from the first branch without baking them into saved styles.
+  function colourRoutes(){
+    const metro=currentPresetKey==="subway";
+    const palette=metro ? ["#0086c7","#f39c05","#16ad75","#ad4bd6","#e23a53","#00acae"]
+      : ["#ff9a04","#00b8e6","#ff418e","#ffe23d","#ac84ff","#46dbae"];
+    const root=[...nodes.values()].find(n=>n.isRoot);
+    if(!root) return;
+    const incoming=new Map(edges.map(e=>[e.child,e]));
+    const stack=[[root,metro ? "#243043" : "#80d338"]];
+    while(stack.length){
+      const [n,colour]=stack.pop();
+      n.el.classList.toggle("hub",n.isRoot);
+      n.el.classList.toggle("station",metro && !n.el.dataset.shape && !n.image &&
+        !n.el.style.getPropertyValue("--node-border-w"));
+      n.el.style.setProperty("--route-colour",colour);
+      n.children.forEach((id,i)=>{
+        const custom=metro && lineStyle(incoming.get(id)).colour;
+        stack.push([nodes.get(id),custom || (n.isRoot ? palette[i%palette.length] : colour)]);
+      });
+    }
+  }
+  function subwayPath(p,c){
+    const stop=n=>n.y+(n.el.classList.contains("station") ? measure(n).h/2-11*n.sizeScale : 0);
+    const y=stop(p),end=stop(c),dx=c.x-p.x,dy=end-y;
+    const diag=Math.min(Math.abs(dx),Math.abs(dy));
+    const xStep=(dx-Math.sign(dx)*diag)/2,yStep=(dy-Math.sign(dy)*diag)/2;
+    return ["M",p.x,y,"L",p.x+xStep,y+yStep,c.x-xStep,end-yStep,c.x,end].join(" ");
+  }
   function redraw(){
     linksSvg.innerHTML="";
     if(usesRadialLayout(currentPresetKey)){drawBranches();return;}
 
+    if(currentPresetKey==="cartoon" || currentPresetKey==="subway") colourRoutes();
     const rectsById = new Map();
     for(const [id,n] of nodes){
       if(n.el.style.display==="none") continue;
@@ -2541,6 +2638,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 
       const style=lineStyle(e);
       path.id="edge-"+c.id;
+      if(currentPresetKey==="subway") path.style.setProperty("--link",c.el.style.getPropertyValue("--route-colour"));
       if(style.colour) path.style.setProperty("--link",style.colour);
       if(style.width) path.style.setProperty("--link-w",style.width+"px");
       if(style.pattern==="dashed") path.style.setProperty("--dash","9 6");
@@ -2548,7 +2646,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         path.style.setProperty("--dash","0.1 7");
         path.style.strokeLinecap="round";
       }
-      if(style.route==="straight"){
+      if(currentPresetKey==="subway" && !style.route){
+        path.setAttribute("d",subwayPath(p,c));
+      }else if(style.route==="straight"){
         const start=borderPoint(p,side), end=borderPoint(c,opposite(side));
         path.setAttribute("d",["M",start.x,start.y,"L",end.x,end.y].join(" "));
       }else if((style.route || connectorStyle)==="elbow"){
@@ -3169,7 +3269,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
 
   function wireNode(node){
-    let pressStart=null, suppressClick=false;
+    let pressStart=null, suppressClick=false, lastTouch=-Infinity, touchFold=-Infinity;
     function cancelHold(){
       clearTimeout(pressStart?.timer);
       node.el.classList.remove("renameReady");
@@ -3188,7 +3288,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       }
     });
     node.el.addEventListener("dblclick",(e)=>{
-      if(!isEditMode || editing || shapeEdit || e.shiftKey) return;
+      if(editing || shapeEdit || e.shiftKey || e.target.closest("a,img") || (!isEditMode && (e.sourceCapabilities?.firesTouchEvents || performance.now()-touchFold<450))) return;
       e.stopPropagation();
       toggleCollapse(node.id);
     });
@@ -3321,6 +3421,14 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const didDrag=!!(pendingDrag && pendingDrag.started);
       suppressClick=didDrag || movedTap>TAP_MOVE_PX || pressStart.shift || pressStart.single;
 
+      if(!isEditMode && e.pointerType==="touch" && !suppressClick && !e.target.closest("a,img")){
+        const now=performance.now();
+        if(now-lastTouch<350){
+          toggleCollapse(node.id);
+          touchFold=now;
+          lastTouch=-Infinity;
+        }else lastTouch=now;
+      }
       if(isEditMode && movedTap<=TAP_MOVE_PX && !didDrag){
         if(pressStart.toggle) toggleSibling(node);
         else if(pressStart.single) selectNode(node.id);
@@ -3520,6 +3628,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const light=(Math.max(...rgb)+Math.min(...rgb))/2;
     const span=2*Math.min(light,1-light);
     state.mid=rgb.map(c=>span ? .5+(c-light)/span : .5);
+    const [r,g,b]=rgb,max=Math.max(...rgb),delta=max-Math.min(...rgb);
+    if(delta){
+      const sector=max===r ? (g-b)/delta : max===g ? (b-r)/delta+2 : (r-g)/delta+4;
+      state.hue.value=Math.round((sector*60+360)%360);
+    }
     state.value=picker.value;
     state.range.style.setProperty("--mid",shadeHex(state.mid,.5));
     state.range.value=Math.round(light*100);
@@ -3545,14 +3658,32 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     range.title="Lightness (0% black to 100% white)";
     range.setAttribute("aria-label",label+" lightness");
     const degree=document.createElement("span");
-    rail.append(range,degree);
+    const hue=document.createElement("input");
+    hue.type="range";
+    hue.className="hue";
+    hue.min="0";
+    hue.max="360";
+    hue.value="0";
+    hue.title="Hue";
+    hue.setAttribute("aria-label",label+" hue");
+    rail.append(hue,range,degree);
     (picker.closest("label") || picker).after(rail);
-    const state={range,degree};
+    const state={range,degree,hue};
     shades.set(picker,state);
     syncShade(picker);
     for(const event of ["input","change"]) picker.addEventListener(event,()=>syncShade(picker));
-    range.addEventListener("input",()=>{
-      const focused=document.activeElement===range;
+    function adjust(control){
+      const focused=document.activeElement===control;
+      if(control===hue){
+        // Give black, white and neutral swatches a visible colour on first drag.
+        const saturation=Math.max(...state.mid)-Math.min(...state.mid);
+        if(!saturation || range.valueAsNumber===0 || range.valueAsNumber===100) range.value="50";
+        state.mid=[0,8,4].map(offset=>{
+          const k=(offset+hue.valueAsNumber/30)%12;
+          return .5-.5*(saturation || 1)*clamp(Math.min(k-3,9-k),-1,1);
+        });
+        range.style.setProperty("--mid",shadeHex(state.mid,.5));
+      }
       picker.value=shadeHex(state.mid,range.valueAsNumber/100);
       state.value=picker.value;
       showDegree(state);
@@ -3560,8 +3691,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       // same path as the rainbow picker.
       picker.dispatchEvent(new Event("input",{bubbles:true}));
       picker.dispatchEvent(new Event("change",{bubbles:true}));
-      if(focused && document.activeElement!==range) range.focus({preventScroll:true});
-    });
+      if(focused && document.activeElement!==control) control.focus({preventScroll:true});
+    }
+    for(const control of [hue,range]) control.addEventListener("input",()=>adjust(control));
   }
   for(const picker of document.querySelectorAll("input.palette")) addShadeSlider(picker);
 
@@ -3573,7 +3705,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     autosave();
   }
   document.getElementById("canvasColour").addEventListener("input",e=>setCanvasColour(e.target.value));
+  const collection=document.getElementById("themeCollection");
+  collection.addEventListener("toggle",()=>constrainMenus());
   function refreshMapTools(){
+    document.getElementById("themeName").textContent=PRESETS[currentPresetKey].name;
     const toggle=mapTools.querySelector("#toggleMode");
     toggle.textContent=isEditMode ? "View mode" : "Edit mode";
     setCategoryIcon(toggle,isEditMode ? "view" : "edit");
@@ -3582,6 +3717,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }
   }
   function openMapTools(x,y){
+    collection.open=false;
     revealGroup(mapTools,null);
     refreshMapTools();
     mapTools.hidden=false;

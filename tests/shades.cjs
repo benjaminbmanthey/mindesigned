@@ -15,6 +15,14 @@ const assert=require('node:assert/strict');
     const colour=async (el,prop)=>el.evaluate((n,k)=>getComputedStyle(n)[k],prop);
     const sample=async (name,picker)=>{
       const rail=slider(name);
+      const hue=p.getByRole('slider',{name:name+' hue',exact:true});
+      const [a,b]=await Promise.all([hue.boundingBox(),rail.boundingBox()]);
+      assert.ok(a.width>60 && a.x+a.width<=b.x && Math.abs(a.y-b.y)<1,name);
+      await picker.fill('#ff0000');
+      await hue.fill('120');
+      assert.equal(await picker.inputValue(),'#00ff00');
+      await rail.fill('25');
+      assert.equal(await picker.inputValue(),'#008000');
       await picker.fill('#0080ff');
       assert.equal(await rail.inputValue(),'50');
       await rail.fill('100');
