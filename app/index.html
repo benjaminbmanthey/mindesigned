@@ -283,6 +283,16 @@ path.link{
 }
 #saveStatus:not(:empty){padding:5px 9px}
 #saveStatus.warning{color:#972e1e;background:#fff0e9}
+#accountDialog{width:min(310px,78vw);padding:22px;border:1px solid #8884;border-radius:22px;
+  color:var(--node-text);background:var(--node-bg);font:15px/1.45 system-ui}
+#accountDialog::backdrop{background:#17223542}
+#accountDialog h2{margin:0;font-size:21px}
+#accountDialog form{float:right}
+#accountDialog button{border:0;cursor:pointer;background:transparent;color:inherit;font:inherit}
+#accountDialog form button{font-size:22px;line-height:1}
+#accountDialog [data-account]{width:100%;padding:10px;border:1px solid #8886;border-radius:24px;margin:4px 0}
+#accountDialog :is([data-account=login],[data-account=backup]){background:var(--node-text);color:var(--node-bg)}
+#accountDialog .note{font-size:13px;opacity:.78;margin-bottom:0}
 #fileDialog{
   background:var(--node-bg);color:var(--node-text);max-width:min(300px,75vw);
   font:14px/1.5 system-ui;border:1px solid #8885;border-radius:16px;
@@ -501,7 +511,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 :is(#shapeTools,#lineTools,#mapTools).fan > .options:not([hidden]){
   display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px
 }
-#mapTools.fan > #themes:not([hidden]),#mapTools.fan > #fileActions:has(#recoverMap:not([hidden])):not([hidden]){
+#mapTools.fan > #themes:not([hidden]),#mapTools.fan > #fileActions:has(:is(#recoverMap,#accountButton):not([hidden])):not([hidden]){
   display:grid;grid-template-columns:1fr 1fr
 }
 #textTools.fan #fontButton{width:min(135px,36vw)}
@@ -736,6 +746,17 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 
 <div id="saveStatus" role="status"></div>
 <input id="mapFile" type="file" accept=".mindesigned,.json,application/json" hidden>
+<dialog id="accountDialog" aria-labelledby="accountHeading">
+  <form method="dialog"><button aria-label="Close account" autofocus>×</button></form>
+  <h2 id="accountHeading">Account</h2>
+  <p role="status"></p>
+  <button hidden data-account="login">Sign in with a passkey</button>
+  <button hidden data-account="create">Create an account</button>
+  <button hidden data-account="backup">Add a backup passkey</button>
+  <button hidden data-account="logout">Sign out</button>
+  <p class="note">Keep a second passkey on another device or password manager. Losing all passkeys means losing account access.</p>
+  <p class="note">Maps stay in this browser. Anyone using this browser profile can still open them after sign-out.</p>
+</dialog>
 <dialog id="fileDialog" aria-labelledby="fileMessage">
   <p id="fileMessage"></p>
   <footer>
@@ -754,6 +775,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     <button id="newMap">New</button>
     <button id="downloadMap">Download</button>
     <button id="openMap">Open</button>
+    <button id="accountButton" hidden>Account</button>
     <button id="recoverMap" hidden>Restore previous</button>
   </div>
   <div id="themes" class="options" hidden>
@@ -1290,6 +1312,67 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
 
   const saveStatus=document.getElementById("saveStatus");
+  // Account identity is separate from this browser's local map.
+  const account=document.getElementById("accountDialog");
+  const accountButton=document.getElementById("accountButton");
+  const accountStatus=account.querySelector("[role=status]");
+  const buttons=account.querySelectorAll("[data-account]");
+  const supported=window.PublicKeyCredential?.parseCreationOptionsFromJSON &&
+    PublicKeyCredential.parseRequestOptionsFromJSON && PublicKeyCredential.prototype.toJSON;
+  let working=false;
+  async function requestAccount(action,credential){
+    const response=await fetch("/api/account",{method:"POST",credentials:"same-origin",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify({action,credential}),
+      cache:"no-store",redirect:"error"});
+    if(!response.ok) throw Error(response.status===429 ? "limited" : "failed");
+    return response.json();
+  }
+  function showAccount(info){
+    const signedIn=!!info.name;
+    accountStatus.textContent=signedIn ? "Signed in as "+info.name+" · "+info.keys+" passkey"+(info.keys===1 ? "" : "s") :
+      "Use a passkey on your device. No password or email needed.";
+    for(const button of buttons){
+      const action=button.dataset.account;
+      button.hidden=(["backup","logout"].includes(action)!==signedIn) || (action==="backup" && info.keys>=5);
+    }
+  }
+  async function access(action){
+    if(working) return;
+    working=true;
+    buttons.forEach(b=>b.disabled=true);
+    accountStatus.textContent=action==="backup" ? "Verify your current passkey first." : "Please wait…";
+    try{
+      let info=await requestAccount(action);
+      while(info.options){
+        const create=!!info.options.user;
+        accountStatus.textContent=create ? "Save a passkey using your device." : "Verify with your passkey.";
+        const publicKey=create ? PublicKeyCredential.parseCreationOptionsFromJSON(info.options) :
+          PublicKeyCredential.parseRequestOptionsFromJSON(info.options);
+        const credential=await navigator.credentials[create ? "create" : "get"]({publicKey});
+        info=await requestAccount("finish",credential.toJSON());
+      }
+      showAccount(info);
+    }catch(error){
+      accountStatus.textContent=error.name==="NotAllowedError" ? "Passkey cancelled or unavailable." :
+        error.message==="limited" ? "Too many attempts. Please wait five minutes." :
+        "Could not complete the request. Close and reopen Account to check your sign-in.";
+    }finally{
+      working=false;
+      buttons.forEach(b=>b.disabled=false);
+    }
+  }
+  accountButton.addEventListener("click",()=>{
+    if(working) return;
+    buttons.forEach(b=>b.hidden=true);
+    account.showModal();
+    access("status");
+  });
+  buttons.forEach(button=>button.addEventListener("click",()=>access(button.dataset.account)));
+  if(supported && (location.hostname==="mindesigned.com" || location.hostname==="localhost")){
+    requestAccount("status").then(info=>{
+      if(info && Object.hasOwn(info,"name")) accountButton.hidden=false;
+    }).catch(()=>{}); // Guest editing remains available offline or without the database.
+  }
   const filePicker=document.getElementById("mapFile");
   const fileDialog=document.getElementById("fileDialog");
   const recoverButton=document.getElementById("recoverMap");
@@ -1657,7 +1740,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       if(e.key==="Escape") endWidth(null);
       return;
     }
-    if(fileDialog.open || !ready || document.querySelector(".clipPlayer[popover]")) return;
+    if(account.open || fileDialog.open || !ready || document.querySelector(".clipPlayer[popover]")) return;
     if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="s" && !e.altKey){
       e.preventDefault();
       if(e.repeat || viewer.open || deleteDialog.open || drag || pendingDrag) return;
