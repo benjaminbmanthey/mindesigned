@@ -53,7 +53,7 @@ const assert=require('node:assert/strict');
     await p.getByText('Saved on this device',{exact:true}).waitFor();
     await p.reload();await node(4).waitFor();await count(6);
     await menu();await click('#themeButton');await click('#themeCollection summary');
-    for(const key of ['branching','starburst','cartoon','subway','structure','presentation','clarity']){
+    for(const key of ['branching','starburst','atoms','cartoon','subway','structure','presentation','clarity']){
       await click('[data-theme='+key+']');
       await count(6);
       assert.ok(await arrows.evaluateAll(items=>items.every(a=>a.getBBox().width>0 && a.getBBox().height>0)));
@@ -64,6 +64,6 @@ const assert=require('node:assert/strict');
     await node(1).dblclick();await count(2);
     assert.deepEqual(errors,[]);
     assert.equal(await at('#errorBanner').isVisible(),false);
-    console.log('Arrow directions, touch, Shift, descendants, colour, undo, reload, seven themes and View passed');
+    console.log('Arrow directions, touch, Shift, descendants, colour, undo, reload, eight themes and View passed');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

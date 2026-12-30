@@ -95,6 +95,7 @@ const assert=require('node:assert/strict');
     assert.ok(await page.locator('#fileActions').isVisible());
     assert.equal(await root().innerText(),'Keep this');
     for(const mutate of [
+      d=>d.view.scale=0,d=>d.view.panX='bad',d=>d.view.panY=1e30,
       d=>d.background='url(https://example.org/)',d=>d.version=99,d=>d.nodeList[1].id='1',d=>d.edgeList[0].parent='2',
       d=>d.nodeList[0].children=[],d=>d.nodeList[0].sides.right.children.push('2'),
       d=>d.nodeList[0].marks[0].style.href='javascript:alert(1)',

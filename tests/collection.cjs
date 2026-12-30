@@ -26,7 +26,7 @@ const assert=require('node:assert/strict');
     assert.equal(await at('.themeGrid').isVisible(),false);
     await click('#themeCollection summary');
     const circles=at('.themeGrid button');
-    assert.equal(await circles.count(),7);
+    assert.equal(await circles.count(),8);
     for(const choice of await circles.all()){
       assert.ok(await choice.evaluate(el=>getComputedStyle(el).borderRadius==='50%' &&
         el.scrollWidth<=el.clientWidth+1 && !!el.querySelector('svg')));

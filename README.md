@@ -1,13 +1,19 @@
 # mindesigned
 ## Editor controls
 
-Long-press an empty area of the map and choose **Theme**. Expand **Themes** to see seven circular choices. Tap a circle to apply a theme or the centre to collapse the collection. Wave is the new name for Clarity. Existing files keep the key `clarity`. Cartoon uses bold outlines and a colour for each main branch. Subway uses coloured routes and circular stops. Both keep existing node positions and respect custom styling. Dense routes can overlap, so drag nodes in Edit mode to adjust spacing.
+Long-press an empty area of the map and choose **Theme**. Expand **Themes** to see eight circular choices. Tap a circle to apply a theme or the centre to collapse the collection. Wave is the new name for Clarity. Existing files keep the key `clarity`. Cartoon uses bold outlines and a colour for each main branch. Subway uses coloured routes and circular stops. Both keep existing node positions and respect custom styling. Dense routes can overlap, so drag nodes in Edit mode to adjust spacing.
 
 Each colour panel pairs hue on the left with lightness on the right. The circular swatch opens the device colour picker.
 
-In **View mode**, double-tap or double-click a branch label to fold or unfold it. Returning to Edit mode restores the previous folds. Temporary folds stay out of undo history and saved files.
+In **View mode**, double-tap or double-click a branch label to fold or unfold it. Returning to Edit mode restores the previous folds. View mode folds stay out of undo history. Download or Ctrl+S captures the visible folds, zoom and position in the file, including in View mode. Older files without a saved view open fitted to the window, respecting their saved folds.
 
 With the preview running at http://127.0.0.1:8791/app/ and Playwright and Edge available, run `node tests/collection.cjs` and `node tests/shades.cjs` to check these controls.
+
+## Atoms and saved views
+
+Atoms arranges coloured circles around a blue centre, keeping hand-placed nodes in position. Choose **Theme → Themes → Atoms**. Recentre fits the visible map after opening on a different screen.
+
+The optional file field `view` stores scale and panX/panY in CSS pixels relative to the viewport centre. Visibility is rebuilt from each node's collapsed flag. Run `node tests/atoms.cjs` to check circle layout, nested folds and camera restoration.
 
 ## Video nodes
 
