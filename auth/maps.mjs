@@ -2,7 +2,7 @@
 const maxBytes=8*1024*1024;
 const uuid=value=>typeof value==='string' && /^[0-9a-f-]{36}$/.test(value);
 function validTree(doc){
-  if(doc?.format!=='Mindesigned' || ![1,2].includes(doc.version) ||
+  if(doc?.format!=='Mindesigned' || ![1,2,3].includes(doc.version) ||
     !Array.isArray(doc.nodeList) || !doc.nodeList.length || doc.nodeList.length>2000 ||
     !Array.isArray(doc.edgeList) || doc.edgeList.length!==doc.nodeList.length-1) return false;
   const nodes=new Map(),edges=new Set();

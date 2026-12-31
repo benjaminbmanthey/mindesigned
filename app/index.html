@@ -68,6 +68,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
   cursor:grab;
   box-shadow:0 6px 18px var(--shadow);
 }
+.node font.micro{
+  display:inline-block;white-space:pre;text-align:left;vertical-align:middle;
+  font-size:16px!important;line-height:0;width:var(--run-width);
+  transform:scale(var(--run-scale));transform-origin:left center
+}
 .node.blank{min-width:40px;min-height:max(1.2em,var(--node-height,0px))}
 .node:active{cursor:grabbing}
 .node.renameReady{outline:2px solid var(--node-border);outline-offset:3px}
@@ -133,6 +138,21 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
 .node a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .node img{display:block;object-fit:contain;margin:2px auto 8px;border-radius:10px;cursor:zoom-in}
 .node.editing img{pointer-events:none}
+#modelViewer{width:min(900px,94vw);max-width:none;border:1px solid #ffffff30;border-radius:22px;
+  background:radial-gradient(ellipse at 50% 35%,#314357,#111923 80%);color:#fff;padding:0;overflow:hidden}
+#modelViewer::backdrop{background:#0d1421b8}
+#modelViewer header,#modelViewer footer{display:flex;align-items:center;gap:6px;padding:10px 14px}
+#modelViewer h2{font:600 15px system-ui;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#modelViewer button{border:1px solid #ffffff3d;background:#ffffff0d;border-radius:22px;color:inherit;
+  font:16px system-ui;cursor:pointer;padding:0 12px;height:40px;min-width:40px}
+#modelViewer button:hover{background:#ffffff22}
+#modelViewer canvas{display:block;width:100%;height:min(62dvh,600px);touch-action:none;cursor:grab}
+#modelViewer canvas:active{cursor:grabbing}
+#modelMessage{flex:1;font:13px/1.4 system-ui;color:#d1dae4}
+#modelViewer footer{flex-wrap:wrap}
+@media(max-width:540px){#modelMessage{flex-basis:100%;text-align:center}#modelViewer footer{justify-content:center}}
+.node img.mesh{background:radial-gradient(ellipse at center,#f9fbfc,#deeaef);cursor:grab}
+.node.imageBare img.mesh{background:none}
 #imageViewer{
   border:0;padding:0;max-width:none;max-height:none;background:transparent;
   cursor:zoom-out;
@@ -207,6 +227,10 @@ path.link{
 #lineTools.fan > #routeChoices:not([hidden]){
   display:grid;grid-template-columns:repeat(4,1fr);gap:3px;
 }
+#lineTools .fineStroke{width:100%;padding:3px 6px;gap:7px}
+#strokeRange{flex:1;width:80px;min-width:0;accent-color:var(--node-text)}
+#strokePixels{width:68px;box-sizing:border-box;font:inherit;background:transparent;color:inherit;border:1px solid #8888;border-radius:7px;padding:6px}
+#strokePixels::-webkit-inner-spin-button{appearance:none}
 #lineTools #routeChoices button{padding:0 5px}
 #lineTools svg{width:22px;height:20px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
 :is(#lineTools,#shapeTools) .divider{height:18px;width:1px;background:currentColor;opacity:.16;margin:0 3px}
@@ -690,6 +714,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     <button data-pattern="solid" aria-label="Solid" title="Solid"></button>
     <button data-pattern="dashed" aria-label="Dashed" title="Dashed"></button>
     <button data-pattern="dotted" aria-label="Dotted" title="Dotted"></button>
+    <label class="fineStroke">Width <input id="strokeRange" type="range" min="-4" max="1" step="0.01" aria-label="Adjust connector width">
+      <input id="strokePixels" type="number" min="0.0001" max="10" step="any" aria-label="Connector width in pixels"> px</label>
   </div>
   <div id="lineColours" class="options" hidden>
     <span class="shadeRow"><label>Line <input id="lineColour" type="color" class="palette" aria-label="Line colour" title="Line colour"></label></span>
@@ -700,7 +726,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     <button data-icon="style" id="styleButton" aria-controls="typeStyles" aria-expanded="false">Style</button>
     <button data-icon="font" id="moreTools" aria-controls="textMore" aria-expanded="false">Font</button>
     <button data-icon="colour" id="colourButton" aria-controls="textColours" aria-expanded="false">Colour</button>
-    <button data-icon="insert" id="insertButton" aria-controls="insertPanel" aria-expanded="false">Insert</button>
+    <button data-icon="insert" id="insertButton" aria-controls="insertPanel" aria-expanded="false">Media</button>
   </section>
   <div id="typeStyles" class="options" hidden>
     <div class="row">
@@ -750,6 +776,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     <div class="row">
       <button id="pickImage">Image…</button>
       <button id="pickVideo">Video…</button>
+      <button id="pickModel" title="STL or OBJ">3D…</button>
     </div>
     <div class="row">
       <button id="pickLink">Hyperlink</button>
@@ -761,6 +788,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         <button id="removeImage">Remove image</button>
       </div>
     </div>
+    <input id="modelFile" type="file" accept=".stl,.obj" hidden>
     <input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime" hidden>
     <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
     <div id="linkRow" hidden>
@@ -772,6 +800,16 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     <small id="insertStatus" role="status"></small>
   </div>
 </div>
+<dialog id="modelViewer" aria-label="3D model">
+  <header><h2></h2><button data-orbit="close" aria-label="Close model" autofocus>×</button></header>
+  <canvas aria-label="Rotate model with drag or arrow keys" tabindex="0"></canvas>
+  <footer>
+    <span id="modelMessage" role="status"></span>
+    <button data-orbit="out" aria-label="Zoom model out">−</button>
+    <button data-orbit="in" aria-label="Zoom model in">+</button>
+    <button data-orbit="reset">Reset</button>
+  </footer>
+</dialog>
 <dialog id="imageViewer" aria-label="Enlarged image">
   <img alt="" draggable="false">
   <button aria-label="Close image" autofocus>&times;</button>
@@ -1074,6 +1112,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   /* =========================
      CAMERA
   ========================= */
+  const maxZoom=10000;
   let scale = 1, panX = 0, panY = 0, minZoom = 0.0001;
   function center(){ return {cx: viewport.clientWidth/2, cy: viewport.clientHeight/2}; }
   function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
@@ -1169,7 +1208,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 
   // Plain scrolling belongs to the selection on the canvas, but to menus over tools.
   window.addEventListener("wheel",e=>{
-    if(e.target.closest?.(".clipPlayer[popover]")) return;
+    if(modelDialog.open || e.target.closest?.(".clipPlayer[popover]")) return;
     if(widthDrag){e.preventDefault();e.stopPropagation();return;}
     if(foldWithWheel(e)) return;
     if(!isEditMode || !selectedIds.size || viewer.open || deleteDialog.open || !mapTools.hidden) return;
@@ -1193,7 +1232,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const factor = Math.exp(-e.deltaY * 0.0024 * accel);
     const focus = screenToWorld(e.clientX, e.clientY);
     const old = scale;
-    scale = clamp(scale * factor, minZoom, 4.0);
+    scale = clamp(scale * factor, minZoom, maxZoom);
     if(scale===old) return;
 
     const {cx,cy}=center();
@@ -1212,8 +1251,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   const media=new Map();
   const MiB=1024*1024, fileLimit=64*MiB;
   const imageTypes=["image/png","image/jpeg","image/webp"];
-  // The existing attachment slot stores one photo or clip. Only maps with
-  // video need v2. History references the same local blob across edits.
+  // One attachment per node. Only maps with video need v2, and meshes need v3.
   const videoTypes=["video/mp4","video/webm","video/quicktime"];
   const videoLimit=40*MiB;
   const isVideo=attachment=>videoTypes.includes(media.get(attachment?.src)?.type);
@@ -1232,7 +1270,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       delete n.display;
       if(n.image) n.image.src=media.get(n.image.src);
     }
-    const version=nodeList.some(n=>videoTypes.includes(n.image?.src?.type)) ? 2 : 1;
+    const version=nodeList.some(n=>modelTypes.includes(n.image?.src?.type)) ? 3 :
+      nodeList.some(n=>videoTypes.includes(n.image?.src?.type)) ? 2 : 1;
     return {format:"Mindesigned",version,theme:currentPresetKey,...(background ? {background} : {}),nextId,nodeList,edgeList};
   }
   function check(ok,message="Invalid map data."){
@@ -1275,10 +1314,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if("view" in doc){
       fields(doc.view,"scale panX panY");
       const {scale,panX,panY}=doc.view;
-      check(numberIn(scale,1e-10,4) && numberIn(panX,-1e9,1e9) && numberIn(panY,-1e9,1e9));
+      check(numberIn(scale,1e-10,maxZoom) && numberIn(panX,-1e12,1e12) && numberIn(panY,-1e12,1e12));
     }
     if("background" in doc) check(hex(doc.background));
-    check(doc.format==="Mindesigned" && [1,2].includes(doc.version),"Unsupported map format or version.");
+    check(doc.format==="Mindesigned" && [1,2,3].includes(doc.version),"Unsupported map format or version.");
     check(Object.hasOwn(PRESETS,doc.theme) && typeof doc.theme==="string");
     const {nodeList,edgeList,nextId}=doc;
     check(Array.isArray(nodeList) && integer(nodeList.length,1,2000),"Maps support up to 2,000 nodes.");
@@ -1310,7 +1349,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         check(typeof im.name==="string" && im.name.length<=1024 && typeof im.bare==="boolean");
         check(integer(im.width,1,200) && integer(im.height,1,145));
         check(im.src instanceof Blob && im.src.size>0);
-        if(doc.version===2 && videoTypes.includes(im.src.type)) check(im.src.size<=videoLimit);
+        if(doc.version===3 && modelTypes.includes(im.src.type)) check(im.src.size<=modelLimit);
+        else if(doc.version>=2 && videoTypes.includes(im.src.type)) check(im.src.size<=videoLimit);
         else check(imageTypes.includes(im.src.type) && im.src.size<=10*MiB);
       }
       check(numberIn(n.x,-1e7,1e7) && numberIn(n.y,-1e7,1e7) && numberIn(n.sizeScale,0.0001,4));
@@ -1328,7 +1368,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       if("arrow" in line) check(["none","child","parent","both"].includes(line.arrow));
       if("route" in line) check(["straight","bezier","elbow"].includes(line.route));
       if("pattern" in line) check(["solid","dashed","dotted"].includes(line.pattern));
-      if("width" in line) check([1,2,4].includes(line.width));
+      if("width" in line) check(numberIn(line.width,.0001,10));
       if("colour" in line) check(hex(line.colour));
     }
     const seen=new Set(), stack=[[root,0]];
@@ -1365,13 +1405,13 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
   function parseImage(src){
     check(typeof src==="string" && src.length<54*MiB);
-    const prefix=/^data:(image\/(?:png|jpeg|webp)|video\/(?:mp4|webm|quicktime));base64,/.exec(src);
+    const prefix=/^data:(image\/(?:png|jpeg|webp)|video\/(?:mp4|webm|quicktime)|model\/(?:stl|obj));base64,/.exec(src);
     check(prefix);
     const type=prefix[1];
-    const limit=videoTypes.includes(type) ? videoLimit : 10*MiB;
+    const limit=modelTypes.includes(type) ? modelLimit : videoTypes.includes(type) ? videoLimit : 10*MiB;
     check(src.length-prefix[0].length<=4*Math.ceil(limit/3));
     const bytes=atob(src.slice(prefix[0].length));
-    check(videoTypes.includes(type) ? videoHeader(type,bytes) :
+    if(!modelTypes.includes(type)) check(videoTypes.includes(type) ? videoHeader(type,bytes) :
       type==="image/png" ? bytes.startsWith("\x89PNG\r\n\x1a\n") :
       type==="image/jpeg" ? bytes.startsWith("\xff\xd8\xff") :
       bytes.startsWith("RIFF") && bytes.slice(8,12)==="WEBP");
@@ -1388,6 +1428,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     for(const n of doc.nodeList){
       if(!n.image) continue;
       if(videoTypes.includes(n.image.src.type)) continue;
+      if(modelTypes.includes(n.image.src.type)){await previewModel(n.image.src);continue;}
       const bitmap=await createImageBitmap(n.image.src);
       bitmap.close();
     }
@@ -1823,7 +1864,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       for(const id of n.children) stack.push([byId.get(id),hidden || n.collapsed]);
     }
     const oldUrls=[...media.keys()];
-    for(const n of data.nodeList) if(n.image) n.image.src=rememberImage(n.image.src);
+    for(const [i,n] of data.nodeList.entries()) if(n.image) n.image.src=rememberImage(doc.nodeList[i].image.src);
     const oldTheme=currentPresetKey, oldBackground=canvasColour, oldSnapshot=history[histIndex];
     try{
       canvasColour=doc.background ?? null;
@@ -2107,7 +2148,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       if(e.key==="Escape") endWidth(null);
       return;
     }
-    if(cloud.open || account.open || fileDialog.open || !ready || document.querySelector(".clipPlayer[popover]")) return;
+    if(modelDialog.open || cloud.open || account.open || fileDialog.open || !ready || document.querySelector(".clipPlayer[popover]")) return;
     if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="s" && !e.altKey){
       e.preventDefault();
       if(e.repeat || viewer.open || deleteDialog.open || drag || pendingDrag) return;
@@ -3027,13 +3068,27 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(!lineEdit?.branch.has(edge.child)) return edge.line || {};
     return {...(lineEdit.reset ? {} : edge.line),...lineEdit.patch};
   }
-  function updateLineTools(){
+  const strokeRange=document.getElementById("strokeRange");
+  const strokePixels=document.getElementById("strokePixels");
+  for(const input of [strokeRange,strokePixels]){
+    input.addEventListener("input",()=>{
+      if(!lineEdit || !input.validity.valid || !Number.isFinite(input.valueAsNumber)) return;
+      lineEdit.patch.width=input===strokeRange ? Number((10**input.valueAsNumber).toPrecision(3)) : input.valueAsNumber;
+      updateLineTools(input);
+    });
+  }
+  strokePixels.addEventListener("blur",()=>{if(lineEdit) updateLineTools();});
+  strokePixels.addEventListener("keydown",e=>{if(e.key==="Enter") closeLineTools(true);});
+  function updateLineTools(source){
     const styles=[...lineEdit.roots].map(lineStyle);
     const css=getComputedStyle(document.documentElement);
     const limb=nodes.get([...lineEdit.roots].at(-1).child).branch;
     lineColour.value=styles.at(-1).colour || limb?.colour || getComputedStyle(world).getPropertyValue("--link").trim();
     syncShade(lineColour);
-    const defaultWidth=Math.round(parseFloat(css.getPropertyValue("--link-w")));
+    const defaultWidth=parseFloat(css.getPropertyValue("--link-w"));
+    const value=styles.at(-1).width || defaultWidth;
+    if(source!==strokePixels) strokePixels.value=value;
+    if(source!==strokeRange) strokeRange.value=Math.log10(value);
     for(const button of lineTools.querySelectorAll("button[data-route],button[data-width],button[data-pattern],button[data-arrow]")){
       const d=button.dataset;
       const active=styles.every(style=>d.route===(style.route || connectorStyle) ||
@@ -3183,7 +3238,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       }
     }
     points.push(tip);
-    const pathFor=list=>"M"+list.map(p=>p.x.toFixed(2)+" "+p.y.toFixed(2)).join(" L");
+    const pathFor=list=>"M"+list.map(p=>p.x.toFixed(6)+" "+p.y.toFixed(6)).join(" L");
     const path=document.createElementNS(linksSvg.namespaceURI,"path");
     path.id="edge-"+edge.child;
     path.setAttribute("d",pathFor(points));
@@ -3507,7 +3562,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(length<3) return;
     const css=getComputedStyle(path);
     const parent=nodes.get(edge.parent),child=nodes.get(edge.child);
-    const weight=width || parseFloat(css.strokeWidth) || 2;
+    const weight=style.width || width || parseFloat(css.strokeWidth) || 2;
     let start=1,end=1;
     if(currentPresetKey==="subway" && !style.route){
       const inset=n=>n.el.classList.contains("station") ? (n.isRoot ? 14 : 10)*n.sizeScale :
@@ -3530,8 +3585,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         start=hi+2;
       }else start=4;
     }
-    const size=Math.min(9+weight*1.4,(length-start-end)/(style.arrow==="both" ? 2.4 : 1.2));
-    if(size<1) return;
+    const size=Math.min((9+weight*1.4)*Math.min(1,weight),(length-start-end)/(style.arrow==="both" ? 2.4 : 1.2));
+    if(size*scale<.5) return;
     function head(distance,sign){
       const tip=path.getPointAtLength(distance);
       const base=path.getPointAtLength(distance+sign*size);
@@ -3549,6 +3604,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
   function appendConnector(path,edge,style,colour,width){
     const child=edge.child;
+    // Sub-pixel widths are in map units. Keep the invisible hit target in screen pixels.
+    if(style.width<1 && path.classList.contains("link")){
+      path.style.setProperty("--link-w",Math.min(8,style.width*scale)+"px");
+      path.style.vectorEffect="non-scaling-stroke";
+    }
     linksSvg.appendChild(path);
     if(style.arrow && style.arrow!=="none") drawArrows(path,edge,style,colour,width);
     if(!isEditMode) return;
@@ -3672,6 +3732,18 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   // for later digits so the numeric field keeps focus and decimal input.
   pixels.addEventListener("input",()=>{if(editing) applyPixels(true);});
   pixels.addEventListener("blur",()=>{if(editing) editing.sizeRuns=null;});
+  // Below a pixel some browsers round glyph advances to zero. Lay out
+  // at a readable size and apply a local transform before camera zoom.
+  const textMeasure=document.createElement("canvas").getContext("2d");
+  function fitTinyType(el){
+    const size=parseFloat(el.style.fontSize);
+    el.classList.toggle("micro",size>0 && size<1);
+    if(!el.classList.contains("micro")) return;
+    const face=el.getAttribute("face") || "system-ui";
+    textMeasure.font="600 16px "+face;
+    el.style.setProperty("--run-scale",size/16);
+    el.style.setProperty("--run-width",textMeasure.measureText(el.textContent).width*size/16+"px");
+  }
   function applyPixels(live=false){
     const size=pixels.valueAsNumber;
     if(!Number.isFinite(size) || !pixels.validity.valid){
@@ -3687,7 +3759,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       for(const el of editing.sizeRuns) el.removeAttribute("size");
       rememberRange();
     }
-    for(const el of editing.sizeRuns) el.style.fontSize=size+"px";
+    for(const el of editing.sizeRuns){
+      el.style.fontSize=size+"px";
+      fitTinyType(el);
+    }
     if(live) pixels.focus({preventScroll:true});
     else focusDraft();
     redraw();
@@ -3752,6 +3827,272 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     showPanel(null);
   }
 
+  // Geometry only. Never follow OBJ material/texture references or load external assets.
+  const modelTypes=["model/stl","model/obj"];
+  const modelLimit=12*MiB, maxTriangles=200000;
+  const isModel=item=>modelTypes.includes(media.get(item?.src)?.type);
+  const previews=new WeakMap();
+  const modelFile=document.getElementById("modelFile");
+  const modelDialog=document.getElementById("modelViewer");
+  const modelCanvas=modelDialog.querySelector("canvas");
+  const modelMessage=document.getElementById("modelMessage");
+  async function readMesh(blob){
+    check(modelTypes.includes(blob.type) && blob.size>0 && blob.size<=modelLimit);
+    const data=await blob.arrayBuffer(), bytes=new DataView(data);
+    const stl=blob.type==="model/stl";
+    const count=stl && data.byteLength>=84 ? bytes.getUint32(80,true) : 0;
+    const binary=count && 84+count*50===data.byteLength;
+    const points=[];
+    const low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity];
+    function vertex(x,y,z){
+      check(points.length<maxTriangles*9);
+      points.push(x,stl ? z : y,stl ? -y : z);
+    }
+    if(binary){
+      check(count<=maxTriangles);
+      for(let i=0;i<count;i++){
+        for(let j=96+50*i;j<132+50*i;j+=12){
+          vertex(bytes.getFloat32(j,true),bytes.getFloat32(j+4,true),bytes.getFloat32(j+8,true));
+        }
+      }
+    }else{
+      const text=new TextDecoder().decode(data);
+      check(!text.includes("\0") && (!stl || /^\s*solid\b/i.test(text)));
+      const coords=[];
+      let start=0;
+      while(start<text.length){
+        const nl=text.indexOf("\n",start);
+        const line=text.slice(start,nl<0 ? text.length : nl).split("#",1)[0].trim();
+        start=nl<0 ? text.length : nl+1;
+        check(line.length<=65536);
+        if(!line) continue;
+        const [command,...args]=line.split(/\s+/);
+        if(stl ? command.toLowerCase()==="vertex" : command==="v"){
+          const xyz=args.slice(0,3).map(Number);
+          check(xyz.length===3 && xyz.every(Number.isFinite));
+          if(stl) vertex(...xyz);
+          else{check(coords.length<maxTriangles*3);coords.push(xyz);}
+        }else if(!stl && command==="f"){
+          check(args.length>=3);
+          const face=args.map(arg=>{
+            const index=Number(arg.split("/",1)[0]);
+            check(Number.isInteger(index) && index!==0);
+            const xyz=coords[index>0 ? index-1 : coords.length+index];
+            check(xyz);
+            return xyz;
+          });
+          for(let i=2;i<face.length;i++){
+            vertex(...face[0]);vertex(...face[i-1]);vertex(...face[i]);
+          }
+        }
+      }
+    }
+    check(points.length && points.length%9===0);
+    for(let i=0;i<points.length;i++){
+      const k=i%3,v=points[i];
+      check(Number.isFinite(v) && Math.abs(v)<1e30);
+      low[k]=Math.min(low[k],v);high[k]=Math.max(high[k],v);
+    }
+    const centre=low.map((v,i)=>(v+high[i])/2);
+    const radius=Math.hypot(...high.map((v,i)=>v-centre[i]));
+    check(radius>0);
+    const mesh=new Float32Array(points.length);
+    for(let i=0;i<mesh.length;i++) mesh[i]=(points[i]-centre[i%3])/radius;
+    let area=false;
+    for(let i=0;i<mesh.length && !area;i+=9){
+      const x=mesh[i+3]-mesh[i],y=mesh[i+4]-mesh[i+1],z=mesh[i+5]-mesh[i+2];
+      const u=mesh[i+6]-mesh[i],v=mesh[i+7]-mesh[i+1],w=mesh[i+8]-mesh[i+2];
+      area=!!(x*v-y*u || y*w-z*v || z*u-x*w);
+    }
+    check(area);
+    return mesh;
+  }
+
+  // Use a single depth-tested WebGL surface for thumbnails and the open model.
+  // Keep only the small preview while the viewer is closed.
+  let renderer=null;
+  function makeRenderer(){
+    const gl=modelCanvas.getContext("webgl2",{antialias:true,alpha:true});
+    if(!gl || gl.isContextLost()) throw Error("webgl");
+    const program=gl.createProgram();
+    function attach(type,source){
+      const s=gl.createShader(type);
+      gl.shaderSource(s,source);
+      gl.compileShader(s);
+      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error("webgl");
+      gl.attachShader(program,s);
+      gl.deleteShader(s);
+    }
+    attach(gl.VERTEX_SHADER,`#version 300 es
+      layout(location=0) in vec3 pt;
+      uniform vec4 view;
+      out vec3 position;
+      void main(){
+        float c=cos(view.x),s=sin(view.x),a=cos(view.y),b=sin(view.y);
+        vec3 p=vec3(c*pt.x+s*pt.z,pt.y,c*pt.z-s*pt.x);
+        position=vec3(p.x,a*p.y-b*p.z,b*p.y+a*p.z);
+        gl_Position=vec4(position.xy*view.zw,-position.z*.8,1.);
+      }`);
+    attach(gl.FRAGMENT_SHADER,`#version 300 es
+      precision highp float;
+      in vec3 position;
+      out vec4 colour;
+      void main(){
+        vec3 n=normalize(cross(dFdx(position),dFdy(position)));
+        vec3 light=normalize(vec3(-.55,.8,.65));
+        float diffuse=max(0.,dot(n,light));
+        float shine=pow(max(0.,dot(n,normalize(light+vec3(0,0,1)))),24.);
+        vec3 base=mix(vec3(.09,.22,.34),vec3(.29,.79,.84),.14+.12*n.y+.74*diffuse);
+        colour=vec4(base+vec3(.36*shine+.09*pow(1.-abs(n.z),3.)),1.);
+      }`);
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error("webgl");
+    gl.useProgram(program);
+    const buffer=gl.createBuffer(),view=gl.getUniformLocation(program,"view");
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+    gl.enableVertexAttribArray(0);
+    gl.enable(gl.DEPTH_TEST);
+    let count=0;
+    return {
+      load(mesh){
+        gl.bufferData(gl.ARRAY_BUFFER,mesh || 0,gl.STATIC_DRAW);
+        count=mesh ? mesh.length/3 : 0;
+      },
+      draw(w,h,yaw,pitch,zoom){
+        if(modelCanvas.width!==w) modelCanvas.width=w;
+        if(modelCanvas.height!==h) modelCanvas.height=h;
+        gl.viewport(0,0,w,h);
+        gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        const size=Math.min(w,h)*zoom;
+        gl.uniform4f(view,yaw,pitch,size/w,size/h);
+        gl.drawArrays(gl.TRIANGLES,0,count);
+      }
+    };
+  }
+  async function previewModel(blob){
+    if(previews.has(blob)) return previews.get(blob);
+    const mesh=await readMesh(blob);
+    try{
+      renderer??=makeRenderer();
+      renderer.load(mesh);
+      renderer.draw(400,290,-.58,.39,1.03);
+      const url=modelCanvas.toDataURL();
+      renderer.load(null);
+      previews.set(blob,url);
+      return url;
+    }catch(error){
+      if(error.message!=="webgl") throw error;
+      return null;
+    }
+  }
+  modelFile.addEventListener("change",async()=>{
+    const file=modelFile.files[0],session=editing;
+    modelFile.value="";
+    if(!file || !session) return;
+    try{
+      const ext=file.name.split(".").pop().toLowerCase();
+      check(["stl","obj"].includes(ext));
+      const blob=file.slice(0,file.size,"model/"+ext);
+      if(!await previewModel(blob)) throw Error("webgl");
+      if(session!==editing) return;
+      draftImage({src:rememberImage(blob),name:file.name,width:200,height:145,bare:!!session.image?.bare});
+    }catch(error){
+      if(editing!==session) return;
+      statusText.textContent=error.message==="webgl" ? "3D viewing requires WebGL 2." :
+        "Choose an STL or OBJ mesh up to 12 MiB and 200,000 triangles.";
+      placeTools();
+    }
+  });
+
+  const touches=new Map();
+  let orbit=null,modelFrame=0;
+  function paintModel(){
+    if(modelFrame || !orbit) return;
+    modelFrame=requestAnimationFrame(()=>{
+      modelFrame=0;
+      if(!orbit) return;
+      const w=modelCanvas.clientWidth,h=modelCanvas.clientHeight;
+      const ratio=Math.min(devicePixelRatio,2048/Math.max(1,w,h));
+      renderer.draw(Math.round(w*ratio),Math.round(h*ratio),orbit.yaw,orbit.pitch,orbit.zoom);
+    });
+  }
+  function resetOrbit(){
+    orbit={yaw:-.58,pitch:.39,zoom:1.03};
+    paintModel();
+  }
+  async function openModel(image){
+    const blob=media.get(image.src);
+    modelDialog.querySelector("h2").textContent=image.name;
+    modelMessage.textContent="Loading model…";
+    modelDialog.showModal();
+    try{
+      const mesh=await readMesh(blob);
+      if(!modelDialog.open) return;
+      renderer??=makeRenderer();
+      renderer.load(mesh);
+      modelMessage.textContent="Drag to rotate · Scroll or pinch to zoom";
+      resetOrbit();
+    }catch{modelMessage.textContent="Cannot display this model. Check WebGL 2 support.";}
+  }
+  function zoomModel(factor){
+    if(!orbit) return;
+    orbit.zoom=clamp(orbit.zoom*factor,.15,16);
+    paintModel();
+  }
+  modelCanvas.addEventListener("pointerdown",e=>{
+    if(e.button!==0 || !orbit || touches.size>=2) return;
+    modelCanvas.setPointerCapture(e.pointerId);
+    touches.set(e.pointerId,[e.clientX,e.clientY]);
+  });
+  modelCanvas.addEventListener("pointermove",e=>{
+    const old=touches.get(e.pointerId);
+    if(!old || !orbit) return;
+    const x=e.clientX,y=e.clientY;
+    if(touches.size===2){
+      const [other]=[...touches.values()].filter(p=>p!==old);
+      zoomModel(Math.hypot(x-other[0],y-other[1])/Math.max(1,Math.hypot(old[0]-other[0],old[1]-other[1])));
+    }else{
+      orbit.yaw+=(x-old[0])*.012;
+      orbit.pitch=clamp(orbit.pitch+(y-old[1])*.012,-Math.PI,Math.PI);
+      paintModel();
+    }
+    touches.set(e.pointerId,[x,y]);
+  });
+  for(const event of ["pointerup","pointercancel","lostpointercapture"]){
+    modelCanvas.addEventListener(event,e=>touches.delete(e.pointerId));
+  }
+  modelDialog.addEventListener("wheel",e=>{
+    e.preventDefault();
+    zoomModel(Math.exp(-e.deltaY*(e.deltaMode ? .04 : .0015)));
+  },{passive:false});
+  modelDialog.addEventListener("keydown",e=>{
+    if(!orbit || !e.key.startsWith("Arrow")) return;
+    e.preventDefault();
+    if(e.key==="ArrowLeft" || e.key==="ArrowRight") orbit.yaw+=e.key==="ArrowLeft" ? -.14 : .14;
+    else orbit.pitch+=e.key==="ArrowUp" ? -.14 : .14;
+    paintModel();
+  });
+  modelDialog.addEventListener("click",e=>{
+    const action=e.target.dataset.orbit;
+    if(action==="close" || e.target===modelDialog) modelDialog.close();
+    else if(orbit && action==="reset") resetOrbit();
+    else if(action==="in" || action==="out") zoomModel(action==="in" ? 1.25 : .8);
+  });
+  modelDialog.addEventListener("close",()=>{
+    orbit=null;
+    touches.clear();
+    renderer?.load(null);
+    modelCanvas.width=1;
+  });
+  modelCanvas.addEventListener("webglcontextlost",e=>{
+    e.preventDefault();
+    renderer=null;
+    orbit=null;
+    modelMessage.textContent="3D temporarily unavailable. Close and reopen the model.";
+  });
+  window.addEventListener("resize",paintModel);
+
   function videoDimensions(file){
     return new Promise((resolve,reject)=>{
       const probe=document.createElement("video");
@@ -3796,9 +4137,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 
   const borderToggle=document.getElementById("borderToggle");
   function imageOptions(image){
-    const video=isVideo(image);
-    removeImage.textContent=video ? "Remove video" : "Remove image";
-    borderToggle.setAttribute("aria-label",video ? "Video border" : "Image border");
+    const type=isModel(image) ? "model" : isVideo(image) ? "video" : "image";
+    removeImage.textContent="Remove "+type;
+    borderToggle.setAttribute("aria-label",type[0].toUpperCase()+type.slice(1)+" border");
     document.getElementById("imageOptions").hidden=!image;
     borderToggle.setAttribute("aria-pressed",String(!image?.bare));
     borderToggle.textContent=image?.bare ? "Border off" : "Border on";
@@ -3870,10 +4211,18 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const img=document.createElement("img");
     img.width=image.width;
     img.height=image.height;
-    img.src=image.src;
     img.alt=image.name;
     img.draggable=false;
-    img.title="Click to enlarge";
+    if(isModel(image)){
+      img.className="mesh";
+      img.title="Open 3D model";
+      const url=previews.get(media.get(image.src));
+      if(url) img.src=url;
+      else img.alt="3D · "+image.name;
+    }else{
+      img.src=image.src;
+      img.title="Click to enlarge";
+    }
     target.prepend(img);
   }
   function draftImage(image){
@@ -4032,6 +4381,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       if(style.strike) wrap("s");
       if(style.script==="sup" || style.script==="sub") wrap(style.script);
       parent.append(text);
+      if(parseFloat(style.size)<1) fitTinyType(parent.closest("font"));
     }
   }
 
@@ -4056,7 +4406,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const face=currentFace(first);
       fontButton.dataset.face=face;
       fontButton.textContent=fontLabel(face);
-      if(document.activeElement!==pixels) pixels.value=parseFloat(getComputedStyle(el).fontSize);
+      if(document.activeElement!==pixels) pixels.value=parseFloat(el.closest("font.micro")?.style.fontSize || getComputedStyle(el).fontSize);
     }
     for(const button of tools.querySelectorAll("[data-cmd]")){
       const cmd=button.dataset.cmd;
@@ -4168,6 +4518,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }
     else if(button.dataset.face) applyFace(button.dataset.face);
     else if(button.id==="useFont") applyFace(fontSearch.value.trim());
+    else if(button.id==="pickModel") modelFile.click();
     else if(button.id==="pickVideo") videoFile.click();
     else if(button.id==="pickImage") imageFile.click();
     else if(button===removeImage) draftImage(null);
@@ -4256,7 +4607,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       if(selectedId===node.id) selectNode(node.id,selectedIds);
     }
     field.addEventListener("blur",rememberRange);
-    field.addEventListener("input",()=>{ redraw(); placeTools(); });
+    field.addEventListener("input",()=>{
+      for(const run of field.querySelectorAll("font.micro")) fitTinyType(run);
+      redraw();placeTools();
+    });
     function continueList(){
       const focus=getSelection().focusNode;
       const item=(focus?.nodeType===1 ? focus : focus?.parentElement)?.closest("li");
@@ -4429,6 +4783,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     node.el.addEventListener("click",e=>{
       if(e.target.closest("a") && (editing || e.detail>1 || suppressClick)) e.preventDefault();
       if(e.target.matches("img") && node.image && !editing && !suppressClick && !viewer.open){
+        if(isModel(node.image)){openModel(node.image);return;}
         largeImage.src=node.image.src;
         largeImage.alt=node.image.name;
         viewer.showModal();
@@ -4642,7 +4997,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     stroke:"M3 5h18M3 11h18M3 13h18M3 19h4m4 0h3m4 0h3",
     style:"M7 4h6a4 4 0 0 1 0 8H7zm0 8h7a4 4 0 0 1 0 8H7z",
     font:"M3 19 9 4l6 15M5 14h8M15 9h7m-3.5 0v10",
-    insert:"M12 4v16M4 12h16",
+    insert:"M3 5h18v14H3z M3 16l6-6 6 6 3-3 3 3 M15 9h1",
     files:"M3 6q0-2 2-2h5l2 3h7q2 0 2 2v9q0 2-2 2H5q-2 0-2-2z M3 10h18",
     theme:"M12 3a9 9 0 1 0 0 18c5 0-1-6 4-6h2c6 0 4-12-6-12zM8 9h.1M12 7h.1M16 9h.1M6 13h.1",
     view:"M2 12Q12-3 22 12Q12 27 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
@@ -5103,7 +5458,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const d=dist2(pts[0],pts[1]);
       const ratio = d/Math.max(1,pinchStart.d);
 
-      scale = clamp(pinchStart.s * ratio, minZoom, 4.0);
+      scale = clamp(pinchStart.s * ratio, minZoom, maxZoom);
       const {cx,cy}=center();
       panX = m.x - cx - pinchStart.focus.x*scale;
       panY = m.y - cy - pinchStart.focus.y*scale;

@@ -151,6 +151,14 @@ const assert=require('node:assert/strict');
     assert.equal((await api(other,{action:'create',token,doc,title:'Wrong account'})).status,401);
     console.log('Ownership and stale-write protections passed');
     if(!live){
+      const mesh=structuredClone(doc);
+      mesh.version=3;
+      mesh.nodeList[0].image={name:'plane.obj',width:200,height:145,bare:false,
+        src:'data:model/obj;base64,'+Buffer.from('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n').toString('base64')};
+      const modelSave=await api(a,{action:'create',doc:mesh,title:'Mesh',token});
+      assert.equal(modelSave.status,200);
+      assert.deepEqual((await api(a,{action:'open',...modelSave.body,token})).body,mesh);
+      await api(a,{action:'delete',...modelSave.body,token});
       const large=structuredClone(doc);
       large.nodeList[0].text='Long label '.repeat(85000);
       large.nodeList[0].minHeight=124;

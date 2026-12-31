@@ -21,9 +21,9 @@ The optional file field `view` stores scale and panX/panY in CSS pixels relative
 
 ## Video nodes
 
-Long-press or right-click a node, choose **Insert → Video**, select a local clip and tap away to finish. Each node holds one image or video plus an optional caption. Choosing another attachment replaces the current one. Use the top-right button to enlarge the player and × or Escape to return. Drag the top-left grip to move the node or hold it to edit. Folding a branch pauses hidden clips.
+Long-press or right-click a node, choose **Media → Video**, select a local clip and tap away to finish. Each node holds one image, video or 3D model plus an optional caption. Choosing another attachment replaces the current one. Use the top-right button to enlarge the player and × or Escape to return. Drag the top-left grip to move the node or hold it to edit. Folding a branch pauses hidden clips.
 
-MP4, WebM and MOV clips must be playable by your browser and no larger than 40 MiB each. Downloads retain the 64 MiB total limit including base64 encoding. Clips are embedded in the map. Maps with video use format version 2, with the existing node image field carrying a video Blob locally or a video data URL in downloaded files. Other maps still use version 1. Playback position is temporary.
+MP4, WebM and MOV clips must be playable by your browser and no larger than 40 MiB each. Downloads retain the 64 MiB total limit including base64 encoding. Clips are embedded in the map. Maps with video and no 3D models use format version 2, with the existing node image field carrying a video Blob locally or a video data URL in downloaded files. Maps with 3D models use version 3. Text and image maps still use version 1. Playback position is temporary.
 
 Run `node tests/video.cjs` with the local preview running for a synthetic video round trip.
 
@@ -48,3 +48,15 @@ Open a node for editing and choose **Style → Bullet points** or press Ctrl+Shi
 New child nodes are blank. Select a node and drag the small blue grip opposite the plus to wrap text without changing the font size. Shift-select siblings to adjust their widths together. Double-click the grip to restore automatic sizing. Alt+Enter inserts a line break. Enter saves ordinary text and continues a bullet list.
 
 The optional node property `wrapWidth` records the text column in unscaled pixels. Blank labels use empty text and the placeholder flag, with an optional zero-length mark for inherited formatting. Test with `node tests/width.cjs`.
+
+## Fine detail
+
+Click empty space to clear selection, then point at the detail and scroll to zoom in up to 10,000×. Pinch also works. At maximum zoom, a 0.001 px font on a normal-sized node appears at 10 px. Shrinking the node also shrinks its text.
+
+Click a connector and choose **Stroke**. Drag the slider or enter a width from 0.0001 to 10 px. The thinnest line reaches one screen pixel at maximum zoom and may disappear at ordinary zoom. Run `node tests/detail.cjs` and `node tests/zoom.cjs` with the preview running.
+
+## 3D models
+
+Right-click or long-press a node, choose **Media → 3D**, select a local OBJ or STL file and click away. Tap its thumbnail to open the viewer. Drag to rotate, use the wheel or pinch to zoom, and use Reset to restore the initial view. Escape closes the viewer.
+
+The viewer requires WebGL 2. It renders geometry with a single shaded material. OBJ textures and external material files are ignored. Triangulate concave faces before export. ASCII and binary STL are supported. Each model is limited to 12 MiB and 200,000 triangles. Embedded files count towards the 8 MiB cloud and 64 MiB download limits after base64 encoding. Run `node tests/models.cjs` to test the viewer and file round trip.

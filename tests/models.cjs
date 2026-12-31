@@ -1,0 +1,76 @@
+const {chromium}=require('playwright');
+const fs=require('node:fs/promises');
+const assert=require('node:assert/strict');
+(async()=>{
+  const browser=await chromium.launch({channel:'msedge'});
+  try{
+    const page=await browser.newPage({hasTouch:true,viewport:{width:980,height:720}});
+    page.setDefaultTimeout(6500);
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(process.argv[2] || 'http://127.0.0.1:8791/app/');
+    const at=s=>page.locator(s),click=s=>at(s).click(),key=s=>page.keyboard.press(s);
+    const node=at('.node').nth(1),img=node.locator('img.mesh');
+    const canvas=at('#modelViewer canvas');
+    const open=async()=>{
+      await img.tap();
+      await page.getByText(/Drag to rotate/).waitFor();
+      await page.waitForFunction(()=>document.querySelector('#modelViewer canvas').width>350);
+    };
+    const file=(name,buffer)=>at('#modelFile').setInputFiles({name,buffer,mimeType:'application/octet-stream'});
+    const edit=async()=>{await node.click({button:'right'});await page.getByRole('button',{name:'Media',exact:true}).click();};
+    const obj=Buffer.from(['v -1 0 -1','v 1 0 -1','v 1 0 1','v -1 0 1','v 0 1.8 0',
+      'f 1 2 3 4','f 1 2 5','f 2 3 5','f 3 4 5','f -2 -5 -1'].join('\n'));
+    await at('.node').first().click();await click('#addBtn');await edit();
+    const [picker]=await Promise.all([page.waitForEvent('filechooser'),click('#pickModel')]);
+    await picker.setFiles({name:'Pyramid.obj',mimeType:'application/octet-stream',buffer:obj});
+    await img.waitFor();
+    assert.ok((await img.getAttribute('src')).startsWith('data:image/png'));
+    await file('bad.stl',Buffer.from('not a mesh'));
+    await page.getByText(/Choose an STL/).waitFor();
+    await key('Enter');
+    await page.getByText('Saved on this device',{exact:true}).waitFor();
+    await open();
+    const initial=await canvas.screenshot();
+    if(process.env.MAP_SHOTS) await page.screenshot({path:process.env.MAP_SHOTS+'/mindesigned-model.png'});
+    const transform=()=>at('#world').evaluate(el=>el.style.transform);
+    const before=await transform();
+    await page.mouse.move(400,335);await page.mouse.down();
+    await page.mouse.move(535,425,{steps:5});await page.mouse.up();
+    const rotated=await canvas.screenshot();
+    assert.ok(!initial.equals(rotated),'Rotation must change rendered surface');
+    await page.mouse.wheel(0,-180);
+    await page.waitForTimeout(170);
+    assert.ok(!rotated.equals(await canvas.screenshot()));
+    assert.equal(await transform(),before);
+    await click('[data-orbit=reset]');
+    await key('Escape');
+    await page.reload();await img.waitFor();
+    const [download]=await Promise.all([page.waitForEvent('download'),key('Control+s')]);
+    const doc=JSON.parse(await fs.readFile(await download.path(),'utf8'));
+    assert.equal(doc.version,3);
+    assert.equal(doc.nodeList[1].image.src,'data:model/obj;base64,'+obj.toString('base64'));
+    await edit();await click('#removeImage');await key('Enter');
+    await img.waitFor({state:'detached'});await key('Control+z');await img.waitFor();
+    await page.mouse.click(12,12,{delay:600});await click('#filesButton');
+    await at('#mapFile').setInputFiles({name:'mesh.mindesigned',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))});
+    await click('#confirmOpen');await at('#fileDialog').waitFor({state:'hidden'});await key('Escape');
+    await open();await click('[data-orbit=close]');
+    await edit();
+    const ascii=Buffer.from(['solid facet','facet normal 0 0 1','outer loop',
+      'vertex 0 0 0','vertex 1 0 0','vertex 0 1 0','endloop','endfacet','endsolid facet'].join('\n'));
+    await file('ascii.stl',ascii);
+    await page.waitForFunction(()=>document.querySelector('img.mesh')?.alt==='ascii.stl');
+    const stl=Buffer.alloc(134);
+    stl.writeUInt32LE(1,80);
+    [0,0,0,1,0,0,0,0,1].forEach((v,i)=>stl.writeFloatLE(v,96+4*i));
+    await file('triangle.stl',stl);
+    await page.waitForFunction(()=>document.querySelector('img.mesh')?.alt==='triangle.stl');
+    await key('Enter');await open();
+    await page.setViewportSize({width:390,height:720});
+    await page.waitForFunction(()=>document.querySelector('#modelViewer canvas').clientWidth<390);
+    await page.getByRole('button',{name:'Close model'}).tap();
+    assert.deepEqual(errors,[]);
+    console.log('OBJ, ASCII and binary STL, invalid file, rotation, zoom, close, undo, reload, import and mobile layout passed');
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
