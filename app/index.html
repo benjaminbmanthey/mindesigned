@@ -29,6 +29,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
 #world{position:absolute;left:0;top:0;transform-origin:0 0}
 #links{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 
+#dragGuides{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:44;
+  fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px #fffe)}
+#dragGuides .align{stroke:#eb3458;stroke-width:1.8;stroke-dasharray:.6 4;
+  filter:drop-shadow(0 0 1px white)}
+#dragGuides .spacing{stroke:#008479;stroke-width:1.5}
+
 #errorBanner{
   position:fixed; left:10px; right:10px; top:10px;
   z-index:5000;
@@ -627,6 +633,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   <div id="world">
     <svg id="links" style="overflow:visible"></svg>
   </div>
+  <svg id="dragGuides" aria-hidden="true"></svg>
   <div id="addBtn" aria-label="Add child"></div>
   <button id="widthGrip" hidden aria-label="Adjust node width" title="Drag to wrap text · Double-click for automatic width"></button>
   <button id="heightGrip" hidden aria-label="Adjust node height" title="Drag to adjust height · Double-click for automatic height"></button>
@@ -4286,6 +4293,101 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
             y:side==="up" ? -1 : side==="down" ? 1 : 0};
   }
 
+  // Screen-space guides use the painted bounds, including zoom and rotated
+  // branch labels. No guide geometry is written back to the document.
+  const guides=document.getElementById("dragGuides");
+  function hideGuides(){guides.replaceChildren();}
+  function alignmentGuides(node,tolerance){
+    hideGuides();
+    if(currentDropTargetId) return;
+    const moving=node.el.getBoundingClientRect();
+    if(Math.min(moving.width,moving.height)<4) return;
+    const fixed=[];
+    for(const n of nodes.values()){
+      if(drag.subtreeSet.has(n.id) || !visible(n)) continue;
+      const box=n.el.getBoundingClientRect();
+      if(box.right<0 || box.bottom<0 || box.left>innerWidth || box.top>innerHeight ||
+         Math.min(box.width,box.height)<4) continue;
+      fixed.push(box);
+    }
+    for(const across of [true,false]){
+      // Run the same comparison along each axis. u is the direction of
+      // the line or gap, v is its perpendicular coordinate.
+      const project=b=>across ? {lo:b.left,hi:b.right,a:b.top,b:b.bottom} :
+        {lo:b.top,hi:b.bottom,a:b.left,b:b.right};
+      const m=project(moving), peers=fixed.map(project);
+      const point=(u,v)=>across ? u+" "+v : v+" "+u;
+      function path(type,d){
+        const el=document.createElementNS(linksSvg.namespaceURI,"path");
+        el.setAttribute("class",type+" "+(across ? "horizontal" : "vertical"));
+        el.setAttribute("d",d);
+        guides.append(el);
+      }
+      const anchors=r=>[(r.a+r.b)/2,r.a,r.b];
+      const own=anchors(m);
+      let best=null;
+      const lane=[];
+      for(const r of peers){
+        if(r.lo<m.hi && r.hi>m.lo) continue;
+        const other=anchors(r);
+        for(let i=0;i<3;i++){
+          const error=Math.abs(own[i]-other[i]);
+          if(error>tolerance) continue;
+          // Prefer a shared centre when a similar-sized neighbour also
+          // happens to match an edge within a couple of pixels.
+          const score=error+(i ? 2 : 0);
+          if(!best || score<best.score){
+            best={i,score,v:other[i]};
+          }
+        }
+        if(Math.min(m.b,r.b)-Math.max(m.a,r.a)>=.5*Math.min(m.b-m.a,r.b-r.a)) lane.push(r);
+      }
+      if(best){
+        const {i,v}=best;
+        const aligned=peers.filter(r=>Math.abs(anchors(r)[i]-v)<1);
+        aligned.push(m);
+        aligned.sort((a,b)=>a.lo-b.lo);
+        // Break centre lines at the labels to keep the text unobscured.
+        let cursor=aligned[0].lo-13,d="";
+        for(const r of aligned){
+          if(!i && r.lo>cursor) d+="M"+point(cursor,v)+"L"+point(r.lo,v);
+          if(!i) cursor=Math.max(cursor,r.hi);
+        }
+        d+="M"+point(cursor,v)+"L"+point(Math.max(...aligned.map(r=>r.hi))+13,v);
+        path("align",d);
+      }
+      if(lane.length<2) continue;
+      lane.push(m);
+      lane.sort((a,b)=>a.lo-b.lo);
+      const index=lane.indexOf(m);
+      let match=null;
+      for(let j=Math.max(0,index-2);j<=Math.min(index,lane.length-3);j++){
+        const [a,b,c]=lane.slice(j,j+3);
+        const first=b.lo-a.hi,second=c.lo-b.hi;
+        const error=Math.abs(first-second);
+        if(Math.min(first,second)<10 || error>tolerance || (match && match.error<=error)) continue;
+        if(Math.min(a.b,b.b,c.b)<=Math.max(a.a,b.a,c.a)) continue;
+        match={a,b,c,error};
+      }
+      if(!match) continue;
+      const {a,b,c}=match;
+      const farSide=across ? "down" : "right",nearSide=across ? "up" : "left";
+      const far=Math.max(a.b,b.b,c.b)+(node.addSide===farSide ? 38 : 13);
+      const near=Math.min(a.a,b.a,c.a)-(node.addSide===nearSide ? 38 : 13);
+      const v=far<(across ? innerHeight : innerWidth)-5 ? far : near;
+      if(v<5) continue;
+      for(const [l,r] of [[a.hi,b.lo],[b.hi,c.lo]]){
+        let d="M"+point(l,v)+"L"+point(r,v);
+        for(const end of [l,r]){
+          const tip=end+(end===l ? 4 : -4);
+          d+="M"+point(tip,v-3)+"L"+point(end,v)+"L"+point(tip,v+3);
+          d+="M"+point(end,v-5)+"L"+point(end,v+5);
+        }
+        path("spacing",d);
+      }
+    }
+  }
+
   function wireNode(node){
     let pressStart=null, suppressClick=false, lastTouch=-Infinity, touchFold=-Infinity;
     function cancelHold(){
@@ -4421,10 +4523,12 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 
       positionAdd();
       redraw();
+      alignmentGuides(node,e.pointerType==="touch" ? 6 : 4);
     });
 
     node.el.addEventListener("pointerup",(e)=>{
       if(pressStart?.id!==e.pointerId) return;
+      hideGuides();
       if(pressStart.styling){pressStart=null;return;}
       const rename=node.el.classList.contains("renameReady");
       cancelHold();
@@ -4477,8 +4581,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       pressStart=null;
     });
 
-    node.el.addEventListener("pointercancel",e=>{
+    function cancelNodeDrag(e){
       if(pressStart?.id!==e.pointerId) return;
+      hideGuides();
       cancelHold();
       if(pressStart.styling) closeShapes(false);
       pressStart=null;
@@ -4496,7 +4601,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         redraw();
       }
       if(pendingDrag && pendingDrag.nodeId===node.id) pendingDrag=null;
-    });
+    }
+    node.el.addEventListener("pointercancel",cancelNodeDrag);
+    node.el.addEventListener("lostpointercapture",cancelNodeDrag);
   }
 
   // All four menus share one disclosure model. Only the active group is exposed.
