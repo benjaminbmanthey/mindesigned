@@ -255,7 +255,7 @@ path.link{
 #widthGrip:active::before,#heightGrip:active::before{background:#3175ce}
 #world .node.wrapped{width:max(var(--media-width,0px),var(--wrap-width));max-width:none}
 #world .node.wrapped [contenteditable]{min-width:0;max-width:100%}
-#world.atoms .node.atom.wrapped{min-width:var(--atom-fit,0px);max-width:none}
+#world [data-look=atoms].node.atom.wrapped{min-width:var(--atom-fit,0px);max-width:none}
 #addBtn, #deleteBtn{
   position:fixed;
   box-sizing:border-box;
@@ -382,14 +382,14 @@ path.link{
 .node.droptarget .cloudFace{filter:drop-shadow(0 0 5px #327fe3)}
 .node[data-shape="cloud"].imageBare{padding:0;filter:none}
 .node.imageBare .cloudFace{display:none}
-#world.cartoon .node{
+#world [data-look=cartoon].node{
   --node-bg:var(--route-colour,#80d338);font-weight:800;color:#090909
 }
-#world.cartoon .node.inked{
+#world [data-look=cartoon].node.inked{
   background:transparent;border-color:transparent;border-radius:20%;box-shadow:none;
   padding:max(13px,var(--safe-y,0px)) max(20px,var(--safe-x,0px));
 }
-#world.cartoon .node.inked.hub{padding:max(19px,var(--safe-y,0px)) max(26px,var(--safe-x,0px))}
+#world [data-look=cartoon].node.inked.hub{padding:max(19px,var(--safe-y,0px)) max(26px,var(--safe-x,0px))}
 .inkFace{
   position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;
   fill:var(--node-fill,var(--node-bg));stroke:var(--node-border);stroke-width:var(--node-border-w);
@@ -397,129 +397,129 @@ path.link{
 }
 .selected .inkFace{filter:drop-shadow(0 0 4px #5688c7)}
 .droptarget .inkFace{filter:drop-shadow(0 0 5px #327fe3)}
-#world.subway .node{--node-border:var(--route-colour,#243043)}
-#world.subway .node.station{
+#world [data-look=subway].node{--node-border:var(--route-colour,#243043)}
+#world [data-look=subway].node.station{
   font-size:14px;border:0;border-bottom:22px solid transparent;
   padding:3px 6px;background-clip:padding-box;border-radius:5px;
 }
-#world.subway .station::before{
+#world [data-look=subway].station::before{
   content:"";position:absolute;left:50%;bottom:-11px;transform:translate(-50%,50%);
   width:11px;height:11px;border:3px solid var(--node-border);border-radius:50%;background:white
 }
-#world.subway .station.hub::before{box-shadow:0 0 0 2px white,0 0 0 4px #243043}
-#world:is(.subway,.cartoon) path.link{stroke-linejoin:round;stroke-linecap:round;vector-effect:none}
+#world [data-look=subway].station.hub::before{box-shadow:0 0 0 2px white,0 0 0 4px #243043}
+path.link:is([data-look=subway],[data-look=cartoon]){stroke-linejoin:round;stroke-linecap:round;vector-effect:none}
 /* Branch uses the normal centre shape unless the user picks a different one. */
-#world.branching .node:not(.branchRoot){
+#world [data-look=branching].node:not(.branchRoot){
   transform:translate(-50%,-50%) rotate(var(--tilt,0rad)) scale(var(--node-scale,1));
   font-weight:500;
 }
-#world.branching .node.twig{
+#world [data-look=branching].node.twig{
   background:var(--node-fill,transparent);padding:4px 7px;border:0;
   border-radius:6px;box-shadow:none;
 }
-#world.branching .node.twig:is(.selected,.editing,.droptarget){
+#world [data-look=branching].node.twig:is(.selected,.editing,.droptarget){
   box-shadow:0 0 0 2px var(--limb);background:var(--node-fill,#fff);
 }
-#world.branching .node.twig.droptarget{box-shadow:0 0 0 4px var(--limb)}
+#world [data-look=branching].node.twig.droptarget{box-shadow:0 0 0 4px var(--limb)}
 /* Circles grow with the label, without changing saved sizes or manual styles. */
-#world.atoms .node.atom{
+#world [data-look=atoms].node.atom{
   --diameter:68px;--wrap:92px;--inset:11px;
   border-radius:50%;aspect-ratio:1;align-content:center;
   padding:max(var(--inset),var(--circle-pad,0px));font:500 13px/1.16 system-ui;
   min-width:max(calc(var(--diameter) - 2 * var(--inset)),var(--atom-fit,0px));
   max-width:var(--wrap);text-wrap:balance;
 }
-#world.atoms .node.atom[data-level="core"]{
+#world [data-look=atoms].node.atom[data-level="core"]{
   --diameter:154px;--wrap:144px;--inset:22px;--node-bg:#5b77fa;
   font-size:27px;font-weight:500;
 }
-#world.atoms .node.atom[data-level="group"]{
+#world [data-look=atoms].node.atom[data-level="group"]{
   --diameter:116px;--wrap:84px;--inset:16px;font-size:16px;
 }
-#world.atoms .atom[data-tone="gold"]{--node-bg:#ffbd00}
-#world.atoms .atom[data-tone="green"]{--node-bg:#00c58b}
-#world.atoms .atom[data-tone="peach"]{--node-bg:#ffe1cd;--diameter:80px}
-#world.atoms .atom[data-tone="mint"]{--node-bg:#affadd;--diameter:80px}
-#world.atoms .node.atom[data-tone]{--node-border:transparent}
-#world.atoms .node.atom:not(.filled):is([data-level="core"],[data-level="group"]){color:white}
-#world.atoms .node.atom:has(ul){--wrap:160px;--inset:22px}
+#world [data-look=atoms].atom[data-tone="gold"]{--node-bg:#ffbd00}
+#world [data-look=atoms].atom[data-tone="green"]{--node-bg:#00c58b}
+#world [data-look=atoms].atom[data-tone="peach"]{--node-bg:#ffe1cd;--diameter:80px}
+#world [data-look=atoms].atom[data-tone="mint"]{--node-bg:#affadd;--diameter:80px}
+#world [data-look=atoms].node.atom[data-tone]{--node-border:transparent}
+#world [data-look=atoms].node.atom:not(.filled):is([data-level="core"],[data-level="group"]){color:white}
+#world [data-look=atoms].node.atom:has(ul){--wrap:160px;--inset:22px}
 @font-face{
   font-family:"Patrick Hand";src:url("../assets/PatrickHand-Regular.ttf") format("truetype");font-display:swap
 }
-[data-preset=mudmap]{
+:root{
   --hand:"Patrick Hand","Segoe Print",cursive;
   --sketch:51% 49% 46% 54% / 55% 48% 52% 45%;
 }
-#world.mudmap .node{font:400 29px/1.04 var(--hand);-webkit-text-stroke:.55px}
-#world.mudmap .node.branchRoot{font-size:46px;-webkit-text-stroke:1px;max-width:360px}
-#world.mudmap .node font{-webkit-text-stroke:0}
-#world.mudmap .branchRoot.mudDefault:not(.filled):not(.editing){
+#world [data-look=mudmap].node{font:400 29px/1.04 var(--hand);-webkit-text-stroke:.55px}
+#world [data-look=mudmap].node.branchRoot{font-size:46px;-webkit-text-stroke:1px;max-width:360px}
+#world [data-look=mudmap].node font{-webkit-text-stroke:0}
+#world [data-look=mudmap].branchRoot.mudDefault:not(.filled):not(.editing){
   background:transparent;color:var(--canvas-ink,var(--node-text));border-color:transparent
 }
-#world.mudmap .branchRoot.mudDefault{padding:5px 10px;border-radius:12px}
-#world.mudmap .mudDefault:not(.branchRoot){
+#world [data-look=mudmap].branchRoot.mudDefault{padding:5px 10px;border-radius:12px}
+#world [data-look=mudmap].mudDefault:not(.branchRoot){
   border-radius:var(--sketch);padding:max(11px,var(--safe-y)) max(20px,var(--safe-x));
 }
-#world.mudmap .mudDefault:nth-child(3n){--sketch:47% 53% 55% 45% / 52% 56% 44% 48%}
-#world.mudmap .mudDefault:nth-child(3n+1){--sketch:56% 44% 51% 49% / 46% 51% 49% 54%}
-#world.mudmap .mudDefault:not(.branchRoot)::before,
-[data-preset=mudmap] .fan .categories button::before{
+#world [data-look=mudmap].mudDefault:nth-child(3n){--sketch:47% 53% 55% 45% / 52% 56% 44% 48%}
+#world [data-look=mudmap].mudDefault:nth-child(3n+1){--sketch:56% 44% 51% 49% / 46% 51% 49% 54%}
+#world [data-look=mudmap].mudDefault:not(.branchRoot)::before,
+.fan[data-look=mudmap] .categories button::before{
   content:"";position:absolute;pointer-events:none;inset:-2px -1px -3px -3px;
   border:1px solid var(--node-border);border-radius:49% 51% 48% 52% / 54% 46% 54% 46%;
   box-shadow:-3px 3px 0 -1px var(--node-border);transform:rotate(-2deg)
 }
-#world.mudmap .mudDefault:nth-child(even)::before{transform:rotate(2deg)}
-[data-preset=mudmap] .fan{
+#world [data-look=mudmap].mudDefault:nth-child(even)::before{transform:rotate(2deg)}
+.fan[data-look=mudmap]{
   --round:var(--sketch);--panel-round:30px 38px 29px 41px / 31px 27px 37px 29px;
   --hub:white
 }
-[data-preset=mudmap] .fan :is(.menuGrip,.options){
+.fan[data-look=mudmap] :is(.menuGrip,.options){
   box-shadow:-3px 3px 0 var(--node-border);font-family:var(--hand);font-size:17px
 }
-[data-preset=mudmap] :is(#mapTools,#textTools,#shapeTools,#lineTools).fan .categories button{
+:is(#mapTools,#textTools,#shapeTools,#lineTools).fan[data-look=mudmap] .categories button{
   position:relative;font:400 14px/1 var(--hand);box-shadow:none;letter-spacing:0
 }
-[data-preset=mudmap] .fan .categories button[aria-expanded=true]{outline:2px solid var(--node-border);outline-offset:3px}
-[data-preset=mudmap] :is(#mapTools,#textTools,#shapeTools,#lineTools).fan .options button:where(:not([data-theme],#fontButton,#fontList *)){
+.fan[data-look=mudmap] .categories button[aria-expanded=true]{outline:2px solid var(--node-border);outline-offset:3px}
+:is(#mapTools,#textTools,#shapeTools,#lineTools).fan[data-look=mudmap] .options button:where(:not([data-theme],#fontButton,#fontList *)){
   font-family:var(--hand)
 }
-[data-preset=mudmap] #mapTools.fan #fileActions button{font-size:16px}
-[data-preset=mudmap] .fan .stems{stroke-linecap:round}
-#world.timeline .node{
+#mapTools.fan[data-look=mudmap] #fileActions button{font-size:16px}
+.fan[data-look=mudmap] .stems{stroke-linecap:round}
+#world [data-look=timeline].node{
   --node-border:var(--time-colour,#143673);--node-border-w:2.5px;
   color:#515866;font:italic 600 17px/1.2 system-ui;
 }
-#world.timeline .node[data-time=event]{font-size:21px;--node-border-w:3px}
-#world.timeline .node[data-time=title]{
+#world [data-look=timeline].node[data-time=event]{font-size:21px;--node-border-w:3px}
+#world [data-look=timeline].node[data-time=title]{
   --node-bg:#4878d3;--node-border-w:4px;--node-radius:18px;
   font:700 26px/1.15 system-ui
 }
-#world.timeline .node[data-time=title]:not(.filled){color:white}
-#world.timeline .node:not(.imageBare):is(:not([data-shape]),[data-shape=""]){padding:5px 14px}
-#world.timeline .node[data-time=title]:not(.imageBare):is(:not([data-shape]),[data-shape=""]){padding:30px 22px}
+#world [data-look=timeline].node[data-time=title]:not(.filled){color:white}
+#world [data-look=timeline].node:not(.imageBare):is(:not([data-shape]),[data-shape=""]){padding:5px 14px}
+#world [data-look=timeline].node[data-time=title]:not(.imageBare):is(:not([data-shape]),[data-shape=""]){padding:30px 22px}
 /* Folding must not change the column width and displace pinned topics. */
-#world.timeline .node.collapsed::after{
+#world [data-look=timeline].node.collapsed::after{
   position:absolute;left:calc(100% + 4px);top:50%;transform:translateY(-50%);
   color:var(--canvas-ink,#515866);pointer-events:none
 }
-#world.timeline .timeLink{stroke-linecap:round;stroke-linejoin:round;vector-effect:none}
-[data-preset=timeline] .fan{
+#world [data-look=timeline].timeLink{stroke-linecap:round;stroke-linejoin:round;vector-effect:none}
+.fan[data-look=timeline]{
   --one:#497ad4;--two:#82b93d;--three:#f58a00;--four:#00afd9;--round:12px;
   --panel-round:12px;--rim:2.5px;--hub:#4878d3;--outline:#143673;
 }
-[data-preset=timeline] .fan .menuGrip{border-radius:10px;color:white}
-[data-preset=timeline] .fan .categories button{font-style:italic}
-#world.starburst .node:not(.branchRoot){
+.fan[data-look=timeline] .menuGrip{border-radius:10px;color:white}
+.fan[data-look=timeline] .categories button{font-style:italic}
+#world [data-look=starburst].node:not(.branchRoot){
   --node-border:var(--limb);
   --node-bg:color-mix(in srgb,var(--limb) 8%,white);
 }
-#world.starburst .node.branchRoot:not(.imageBare):is(:not([data-shape]),[data-shape=""]){
+#world [data-look=starburst].node.branchRoot:not(.imageBare):is(:not([data-shape]),[data-shape=""]){
   padding:20px 25px;font-size:19px;--node-border:#393659;--node-border-w:3px;
 }
-#world.starburst .node.branchRoot:not(.selected):not(.imageBare):is(:not([data-shape]),[data-shape=""]){
+#world [data-look=starburst].node.branchRoot:not(.selected):not(.imageBare):is(:not([data-shape]),[data-shape=""]){
   box-shadow:0 0 0 5px #fff,0 0 0 7px #77719980,0 5px 18px #27265420;
 }
-#world.branching .twig:not(.selected,.editing,.droptarget,.filled){color:var(--canvas-ink,var(--node-text))}
+#world [data-look=branching].twig:not(.selected,.editing,.droptarget,.filled){color:var(--canvas-ink,var(--node-text))}
 #mapTools.fan > #themes{width:min(278px,100%)}
 #themeCollection{grid-column:1/-1;position:relative;min-width:0}
 #themeCollection summary{cursor:pointer;padding:8px 10px;font-weight:600;touch-action:manipulation}
@@ -534,18 +534,18 @@ path.link{
 #themeCollection[open] #themeName{display:none}
 #themeCollection:not([open]) summary svg{display:none}
 #themeCollection[open] summary svg{width:62px;height:38px;pointer-events:none}
-[data-preset=presentation] #themeCollection svg{background:white;border-radius:6px}
+.fan[data-look=presentation] #themeCollection svg{background:white;border-radius:6px}
 .themeGrid{position:relative;height:258px;isolation:isolate}
-#mapTools.fan #themeCollection button{
+:is(#mapTools,#textTools).fan #themeCollection button{
   position:absolute;box-sizing:border-box;width:59px;height:59px;min-width:0;min-height:0;
   left:calc(50% + var(--x));top:calc(50% + var(--y));transform:translate(-50%,-50%);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   border:2px solid var(--sample);border-radius:50%;background:var(--node-bg);color:var(--node-text);
   padding:0;font:600 10px/1.1 system-ui;letter-spacing:-.2px
 }
-#mapTools.fan #themeCollection button[data-theme=presentation]{font-size:8.4px}
-#mapTools.fan #themeCollection button:hover{background:color-mix(in srgb,var(--sample) 10%,var(--node-bg))}
-#mapTools.fan #themeCollection button[aria-pressed=true]{
+:is(#mapTools,#textTools).fan #themeCollection button[data-theme=presentation]{font-size:8.4px}
+:is(#mapTools,#textTools).fan #themeCollection button:hover{background:color-mix(in srgb,var(--sample) 10%,var(--node-bg))}
+:is(#mapTools,#textTools).fan #themeCollection button[aria-pressed=true]{
   background:color-mix(in srgb,var(--sample) 18%,var(--node-bg));
   box-shadow:0 0 0 1px var(--node-bg),0 0 0 2px var(--sample)
 }
@@ -601,38 +601,38 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 .fan .categories button:nth-child(3){--accent:var(--three)}
 .fan .categories button:nth-child(4){--accent:var(--four)}
 .fan .menuGrip{border:var(--rim) solid var(--outline);box-sizing:border-box;background:var(--hub,var(--node-bg))}
-[data-preset=structure] .fan{--round:10px;--panel-round:10px}
-[data-preset=structure] .fan :is(.menuGrip,.options button){border-radius:9px}
-[data-preset=branching] .fan,[data-preset=starburst] .fan{
+.fan[data-look=structure]{--round:10px;--panel-round:10px}
+.fan[data-look=structure] :is(.menuGrip,.options button){border-radius:9px}
+.fan[data-look=branching],.fan[data-look=starburst]{
   --one:#e3243c;--two:#079c62;--three:#863eaa;--four:#008ccc
 }
-[data-preset=branching] .fan{--round:16px 16px 45% 18%;--panel-round:18px}
-[data-preset=branching] .fan:is(#mapTools,#lineTools,#textTools,#shapeTools) :is(.categories button,.options){
+.fan[data-look=branching]{--round:16px 16px 45% 18%;--panel-round:18px}
+.fan[data-look=branching]:is(#mapTools,#lineTools,#textTools,#shapeTools) :is(.categories button,.options){
   border-width:0 0 4px;box-shadow:0 2px 10px #17223524
 }
-[data-preset=starburst] .fan{--outline:#393659;--wash:9%}
-[data-preset=starburst] .fan .menuGrip{box-shadow:0 0 0 3px white,0 0 0 5px #77719999}
-[data-preset=cartoon] .fan{
+.fan[data-look=starburst]{--outline:#393659;--wash:9%}
+.fan[data-look=starburst] .menuGrip{box-shadow:0 0 0 3px white,0 0 0 5px #77719999}
+.fan[data-look=cartoon]{
   --one:#ff9a04;--two:#00b8e6;--three:#ff418e;--four:#ffe23d;
   --hub:#80d338;--rim:4px;--wash:100%;--round:27% 16% 32% 20% / 18% 31% 22% 28%;
   --panel-round:23px 15px 26px 17px / 17px 23px 16px 25px;--ink:#090909
 }
-[data-preset=cartoon] .fan .categories button:where(:nth-child(even)){--round:15% 32% 20% 27% / 28% 18% 30% 19%}
-[data-preset=cartoon] .fan .menuGrip{border-radius:36% 54% 38% 47%}
-[data-preset=cartoon] .fan .options{box-shadow:0 3px 0 #090909}
-[data-preset=subway] .fan{
+.fan[data-look=cartoon] .categories button:where(:nth-child(even)){--round:15% 32% 20% 27% / 28% 18% 30% 19%}
+.fan[data-look=cartoon] .menuGrip{border-radius:36% 54% 38% 47%}
+.fan[data-look=cartoon] .options{box-shadow:0 3px 0 #090909}
+.fan[data-look=subway]{
   --one:#0086c7;--two:#ed9400;--three:#16ad75;--four:#ad4bd6;
   --rim:3px;--panel-round:12px;--outline:#243043
 }
-[data-preset=subway] .fan .menuGrip{box-shadow:0 0 0 2px white,0 0 0 4px #243043}
-[data-preset=atoms] .fan{
+.fan[data-look=subway] .menuGrip{box-shadow:0 0 0 2px white,0 0 0 4px #243043}
+.fan[data-look=atoms]{
   --one:#ffbd00;--two:#00c58b;--three:#ffe1cd;--four:#affadd;
   --hub:#5b77fa;--outline:#5b77fa;--wash:100%;--ink:transparent;--rim:1px
 }
-[data-preset=atoms] .fan .menuGrip{color:white}
-[data-preset=atoms] .fan .options{box-shadow:0 2px 12px #17223526,inset 0 3px var(--active)}
-[data-preset=atoms] .fan .categories button{box-shadow:none}
-[data-preset=atoms] .fan .categories button,[data-preset=cartoon] .fan .categories button{--symbol:#111}
+.fan[data-look=atoms] .menuGrip{color:white}
+.fan[data-look=atoms] .options{box-shadow:0 2px 12px #17223526,inset 0 3px var(--active)}
+.fan[data-look=atoms] .categories button{box-shadow:none}
+.fan[data-look=atoms] .categories button,.fan[data-look=cartoon] .categories button{--symbol:#111}
 .fan .categories button:first-child,.fan .categories button:last-child,
 .fan .categories button:has(+[hidden]){margin-top:44px}
 :is(#mapTools,#textTools,#shapeTools,#lineTools).fan .categories button{
@@ -658,7 +658,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 .fan .categories .reuse svg{overflow:visible}
 #shapeTools.fan .categories .reuse svg{width:27px;height:21px}
 :is(#mapTools,#textTools,#shapeTools,#lineTools).fan [hidden],
-:is(#shapeTools,#lineTools).fan .categories button[hidden]{display:none}
+:is(#shapeTools,#lineTools,#textTools).fan .categories button[hidden]{display:none}
 :is(#mapTools,#textTools,#shapeTools,#lineTools).fan > .options{
   position:absolute;box-sizing:border-box;width:max-content;max-width:100%;
   border:var(--rim) solid var(--ink,var(--active));border-radius:var(--panel-round);padding:6px;
@@ -683,6 +683,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   display:grid;grid-template-columns:1fr 1fr
 }
 #textTools.fan #fontButton{width:min(135px,36vw)}
+#textTools.fan:has(#branchButton:not([hidden])){width:min(344px,calc(100vw - 16px))}
+#textTools.fan:has(#branchButton:not([hidden])) .categories button{width:min(61px,18vw);height:min(61px,18vw)}
+#branchButton{--accent:var(--two)}
+#textTools.fan #branchPanel{width:min(278px,100%);text-align:center}
+#textTools.fan #inheritTheme{font-size:13px;padding:8px 12px}
 #textTools.fan #textMore{width:100%}
 #textTools.fan #fontPanel{padding:2px}
 #textTools.fan #fontList{height:min(160px,20vh,var(--list-room,160px))}
@@ -834,7 +839,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     <button data-icon="font" id="moreTools" aria-controls="textMore" aria-expanded="false">Font</button>
     <button data-icon="colour" id="colourButton" aria-controls="textColours" aria-expanded="false">Colour</button>
     <button data-icon="insert" id="insertButton" aria-controls="insertPanel" aria-expanded="false">Media</button>
+    <button id="branchButton" data-icon="theme" aria-controls="branchPanel" aria-expanded="false">Theme</button>
   </section>
+  <div id="branchPanel" class="options" hidden>
+    <button id="inheritTheme">Inherit parent theme</button>
+  </div>
   <div id="typeStyles" class="options" hidden>
     <div class="row">
     <button data-cmd="bold" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button>
@@ -1158,7 +1167,21 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   PRESETS.subway={...PRESETS.clarity,name:"Subway",connectorStyle:"elbow",
     css:{...PRESETS.clarity.css,"--link-w":"5px","--shadow":"transparent","--node-text":"#1d2a37"}};
   const usesRadialLayout=key=>key==="mudmap" || key==="branching" || key==="starburst" || key==="atoms";
+  // Preset variables are local to the node or menu. Explicit node styles win.
+  const lookRules=document.createElement("style");
+  lookRules.textContent=Object.entries(PRESETS).map(([key,p])=>
+    `:where([data-look="${key}"]){${Object.entries(p.css).map(([k,v])=>k+":"+v).join(";")}}`).join("\n");
+  document.head.append(lookRules);
   let currentPresetKey = "clarity";
+  function branchChoice(n){return editing?.node===n ? editing.choice : n.branchTheme;}
+  function lookOf(n){
+    while(n){
+      const key=branchChoice(n);
+      if(key) return key;
+      n=nodes.get(n.parentId);
+    }
+    return currentPresetKey;
+  }
   let canvasColour=null;
   function paintCanvas(){
     const preset=PRESETS[currentPresetKey].css;
@@ -1187,6 +1210,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     bezierCurv = p.bezierCurv;
     currentPresetKey = key;
     document.documentElement.dataset.preset=key;
+    for(const bar of menus) bar.dataset.look=key;
     paintCanvas();
     constrainMenus();
     if(world.classList.contains("cartoon") && key!=="cartoon"){
@@ -1201,11 +1225,6 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     world.classList.toggle("timeline",key==="timeline");
     world.classList.toggle("atoms",key==="atoms");
     world.classList.toggle("mudmap",key==="mudmap");
-    if(key==="mudmap" && !document.fonts.check('26px "Patrick Hand"')){
-      document.fonts.load('26px "Patrick Hand"').then(()=>{
-        if(currentPresetKey==="mudmap"){redraw();positionAdd();constrainMenus();}
-      }).catch(()=>{}); // Offline fallback uses local handwriting fonts.
-    }
     world.classList.toggle("starburst",key==="starburst");
     if(!usesRadialLayout(key)){
       for(const n of nodes.values()){
@@ -1450,7 +1469,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const index=new Map(), incoming=new Map();
     let root=null;
     for(const n of nodeList){
-      fields(n,"id text fill appearance placeholder marks image x y sizeScale wrapWidth minHeight isRoot addSide manual parentId children collapsed sides");
+      fields(n,"id text fill appearance branchTheme placeholder marks image x y sizeScale wrapWidth minHeight isRoot addSide manual parentId children collapsed sides");
+      if("branchTheme" in n) check(!n.isRoot && typeof n.branchTheme==="string" &&
+        Object.hasOwn(PRESETS,n.branchTheme) && n.branchTheme!=="starburst");
       if("minHeight" in n) check(numberIn(n.minHeight,0,10000));
       if("wrapWidth" in n) check(numberIn(n.wrapWidth,32,10000));
       check(typeof n.id==="string" && /^[1-9]\d*$/.test(n.id) && Number(n.id)<=nextId && !index.has(n.id));
@@ -2158,7 +2179,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 
   function serializeState(){
     const nodeList=[...nodes.values()].map(n=>({
-      id:n.id, text:n.text, wrapWidth:n.wrapWidth, minHeight:n.minHeight, fill:n.fill, appearance:n.appearance, placeholder:!!n.placeholder, marks:n.marks || [], image:n.image || null,
+      id:n.id, text:n.text, wrapWidth:n.wrapWidth, minHeight:n.minHeight, fill:n.fill, appearance:n.appearance, branchTheme:n.branchTheme, placeholder:!!n.placeholder, marks:n.marks || [], image:n.image || null,
       x:n.x, y:n.y, sizeScale:n.sizeScale,
       isRoot:n.isRoot,
       addSide:n.addSide,
@@ -2198,7 +2219,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       world.appendChild(el);
 
       const node={
-        id:nd.id, text:nd.text, wrapWidth:nd.wrapWidth, minHeight:nd.minHeight, fill:nd.fill || null, appearance:nd.appearance, placeholder:nd.placeholder, marks:nd.marks || [], image:nd.image || null, x:nd.x, y:nd.y, el,
+        id:nd.id, text:nd.text, wrapWidth:nd.wrapWidth, minHeight:nd.minHeight, fill:nd.fill || null, appearance:nd.appearance, branchTheme:nd.branchTheme, placeholder:nd.placeholder, marks:nd.marks || [], image:nd.image || null, x:nd.x, y:nd.y, el,
         isRoot:!!nd.isRoot, sizeScale:nd.sizeScale ?? 1,
         addSide:nd.addSide || "right",
         manual:!!nd.manual,
@@ -2369,7 +2390,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const r=Math.min(w,h,radius);
     const dx=Math.cos(angle), dy=Math.sin(angle);
     const shape=node.el.classList.contains("imageBare") ? "" : node.el.dataset.shape;
-    if(shape==="oval" || (currentPresetKey==="mudmap" && !node.isRoot && node.el.classList.contains("mudDefault")) || (currentPresetKey==="atoms" && node.el.classList.contains("atom"))){
+    if(shape==="oval" || (node.el.dataset.look==="mudmap" && !node.isRoot && node.el.classList.contains("mudDefault")) || (node.el.dataset.look==="atoms" && node.el.classList.contains("atom"))){
       const t=1/Math.hypot(dx/w,dy/h);
       return {x:node.x+t*dx,y:node.y+t*dy};
     }
@@ -2675,7 +2696,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     child.addSide = parent.addSide;
 
     layoutAndSettleNow();
-    if(currentPresetKey==="timeline" || currentPresetKey==="mudmap" || currentPresetKey==="starburst" || currentPresetKey==="atoms"){
+    if(["timeline","mudmap","starburst","atoms"].includes(lookOf(parent))){
       const box=child.el.getBoundingClientRect();
       if(box.left<6 || box.right>innerWidth-6 || box.top<6 || box.bottom>innerHeight-6) recenter();
     }
@@ -3110,10 +3131,12 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       renderShape(item.node,item.appearance);
       renderFill(item.node,item.fill);
     }
-    const css=getComputedStyle(document.documentElement);
+    const css=getComputedStyle(node.el);
     const current=items.find(item=>item.node===node);
-    shapeFill.value=current.fill || css.getPropertyValue("--node-bg").trim();
-    shapeBorder.value=current.appearance.border || css.getPropertyValue("--node-border").trim();
+    const defaults=PRESETS[lookOf(node)].css;
+    const colour=name=>hex(css.getPropertyValue(name).trim()) ? css.getPropertyValue(name).trim() : defaults[name];
+    shapeFill.value=current.fill || colour("--node-bg");
+    shapeBorder.value=current.appearance.border || colour("--node-border");
     syncShade(shapeFill);
     syncShade(shapeBorder);
     const theme=css.getPropertyValue("--node-radius").trim()==="999px" ? "pill" : "rounded";
@@ -3212,9 +3235,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   strokePixels.addEventListener("keydown",e=>{if(e.key==="Enter") closeLineTools(true);});
   function updateLineTools(source){
     const styles=[...lineEdit.roots].map(lineStyle);
-    const css=getComputedStyle(document.documentElement);
+    const key=lookOf(nodes.get([...lineEdit.roots].at(-1).parent));
+    const css=getComputedStyle(lineTools);
     const limb=nodes.get([...lineEdit.roots].at(-1).child).branch;
-    lineColour.value=styles.at(-1).colour || limb?.colour || getComputedStyle(world).getPropertyValue("--link").trim();
+    lineColour.value=styles.at(-1).colour || limb?.colour || css.getPropertyValue("--link").trim();
     syncShade(lineColour);
     const defaultWidth=parseFloat(css.getPropertyValue("--link-w"));
     const value=styles.at(-1).width || defaultWidth;
@@ -3222,9 +3246,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(source!==strokeRange) strokeRange.value=Math.log10(value);
     for(const button of lineTools.querySelectorAll("button[data-route],button[data-width],button[data-pattern],button[data-arrow]")){
       const d=button.dataset;
-      const active=styles.every(style=>d.route===(style.route || connectorStyle) ||
+      const active=styles.every(style=>d.route===(style.route || PRESETS[key].connectorStyle) ||
         Number(d.width)===(style.width || defaultWidth) || d.pattern===(style.pattern || "solid") ||
-        d.arrow===(style.arrow || (currentPresetKey==="mudmap" ? "child" : "none")));
+        d.arrow===(style.arrow || (key==="mudmap" ? "child" : "none")));
       button.setAttribute("aria-pressed",String(active));
     }
     redraw();
@@ -3400,10 +3424,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       ribbon.setAttribute("d",pathFor(left.concat(right.reverse()))+"Z");
       linksSvg.appendChild(ribbon);
     }
+    path.branchFrame=frame;
     appendConnector(path,edge,style,colour,width);
   }
 
-  function starFrame(origin,angle,depth,size,manual,rootSize,extra,count){
+  function starFrame(origin,angle,depth,size,manual,rootSize,extra,count,currentPresetKey){
     const radius=currentPresetKey==="atoms"
       ? Math.max((depth===1 ? rootSize.w : origin.width)/2+size.w/2+(depth===1 ? 68 : 48),
           depth===1 ? 32*count : 38*(count-1))
@@ -3416,7 +3441,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const y=manual ? manual.y : origin.y+Math.sin(angle)*(radius*aspect+extra);
     return {x,y,angle,tilt:0,tip:{x,y,width:size.w}};
   }
-  function drawSpoke(edge,parent,node,depth,colour,style){
+  function drawSpoke(edge,parent,node,depth,colour,style,currentPresetKey){
     const p=projected(parent),c=projected(node);
     const angle=Math.atan2(c.y-p.y,c.x-p.x);
     const start=pointOnPill(p,angle),end=pointOnPill(c,angle+Math.PI);
@@ -3446,13 +3471,14 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     path.setAttribute("d",d);
     appendConnector(path,edge,style);
   }
-  function prepareAtoms(root){
+  function prepareAtoms(root,nodes){
     // Each main group has one pastel satellite. Other leaves use fine grey rings.
     const stack=[[root,0,0,0]],circles=[];
     while(stack.length){
       const [n,depth,group,index]=stack.pop();
       if(!visible(n)) continue;
       const el=n.el;
+      if(el.dataset.look!=="atoms") continue;
       const circle=!el.dataset.shape && !n.image && !el.querySelector("img,video");
       el.classList.toggle("atom",circle);
       if(circle){
@@ -3521,14 +3547,14 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       // Carry hand-placed topics too, even those hidden by a fold.
       for(const member of subtreeIds(id)){
         const n=nodes.get(member);
-        if(n.manual) Object.assign(n,moveTopic(n,event.branch,anchors.get(id),root.y));
+        if(n.manual) Object.assign(n,moveTopic(n,event.branch,anchors.get(id),projected(root).y));
       }
     }
     redraw();
     commitState();
   }
   // Project the saved tree onto two lanes without changing its positions or ordering.
-  function drawTimeline(){
+  function drawTimeline(nodes,edges){
     const root=[...nodes.values()].find(n=>n.isRoot);
     if(!root) return;
     const events=["#497ad4","#89bf3f","#f58a00","#16833b","#00afd9"];
@@ -3537,13 +3563,13 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const groups=[];
     root.el.dataset.time="title";
     const children=n=>n.collapsed ? [] : n.children.map(id=>nodes.get(id)).filter(visible);
-    const sorting=drag?.timeline;
+    const sorting=drag?.timeline?.root.id===root.id ? drag.timeline : null;
     const ordered=sorting?.preview?.map(id=>nodes.get(id)) || children(root);
     ordered.forEach((event,i)=>{
       const group=[],stack=[[event,0]];
       while(stack.length){
         const [n,level]=stack.pop();
-        n.el.dataset.time=level ? "topic" : "event";
+        if(n.el.dataset.look==="timeline") n.el.dataset.time=level ? "topic" : "event";
         n.el.style.setProperty("--time-colour",(level ? topics : events)[i%events.length]);
         group.push({n,level});
         for(const child of children(n).reverse()) stack.push([child,level+1]);
@@ -3604,6 +3630,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         }
         const path=document.createElementNS(linksSvg.namespaceURI,"path");
         path.setAttribute("class","link timeLink");
+        path.dataset.look="timeline";
         path.id="edge-"+n.id;
         path.setAttribute("d",d);
         path.style.setProperty("--link",colour);
@@ -3622,7 +3649,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }
     positionAdd();
   }
-  function drawBranches(){
+  function drawBranches(nodes,edges,currentPresetKey){
     const atoms=currentPresetKey==="atoms";
     const mud=currentPresetKey==="mudmap";
     const star=mud || atoms || currentPresetKey==="starburst";
@@ -3630,10 +3657,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const root=[...nodes.values()].find(n=>n.isRoot);
     if(!root) return;
     const incoming=new Map(edges.map(edge=>[edge.child,edge]));
-    if(atoms) prepareAtoms(root);
+    if(atoms) prepareAtoms(root,nodes);
     const sizes=new Map();
     for(const n of nodes.values()){
       if(!visible(n)) continue;
+      if(n.el.dataset.look!==currentPresetKey) continue;
       n.el.classList.toggle("branchRoot",n.isRoot);
       const sketch=mud && !n.el.dataset.shape && !n.el.classList.contains("imageBare") && !n.image &&
         !n.el.querySelector("img,video") && !n.el.style.getPropertyValue("--node-border-w") && !n.el.style.getPropertyValue("--node-border");
@@ -3675,7 +3703,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         const spread=depth===1 ? 1.38 : Math.min(1.55,.53*(siblings.length-1));
         const fan=siblings.length>1 ? (siblings.indexOf(n)/(siblings.length-1)-.5)*spread : 0;
         let direction;
-        if(atoms && radial) direction=sideAngles[firstSide]+(count===4 ? -3*Math.PI/4 : 0)+i*2*Math.PI/count;
+        if(depth===1 && root.parentId){
+          // A local radial theme grows away from the incoming path.
+          const spread=Math.min(Math.PI*1.32,(count-1)*.85);
+          direction=root.outward+(count===1 ? 0 : (i/(count-1)-.5)*spread);
+        }else if(atoms && radial) direction=sideAngles[firstSide]+(count===4 ? -3*Math.PI/4 : 0)+i*2*Math.PI/count;
         else if(atoms) direction=angle+(count===1 ? 0 : (i/(count-1)-.5)*Math.min(2.5,.84*(count-1)));
         else if(star && radial) direction=sideAngles[firstSide]+i*2*Math.PI/count+(mud && count>=5 ? .2 : 0);
         else if(star) direction=angle+(count===1 ? 0 : (i/(count-1)-.5)*Math.min(2,.78*(count-1)));
@@ -3686,7 +3718,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         const size=sizes.get(n.id),boxed=!n.el.classList.contains("twig");
         let frame,bounds;
         for(let extra=0;extra<=480;extra+=32){
-          frame=star ? starFrame(origin,direction,depth,size,n.manual ? n : null,rootSize,extra,count)
+          frame=star ? starFrame(origin,direction,depth,size,n.manual ? n : null,rootSize,extra,count,currentPresetKey)
             : branchFrame(origin,direction,depth,size,n.manual ? n : null,boxed,rootSize,extra);
           bounds=labelBounds(frame,size);
           if(n.manual || !occupied.some(other=>overlapRect(bounds,other))) break;
@@ -3697,7 +3729,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         n.el.style.top=frame.y+"px";
         n.el.style.setProperty("--tilt",frame.tilt+"rad");
         n.el.style.setProperty("--limb",colour);
-        if(star) drawSpoke(edge,parent,n,depth,colour,style);
+        if(star) drawSpoke(edge,parent,n,depth,colour,style,currentPresetKey);
         else drawLimb(edge,origin,frame,depth,colour,style);
         grow(n,frame.tip,direction,depth+1,colour);
       });
@@ -3741,7 +3773,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     svg.firstChild.setAttribute("d",inkOutlines[index].replace(/-?\d+/g,
       value=>(value*(axis++%2 ? h : w)/100).toFixed(2)));
   }
-  function colourRoutes(){
+  function colourRoutes(nodes,edges,currentPresetKey){
     const metro=currentPresetKey==="subway";
     const palette=metro ? ["#0086c7","#f39c05","#16ad75","#ad4bd6","#e23a53","#00acae"]
       : ["#ff9a04","#00b8e6","#ff418e","#ffe23d","#ac84ff","#46dbae"];
@@ -3751,6 +3783,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const stack=[[root,metro ? "#243043" : "#80d338"]];
     while(stack.length){
       const [n,colour]=stack.pop();
+      if(n.el.dataset.look!==currentPresetKey) continue;
       n.el.classList.toggle("hub",n.isRoot);
       n.el.classList.toggle("station",metro && !n.el.dataset.shape && !n.image &&
         !n.el.style.getPropertyValue("--node-border-w"));
@@ -3789,10 +3822,89 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       if(el.style.display!=="none" && ["oval","cloud"].includes(el.dataset.shape)) fitOutline(el);
     }
     linksSvg.innerHTML="";
-    if(currentPresetKey==="timeline"){drawTimeline();raiseArrows();return;}
-    if(usesRadialLayout(currentPresetKey)){drawBranches();raiseArrows();return;}
+    const mixed=[...nodes.values()].some(n=>branchChoice(n));
+    if(mixed){
+      paintRegions([...nodes.values()].find(n=>n.isRoot));
+    }else{
+      for(const n of nodes.values()){
+        setLook(n,currentPresetKey);
+        if(n.branch && !usesRadialLayout(currentPresetKey) && currentPresetKey!=="timeline"){
+          delete n.branch;
+          render(n);
+        }
+      }
+      paintRegion(currentPresetKey,nodes,edges);
+    }
+    raiseArrows();
+    positionAdd();
+  }
+  function paintRegion(key,nodes,edges){
+    if(key==="timeline") drawTimeline(nodes,edges);
+    else if(usesRadialLayout(key)) drawBranches(nodes,edges,key);
+    else drawRegular(nodes,edges,key);
+  }
+  let handReady;
+  function setLook(n,key){
+    if(n.el.dataset.look===key) return;
+    delete n.el.dataset.time;
+    n.el.dataset.look=key;
+    n.el.classList.remove("inked","station","twig","atom","mudDefault","hub","branchRoot");
+    n.el.querySelector(":scope > .inkFace")?.remove();
+    if(key==="mudmap" && !document.fonts.check('26px "Patrick Hand"')){
+      handReady ??= document.fonts.load('26px "Patrick Hand"').then(()=>{
+        redraw();constrainMenus();
+      }).catch(()=>{});
+    }
+  }
+  // Each region owns its outgoing edges. The joining node is a leaf in
+  // its parent's layout and the origin of its own local coordinate system.
+  function paintRegions(root){
+    const incoming=new Map(edges.map(edge=>[edge.child,edge]));
+    const pending=[root];
+    while(pending.length){
+      const anchor=pending.pop(),key=branchChoice(anchor) || currentPresetKey;
+      const offset=projected(anchor);
+      const dx=offset.x-anchor.x,dy=offset.y-anchor.y;
+      const local=new Map(),lines=[],stack=[anchor];
+      while(stack.length){
+        const n=stack.pop();
+        const first=n===anchor,boundary=!first && branchChoice(n);
+        const copy={...n,isRoot:first,children:boundary || n.collapsed ? [] : n.children,
+          x:n.x+(n.manual && !first ? 0 : dx),y:n.y+(n.manual && !first ? 0 : dy)};
+        if(first && n.parentId){
+          const parent=projected(nodes.get(n.parentId));
+          copy.outward=Math.atan2(copy.y-parent.y,copy.x-parent.x);
+        }
+        local.set(n.id,copy);
+        if(!first){
+          lines.push(incoming.get(n.id));
+          delete copy.branch;
+        }
+        if(boundary){
+          setLook(n,branchChoice(n));
+          pending.push(n);
+        }
+        else{
+          setLook(n,key);
+          if(!n.collapsed) for(const id of n.children) stack.push(nodes.get(id));
+        }
+        if(!usesRadialLayout(key) && key!=="timeline" && !first){
+          const parent=local.get(n.parentId);
+          copy.branch={x:copy.x,y:copy.y,tilt:0,angle:Math.atan2(copy.y-parent.y,copy.x-parent.x)};
+          n.el.style.left=copy.x+"px";
+          n.el.style.top=copy.y+"px";
+        }
+      }
+      paintRegion(key,local,lines);
+      for(const copy of local.values()){
+        if(!copy.isRoot) nodes.get(copy.id).branch=copy.branch;
+      }
+    }
+  }
 
-    if(currentPresetKey==="cartoon" || currentPresetKey==="subway") colourRoutes();
+  function drawRegular(nodes,edges,currentPresetKey){
+    const connectorStyle=PRESETS[currentPresetKey].connectorStyle;
+    if(currentPresetKey==="cartoon" || currentPresetKey==="subway") colourRoutes(nodes,edges,currentPresetKey);
     const rectsById = new Map();
     for(const [id,n] of nodes){
       if(n.el.style.display==="none") continue;
@@ -3813,6 +3925,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 
       const style=lineStyle(e);
       path.id="edge-"+c.id;
+      if(currentPresetKey!==document.documentElement.dataset.preset || currentPresetKey==="subway" || currentPresetKey==="cartoon")
+        path.dataset.look=currentPresetKey;
       if(currentPresetKey==="subway") path.style.setProperty("--link",c.el.style.getPropertyValue("--route-colour"));
       if(style.colour) path.style.setProperty("--link",style.colour);
       if(style.width) path.style.setProperty("--link-w",style.width+"px");
@@ -3848,7 +3962,6 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       }
       appendConnector(path,e,style);
     }
-    raiseArrows();
   }
   // Use the displayed route for direction, including bends and tapered limbs.
   // Separate polygons leave the invisible selection stroke unchanged.
@@ -3856,7 +3969,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const length=path.getTotalLength();
     if(length<3) return;
     const css=getComputedStyle(path);
-    const parent=nodes.get(edge.parent),child=nodes.get(edge.child);
+    const parent=projected(nodes.get(edge.parent)),child=nodes.get(edge.child);
+    const currentPresetKey=lookOf(nodes.get(edge.parent));
     const weight=style.width || width || parseFloat(css.strokeWidth) || 2;
     let start=1,end=1;
     if(currentPresetKey==="subway" && !style.route){
@@ -3867,7 +3981,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }
     if(currentPresetKey==="branching"){
       // Branch runs under the caption and starts inside the central node.
-      const frame=child.branch;
+      const frame=path.branchFrame || child.branch;
       end=Math.hypot(frame.tip.x-frame.start.x,frame.tip.y-frame.start.y)+2;
       if(parent.isRoot){
         const size=measure(parent);
@@ -4101,6 +4215,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   function showPanel(panel){
     closeFonts();
     if(panel!==insertPanel) linkRow.hidden=true;
+    if(panel?.id==="branchPanel"){
+      panel.prepend(collection);
+      collection.open=true;
+      updateBranchChoices();
+    }
     revealGroup(tools,panel);
     placeTools();
   }
@@ -4133,7 +4252,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 
   // Geometry only. Never follow OBJ material/texture references or load external assets.
   const modelTypes=["model/stl","model/obj"];
-  const modelLimit=12*MiB, maxTriangles=200000;
+  const modelLimit=40*MiB, maxTriangles=800000;
   const isModel=item=>modelTypes.includes(media.get(item?.src)?.type);
   const previews=new WeakMap();
   const modelFile=document.getElementById("modelFile");
@@ -4146,14 +4265,21 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const stl=blob.type==="model/stl";
     const count=stl && data.byteLength>=84 ? bytes.getUint32(80,true) : 0;
     const binary=count && 84+count*50===data.byteLength;
-    const points=[];
+    if(binary) check(count<=maxTriangles);
+    let points=new Float32Array(binary ? count*9 : 9000),used=0;
     const low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity];
     function vertex(x,y,z){
-      check(points.length<maxTriangles*9);
-      points.push(x,stl ? z : y,stl ? -y : z);
+      check(used<maxTriangles*9);
+      if(used===points.length){
+        const larger=new Float32Array(Math.min(maxTriangles*9,used*2));
+        larger.set(points);
+        points=larger;
+      }
+      points[used++]=x;
+      points[used++]=stl ? z : y;
+      points[used++]=stl ? -y : z;
     }
     if(binary){
-      check(count<=maxTriangles);
       for(let i=0;i<count;i++){
         for(let j=96+50*i;j<132+50*i;j+=12){
           vertex(bytes.getFloat32(j,true),bytes.getFloat32(j+4,true),bytes.getFloat32(j+8,true));
@@ -4162,7 +4288,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }else{
       const text=new TextDecoder().decode(data);
       check(!text.includes("\0") && (!stl || /^\s*solid\b/i.test(text)));
-      const coords=[];
+      let coords=new Float32Array(9000),vertices=0;
       let start=0;
       while(start<text.length){
         const nl=text.indexOf("\n",start);
@@ -4175,15 +4301,23 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
           const xyz=args.slice(0,3).map(Number);
           check(xyz.length===3 && xyz.every(Number.isFinite));
           if(stl) vertex(...xyz);
-          else{check(coords.length<maxTriangles*3);coords.push(xyz);}
+          else{
+            check(vertices<maxTriangles*3);
+            if(vertices*3===coords.length){
+              const larger=new Float32Array(Math.min(maxTriangles*9,coords.length*2));
+              larger.set(coords);
+              coords=larger;
+            }
+            coords.set(xyz,vertices++*3);
+          }
         }else if(!stl && command==="f"){
           check(args.length>=3);
           const face=args.map(arg=>{
             const index=Number(arg.split("/",1)[0]);
             check(Number.isInteger(index) && index!==0);
-            const xyz=coords[index>0 ? index-1 : coords.length+index];
-            check(xyz);
-            return xyz;
+            const offset=index>0 ? index-1 : vertices+index;
+            check(offset>=0 && offset<vertices);
+            return coords.subarray(offset*3,offset*3+3);
           });
           for(let i=2;i<face.length;i++){
             vertex(...face[0]);vertex(...face[i-1]);vertex(...face[i]);
@@ -4191,7 +4325,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         }
       }
     }
-    check(points.length && points.length%9===0);
+    check(used && used%9===0);
+    points=points.subarray(0,used);
     for(let i=0;i<points.length;i++){
       const k=i%3,v=points[i];
       check(Number.isFinite(v) && Math.abs(v)<1e30);
@@ -4200,7 +4335,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const centre=low.map((v,i)=>(v+high[i])/2);
     const radius=Math.hypot(...high.map((v,i)=>v-centre[i]));
     check(radius>0);
-    const mesh=new Float32Array(points.length);
+    const mesh=points;
     for(let i=0;i<mesh.length;i++) mesh[i]=(points[i]-centre[i%3])/radius;
     let area=false;
     for(let i=0;i<mesh.length && !area;i+=9){
@@ -4304,7 +4439,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }catch(error){
       if(editing!==session) return;
       statusText.textContent=error.message==="webgl" ? "3D viewing requires WebGL 2." :
-        "Choose an STL or OBJ mesh up to 12 MiB and 200,000 triangles.";
+        "Choose an STL or OBJ mesh up to 40 MiB and 800,000 triangles.";
       placeTools();
     }
   });
@@ -4540,7 +4675,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     editing.image=image;
     displayImage(editing.field.parentElement,image);
     imageOptions(image);
-    statusText.textContent="";
+    statusText.textContent=isModel(image) && media.get(image.src).size>=6*MiB ?
+      "This model exceeds cloud storage limits. Use Files → Download to keep a copy." : "";
     redraw();
     placeTools();
   }
@@ -4816,7 +4952,13 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   tools.addEventListener("click",e=>{
     const button=e.target.closest("button");
     if(!editing || !button) return;
-    if(button===fontButton){
+    if(button.dataset.theme || button.id==="inheritTheme"){
+      editing.choice=button.dataset.theme;
+      redraw();
+      updateBranchChoices();
+      placeTools();
+    }
+    else if(button===fontButton){
       if(fontPanel.hidden) openFonts();
       else{closeFonts();focusDraft();placeTools();}
     }
@@ -4846,6 +4988,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(!node || editing || !isEditMode || drag || pendingDrag || plus.down || ptrs.size) return;
     cancelPendingUndo();
     selectNode(node.id,selectedIds.has(node.id) ? selectedIds : [node.id]);
+    const branchButton=document.getElementById("branchButton");
+    document.getElementById("branchPanel").hidden=true;
+    branchButton.hidden=node.isRoot;
+    if(node.isRoot) branchButton.removeAttribute("aria-controls");
+    else branchButton.setAttribute("aria-controls","branchPanel");
     const field=document.createElement("div");
     field.setAttribute("aria-multiline","true");
     field.contentEditable="true";
@@ -4853,7 +5000,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     field.setAttribute("role","textbox");
     field.enterKeyHint="done";
     renderLabel(field,node);
-    editing={field,finish,node,originalSizes:new Map(),patch:{},fill:node.fill,image:node.image || null,originalImage:node.image};
+    editing={field,finish,node,choice:node.branchTheme,originalSizes:new Map(),patch:{},fill:node.fill,image:node.image || null,originalImage:node.image};
     statusText.textContent="";
     linkRow.hidden=true;
     imageOptions(node.image);
@@ -4893,6 +5040,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
           member.el.style.setProperty("--node-scale",original);
         }else if(member.sizeScale!==original) resized=true;
       }
+      const themeChanged=save && editing.choice!==node.branchTheme;
+      if(themeChanged) node.branchTheme=editing.choice;
+      if(tools.contains(collection)) themes.prepend(collection);
       const groupChanged=save && selectedIds.size>1 && styleSiblings(editing);
       editing=null;
       tools.hidden=true;
@@ -4904,7 +5054,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       renderFill(node,node.fill);
       node.el.classList.remove("editing");
       renderLabel(node.el,node);
-      if(changed || groupChanged || resized){
+      if(changed || groupChanged || resized || themeChanged){
         layoutAndSettleNow();
         commitState();
       }else redraw();
@@ -5167,7 +5317,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
           return {id,x:n.x,y:n.y,manual:n.manual,projected:n.branch};
         });
         const root=nodes.get(node.parentId);
-        if(currentPresetKey==="timeline" && root.isRoot && root.children.length>1 &&
+        if(lookOf(root)==="timeline" && (root.isRoot || root.branchTheme) && root.children.length>1 &&
            Math.abs(e.clientX-drag.startX)>=Math.abs(e.clientY-drag.startY)){
           drag.timeline=beginEventDrag(root,drag.roots);
         }else for(const id of drag.roots){
@@ -5339,6 +5489,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }
   }
   function arrangeFan(bar,viewTop,height){
+    const local=bar===tools ? editing?.node : bar===shapeTools ? shapeEdit?.node :
+      bar===lineTools && lineEdit ? nodes.get([...lineEdit.roots].at(-1)?.parent) : null;
+    const theme=lookOf(local);
+    bar.dataset.look=theme;
     const stems=bar.querySelector(".stems");
     const width=bar.offsetWidth;
     const middle=width/2;
@@ -5354,7 +5508,6 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     for(const button of bar.querySelectorAll(".categories button:not([hidden])")){
       const x=button.offsetLeft+button.offsetWidth/2,y=button.offsetTop+button.offsetHeight/2;
       const accent=getComputedStyle(button).getPropertyValue("--accent");
-      const theme=currentPresetKey;
       const ink=theme==="timeline" ? "#801b85" : theme==="cartoon" ? "#090909" : theme==="atoms" ? "#999da1" : accent;
       const weight=theme==="cartoon" ? 6 : theme==="subway" ? 5 : 2;
       const start="M"+middle+" 104 ";
@@ -5575,7 +5728,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(value===canvasColour) return;
     canvasColour=value;
     paintCanvas();
-    if(currentPresetKey==="mudmap" || currentPresetKey==="timeline") redraw();
+    redraw();
     autosave();
   }
   document.getElementById("canvasColour").addEventListener("input",e=>setCanvasColour(e.target.value));
@@ -5641,10 +5794,19 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     button.prepend(themePreview(button.dataset.theme));
     button.addEventListener("pointerenter",()=>showPreview(button.dataset.theme));
     button.addEventListener("focus",()=>showPreview(button.dataset.theme));
-    button.addEventListener("pointerleave",()=>showPreview(currentPresetKey));
-    button.addEventListener("blur",()=>showPreview(currentPresetKey));
+    button.addEventListener("pointerleave",()=>showPreview(lookOf(editing?.node)));
+    button.addEventListener("blur",()=>showPreview(lookOf(editing?.node)));
   });
   collection.addEventListener("toggle",()=>constrainMenus());
+  function updateBranchChoices(){
+    const key=lookOf(editing.node);
+    showPreview(key);
+    document.getElementById("themeName").textContent=PRESETS[key].name;
+    for(const button of choices) button.setAttribute("aria-pressed",String(button.dataset.theme===key));
+    const inherit=document.getElementById("inheritTheme");
+    inherit.setAttribute("aria-pressed",String(!editing.choice));
+    inherit.textContent="Inherit parent theme · "+PRESETS[lookOf(nodes.get(editing.node.parentId))].name;
+  }
   function refreshMapTools(){
     showPreview(currentPresetKey);
     document.getElementById("themeName").textContent=PRESETS[currentPresetKey].name;

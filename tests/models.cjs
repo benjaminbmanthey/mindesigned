@@ -70,6 +70,25 @@ const assert=require('node:assert/strict');
     await page.setViewportSize({width:390,height:720});
     await page.waitForFunction(()=>document.querySelector('#modelViewer canvas').clientWidth<390);
     await page.getByRole('button',{name:'Close model'}).tap();
+    // Use a synthetic binary STL near 40 MiB with one visible triangle.
+    page.setDefaultTimeout(30000);
+    await page.setViewportSize({width:980,height:720});
+    await edit();
+    const large=Buffer.alloc(84+800000*50);
+    stl.copy(large);
+    large.writeUInt32LE(800000,80);
+    await file('large.stl',large);
+    await page.waitForFunction(()=>document.querySelector('img.mesh')?.alt==='large.stl');
+    await page.getByText(/This model exceeds cloud storage/).waitFor();
+    await key('Enter');await open();await click('[data-orbit=close]');
+    const [saved]=await Promise.all([page.waitForEvent('download'),key('Control+s')]);
+    const size=(await fs.stat(await saved.path())).size;
+    assert.ok(size>50*1024*1024 && size<64*1024*1024);
+    await page.mouse.click(12,12,{delay:600});await click('#filesButton');
+    await at('#mapFile').setInputFiles(await saved.path());
+    await click('#confirmOpen');await at('#fileDialog').waitFor({state:'hidden'});await key('Escape');
+    await open();await click('[data-orbit=close]');
+    console.log('800,000 triangle STL opened, downloaded and reimported',size);
     assert.deepEqual(errors,[]);
     console.log('OBJ, ASCII and binary STL, invalid file, rotation, zoom, close, undo, reload, import and mobile layout passed');
   }finally{await browser.close();}

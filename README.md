@@ -61,6 +61,12 @@ New child nodes are blank. Select a node and drag the small blue grip opposite t
 
 The optional node property `wrapWidth` records the text column in unscaled pixels. Blank labels use empty text and the placeholder flag, with an optional zero-length mark for inherited formatting. Test with `node tests/width.cjs`.
 
+## Branch themes
+
+Long-press or right-click a child node and select **Theme**. Choose a preview to restyle that branch, then tap away to save or press Escape to cancel. New descendants follow the branch. An explicit theme farther down the path stays in effect until you choose **Inherit parent theme** there. Use the background menu for the map-wide theme and canvas colour.
+
+Each branch controls the lines leading to its children. The line into the branch still belongs to its parent. Local radial layouts fan away from the incoming path. Hand-placed nodes can be moved if different layouts crowd one another. Run `node tests/branch-themes.cjs` to check theme switching, overrides, inheritance and persistence.
+
 ## Themed menus
 
 Long-press empty space and choose **Theme** to change the map and its floating menus together. The map, text, shape and connector menus use the active theme’s outlines, colours and line styles. The circular theme picker keeps its layout so you can compare themes without closing it. Menu styling follows the saved map theme and adds no new file settings.
@@ -77,4 +83,4 @@ Click a connector and choose **Stroke**. Drag the slider or enter a width from 0
 
 Right-click or long-press a node, choose **Media → 3D**, select a local OBJ or STL file and click away. Tap its thumbnail to open the viewer. Drag to rotate, use the wheel or pinch to zoom, and use Reset to restore the initial view. Escape closes the viewer.
 
-The viewer requires WebGL 2. It renders geometry with a single shaded material. OBJ textures and external material files are ignored. Triangulate concave faces before export. ASCII and binary STL are supported. Each model is limited to 12 MiB and 200,000 triangles. Embedded files count towards the 8 MiB cloud and 64 MiB download limits after base64 encoding. Run `node tests/models.cjs` to test the viewer and file round trip.
+The viewer requires WebGL 2. It renders geometry with a single shaded material. OBJ textures and external material files are ignored. Triangulate concave faces before export. ASCII and binary STL are supported. Each model is limited to 40 MiB and 800,000 triangles. Embedded files count towards the 8 MiB cloud and 64 MiB download limits after base64 encoding. Run `node tests/models.cjs` to test the viewer and file round trip.
