@@ -17,7 +17,7 @@ Hover over a parent or select one parent and hold Ctrl. Each wheel notch up open
 
 Drag a node in Edit mode to see dotted guides when its centre or edges line up with other visible nodes. Teal arrows mark matching gaps between three nodes in a row or column. The guides leave placement under your control and disappear when you release or cancel. Hold Shift to use the existing movement constraints.
 
-Long-press an empty area of the map and choose **Theme**. Expand **Themes** to see nine circular choices with miniature map previews. Tap a circle to apply a theme or the centre to collapse the collection. Wave is the new name for Clarity. Existing files keep the key `clarity`. Cartoon uses bold outlines and a colour for each main branch. Subway uses coloured routes and circular stops. Both keep existing node positions and respect custom styling. Dense routes can overlap, so drag nodes in Edit mode to adjust spacing.
+Long-press an empty area of the map and choose **Design**. Expand **Style** to see eight circular choices with miniature map previews. Tap a circle to apply a theme or the centre to collapse the collection. Wave is the new name for Clarity. Existing files keep the key `clarity`. Cartoon uses bold outlines and a colour for each main branch. Subway uses coloured routes and circular stops. Both keep existing node positions and respect custom styling. Dense routes can overlap, so drag nodes in Edit mode to adjust spacing.
 
 Each colour panel pairs hue on the left with lightness on the right. The circular swatch opens the device colour picker.
 
@@ -27,21 +27,21 @@ With the preview running at http://127.0.0.1:8791/app/ and Playwright and Edge a
 
 ## Timeline and theme previews
 
-Choose **Theme → Themes → Timeline**. The main topic sits at the start of a horizontal arrow. Its children become events in sibling order, alternating above and below the line. Further descendants stack outwards and indent by level. Drag an event horizontally to reorder it. Other events move into place as you cross the halfway point between columns. Release to save the order or use Ctrl+Z to undo. Reordering returns events to the automatic lanes and carries their topics along, including folded and hand-placed topics. Start a drag vertically for free positioning. The layout is calculated for display and files store the theme key `timeline`.
+Choose **Design → Style → Timeline**. The main topic sits at the start of a horizontal arrow. Its children become events in sibling order, alternating above and below the line. Further descendants stack outwards and indent by level. Drag an event horizontally to reorder it. Other events move into place as you cross the halfway point between columns. Release to save the order or use Ctrl+Z to undo. Reordering returns events to the automatic lanes and carries their topics along, including folded and hand-placed topics. Start a drag vertically for free positioning. The layout is calculated for display and files store the theme key `timeline`.
 
 Hover over or focus a theme to enlarge its sample in the centre without applying it. Tap a choice to apply it while keeping the menu open. Tap the centre to collapse the picker. Run `node tests/timeline.cjs` and `node tests/collection.cjs` with the preview running.
 
 ## Mud Map
 
-Choose **Theme → Themes → Mud Map** to arrange branches around a handwritten title. Hand-placed nodes keep their positions. Curved arrows point to children by default. Explicit connector settings take priority. The long-press menus share the lettering and ink outlines. Files use the theme key `mudmap`. Older Starburst files still open with their original style, but Starburst is no longer offered in the picker.
+Choose **Design → Style → Mud Map** to arrange branches around a handwritten title. Hand-placed nodes keep their positions. Curved arrows point to children by default. Explicit connector settings take priority. The long-press menus share the lettering and ink outlines. Files use the theme key `mudmap`. Older Starburst files still open with their original style, but Starburst is no longer offered in the picker.
 
 Serve `assets/PatrickHand-Regular.ttf` alongside the editor. The bundled Patrick Hand typeface is licensed under the SIL Open Font License in `assets/PatrickHand-OFL.txt`. Run `node tests/mudmap.cjs` to check the sample layout, folding and file compatibility.
 
-Run `node tests/landing-preview.mjs` for the isolated landing study at http://127.0.0.1:8798/ and local editor at /app/. The preview runs the same editor code with a sample map and no storage in a sandboxed frame. Restart it after editor changes. The production landing page is independent.
+Run `node tests/landing-preview.mjs` for the isolated landing study at http://127.0.0.1:8798/ and local editor at /app/. Drag a topic to move its branch a short distance, or tap to fold it. Older Presentation maps still render in the editor. The preview runs the same editor code with a sample map and no storage in a sandboxed frame. Restart it after editor changes. The production landing page is independent.
 
 ## Glow and saved views
 
-Choose **Theme → Themes → Glow** for a luminous hexagonal centre, coloured branch hubs and fine illuminated connectors. Glow keeps the Atoms radial layout and manual positions. The existing `atoms` file key also applies Glow to previously saved maps and individual branches. Recentre fits the visible map after opening on a different screen.
+Choose **Design → Style → Glow** for a luminous hexagonal centre, coloured branch hubs and fine illuminated connectors. Glow keeps the Atoms radial layout and manual positions. The existing `atoms` file key also applies Glow to previously saved maps and individual branches. Recentre fits the visible map after opening on a different screen.
 
 The optional file field `view` stores scale and panX/panY in CSS pixels relative to the viewport centre. Visibility is rebuilt from each node's collapsed flag. Run `node tests/atoms.cjs` to check circle layout, nested folds and camera restoration.
 
@@ -83,13 +83,13 @@ Turn on **Repeat** to paint several nodes, or hold Shift while applying the brus
 
 ## Branch themes
 
-Long-press or right-click a child node and select **Theme**. Choose a preview to restyle that branch, then tap away to save or press Escape to cancel. New descendants follow the branch. An explicit theme farther down the path stays in effect until you choose **Inherit parent theme** there. Use the background menu for the map-wide theme and canvas colour.
+Long-press or right-click a child node and select **Design**. Choose a preview to restyle that branch, then tap away to save or press Escape to cancel. New descendants follow the branch. An explicit theme farther down the path stays in effect until you choose **Inherit parent theme** there. Use the background menu for the map-wide theme and canvas colour.
 
 Each branch controls the lines leading to its children. The line into the branch still belongs to its parent. Local radial layouts fan away from the incoming path. Hand-placed nodes can be moved if different layouts crowd one another. Run `node tests/branch-themes.cjs` to check theme switching, overrides, inheritance and persistence.
 
 ## Themed menus
 
-Long-press empty space and choose **Theme** to change the map and its floating menus together. The map, text, shape and connector menus use the active theme’s outlines, colours and line styles. The circular theme picker keeps its layout so you can compare themes without closing it. Menu styling follows the saved map theme and adds no new file settings.
+Long-press empty space and choose **Design** to change the map and its floating menus together. The map, text, shape and connector menus use the active theme’s outlines, colours and line styles. The circular theme picker keeps its layout so you can compare themes without closing it. Menu styling follows the saved map theme and adds no new file settings.
 
 Run `node tests/menus.cjs` and `node tests/menu-themes.cjs` with the local preview running.
 

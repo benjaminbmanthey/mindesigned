@@ -52,7 +52,7 @@ const assert=require('node:assert/strict');
     const [d]=await Promise.all([p.waitForEvent('download'),key('Control+s')]);
     const doc=JSON.parse(await fs.readFile(await d.path(),'utf8'));
     assert.equal(doc.nodeList[1].branchTheme,'timeline');assert.equal(doc.nodeList[5].branchTheme,undefined);
-    for(const theme of ['atoms','branching','clarity','subway','presentation','mudmap','cartoon']){
+    for(const theme of ['atoms','branching','clarity','subway','mudmap','cartoon']){
       await choose(4,theme);
       assert.equal(await look(6),theme);
       assert.equal(await at('.timeMark').count(),2);
@@ -69,7 +69,7 @@ const assert=require('node:assert/strict');
     assert.equal(await at('#branchButton').isVisible(),false);
     assert.equal(await at('#branchPanel').isVisible(),false);await key('Escape');
     await p.mouse.click(25,25,{delay:650});await click('#themeButton');await click('#themeCollection summary');
-    for(const theme of ['atoms','branching','subway','timeline','presentation','cartoon','clarity']){
+    for(const theme of ['atoms','branching','subway','timeline','cartoon','clarity']){
       await click('[data-theme='+theme+']');
       assert.equal(await look(4),'cartoon');
       assert.equal(await look(1),'timeline');

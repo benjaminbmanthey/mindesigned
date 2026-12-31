@@ -14,7 +14,7 @@ const assert=require('node:assert/strict');
     await menu.waitFor();await p.mouse.up();
     await p.click('#themeButton');await p.click('#themeCollection summary');
     const looks=new Set();
-    for(const theme of ['clarity','structure','presentation','branching','mudmap','subway','atoms','timeline','cartoon']){
+    for(const theme of ['clarity','structure','branching','mudmap','subway','atoms','timeline','cartoon']){
       await p.click('[data-theme='+theme+']');
       assert.ok(await p.isVisible('#themes'));
       const style=await p.locator('.fan .categories button:first-child').evaluateAll(buttons=>buttons.map(b=>{
@@ -34,13 +34,13 @@ const assert=require('node:assert/strict');
       await p.click('#themeButton');
       if(!await p.isVisible('[data-theme=clarity]')) await p.click('#themeCollection summary');
     }
-    assert.equal(looks.size,9);
+    assert.equal(looks.size,8);
     await p.keyboard.press('Escape');
     await p.locator('.node').first().click({delay:620});
     await p.click('#insertButton');
     assert.equal(await p.locator('#insertPanel').evaluate(el=>getComputedStyle(el).borderTopWidth),'4px');
     assert.deepEqual(errors,[]);
     assert.equal(await p.isVisible('#errorBanner'),false);
-    console.log('Nine distinct themes, live switching, four menu styles and long-press Media passed');
+    console.log('Eight distinct themes, live switching, four menu styles and long-press Media passed');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

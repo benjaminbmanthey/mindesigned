@@ -569,7 +569,6 @@ html[data-preset=atoms] #viewport{--canvas-ink:#f6ffff}
   border:2px solid var(--sample);border-radius:50%;background:var(--node-bg);color:var(--node-text);
   padding:0;font:600 10px/1.1 system-ui;letter-spacing:-.2px
 }
-:is(#mapTools,#textTools).fan #themeCollection button[data-theme=presentation]{font-size:8.4px}
 :is(#mapTools,#textTools).fan #themeCollection button:hover{background:color-mix(in srgb,var(--sample) 10%,var(--node-bg))}
 :is(#mapTools,#textTools).fan #themeCollection button[aria-pressed=true]{
   background:color-mix(in srgb,var(--sample) 18%,var(--node-bg));
@@ -578,7 +577,7 @@ html[data-preset=atoms] #viewport{--canvas-ink:#f6ffff}
 .themeGrid svg{width:35px;height:21px}
 .themeGrid::before{
   content:"";position:absolute;inset:0;pointer-events:none;
-  background:repeating-conic-gradient(from -1deg,#8889 0deg 2deg,transparent 2deg 40deg);
+  background:repeating-conic-gradient(from -1deg,#8889 0deg 2deg,transparent 2deg 45deg);
   mask:radial-gradient(circle,black 70px,transparent 71px)
 }
 [data-theme=clarity]{--sample:#3a98ce}
@@ -896,10 +895,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     <button data-icon="font" id="moreTools" aria-controls="textMore" aria-expanded="false">Font</button>
     <button data-icon="colour" id="colourButton" aria-controls="textColours" aria-expanded="false">Colour</button>
     <button data-icon="insert" id="insertButton" aria-controls="insertPanel" aria-expanded="false">Media</button>
-    <button id="branchButton" data-icon="theme" aria-controls="branchPanel" aria-expanded="false">Theme</button>
+    <button id="branchButton" data-icon="theme" aria-controls="branchPanel" aria-expanded="false">Design</button>
   </section>
   <div id="branchPanel" class="options" hidden>
-    <button id="inheritTheme">Inherit parent theme</button>
+    <button id="inheritTheme">Inherit parent style</button>
   </div>
   <div id="typeStyles" class="options" hidden>
     <div class="row">
@@ -1076,7 +1075,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 <div id="mapTools" role="toolbar" aria-label="Map options" hidden>
   <section class="categories">
     <button data-icon="files" id="filesButton" aria-controls="fileActions" aria-expanded="false">Files</button>
-    <button data-icon="theme" id="themeButton" aria-controls="themes" aria-expanded="false">Theme</button>
+    <button data-icon="theme" id="themeButton" aria-controls="themes" aria-expanded="false">Design</button>
     <button data-icon="view" id="toggleMode">View mode</button>
     <button data-icon="centre" id="recenter">Recentre</button>
   </section>
@@ -1093,11 +1092,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   </div>
   <div id="themes" class="options" hidden>
     <details id="themeCollection">
-      <summary>Themes <span id="themeName"></span></summary>
+      <summary>Style <span id="themeName"></span></summary>
       <div class="themeGrid">
         <button data-theme="clarity">Wave</button>
         <button data-theme="structure">Structure</button>
-        <button data-theme="presentation">Presentation</button>
         <button data-theme="branching">Branch</button>
         <button data-theme="mudmap">Mud Map</button>
         <button data-theme="cartoon">Cartoon</button>
@@ -6465,7 +6463,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     for(const button of choices) button.setAttribute("aria-pressed",String(button.dataset.theme===key));
     const inherit=document.getElementById("inheritTheme");
     inherit.setAttribute("aria-pressed",String(!editing.choice));
-    inherit.textContent="Inherit parent theme · "+PRESETS[lookOf(nodes.get(editing.node.parentId))].name;
+    inherit.textContent="Inherit parent style · "+PRESETS[lookOf(nodes.get(editing.node.parentId))].name;
   }
   function refreshMapTools(){
     showPreview(currentPresetKey);
