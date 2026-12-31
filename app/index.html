@@ -523,28 +523,67 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   background:radial-gradient(circle,currentColor 1.3px,transparent 1.6px) 0 0/6px 6px;opacity:.58}
 .fan .menuGrip:hover::before{opacity:1}
 .fan .menuGrip:active{cursor:grabbing}
-.fan .categories button:nth-child(1){--accent:#8cbb3e}
-.fan .categories button:nth-child(2){--accent:#ef9d08}
-.fan .categories button:nth-child(3){--accent:#04aaa4}
-.fan .categories button:nth-child(4){--accent:#199fd7}
+/* The floating menus use the map's silhouettes and routes without scaling their hit areas. */
+.fan{
+  --rim:2px;--round:50%;--panel-round:21px;--outline:var(--node-border);
+  --one:var(--node-border);--two:var(--one);--three:var(--one);--four:var(--one);
+}
+.fan .categories button:nth-child(1){--accent:var(--one)}
+.fan .categories button:nth-child(2){--accent:var(--two)}
+.fan .categories button:nth-child(3){--accent:var(--three)}
+.fan .categories button:nth-child(4){--accent:var(--four)}
+.fan .menuGrip{border:var(--rim) solid var(--outline);box-sizing:border-box;background:var(--hub,var(--node-bg))}
+[data-preset=structure] .fan{--round:10px;--panel-round:10px}
+[data-preset=structure] .fan :is(.menuGrip,.options button){border-radius:9px}
+[data-preset=branching] .fan,[data-preset=starburst] .fan{
+  --one:#e3243c;--two:#079c62;--three:#863eaa;--four:#008ccc
+}
+[data-preset=branching] .fan{--round:16px 16px 45% 18%;--panel-round:18px}
+[data-preset=branching] .fan:is(#mapTools,#lineTools,#textTools,#shapeTools) :is(.categories button,.options){
+  border-width:0 0 4px;box-shadow:0 2px 10px #17223524
+}
+[data-preset=starburst] .fan{--outline:#393659;--wash:9%}
+[data-preset=starburst] .fan .menuGrip{box-shadow:0 0 0 3px white,0 0 0 5px #77719999}
+[data-preset=cartoon] .fan{
+  --one:#ff9a04;--two:#00b8e6;--three:#ff418e;--four:#ffe23d;
+  --hub:#80d338;--rim:4px;--wash:100%;--round:27% 16% 32% 20% / 18% 31% 22% 28%;
+  --panel-round:23px 15px 26px 17px / 17px 23px 16px 25px;--ink:#090909
+}
+[data-preset=cartoon] .fan .categories button:where(:nth-child(even)){--round:15% 32% 20% 27% / 28% 18% 30% 19%}
+[data-preset=cartoon] .fan .menuGrip{border-radius:36% 54% 38% 47%}
+[data-preset=cartoon] .fan .options{box-shadow:0 3px 0 #090909}
+[data-preset=subway] .fan{
+  --one:#0086c7;--two:#ed9400;--three:#16ad75;--four:#ad4bd6;
+  --rim:3px;--panel-round:12px;--outline:#243043
+}
+[data-preset=subway] .fan .menuGrip{box-shadow:0 0 0 2px white,0 0 0 4px #243043}
+[data-preset=atoms] .fan{
+  --one:#ffbd00;--two:#00c58b;--three:#ffe1cd;--four:#affadd;
+  --hub:#5b77fa;--outline:#5b77fa;--wash:100%;--ink:transparent;--rim:1px
+}
+[data-preset=atoms] .fan .menuGrip{color:white}
+[data-preset=atoms] .fan .options{box-shadow:0 2px 12px #17223526,inset 0 3px var(--active)}
+[data-preset=atoms] .fan .categories button{box-shadow:none}
+[data-preset=atoms] .fan .categories button,[data-preset=cartoon] .fan .categories button{--symbol:#111}
 .fan .categories button:first-child,.fan .categories button:last-child,
 .fan .categories button:has(+[hidden]){margin-top:44px}
 :is(#mapTools,#textTools,#shapeTools,#lineTools).fan .categories button{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  box-sizing:border-box;width:min(64px,22vw);height:min(64px,22vw);border-radius:50%;
+  box-sizing:border-box;width:min(64px,22vw);height:min(64px,22vw);border-radius:var(--round);
   font:600 10.5px/1.1 system-ui;letter-spacing:-.15px;white-space:nowrap;
-  border:3px solid var(--accent);background:var(--node-bg);color:var(--node-text);padding:0;
+  border:var(--rim) solid var(--ink,var(--accent));
+  background:color-mix(in srgb,var(--accent) var(--wash,0%),var(--node-bg));color:var(--node-text);padding:0;
   cursor:pointer;touch-action:manipulation;
 }
 :is(#mapTools,#textTools,#shapeTools,#lineTools).fan .categories button:hover{
-  background:color-mix(in srgb,var(--accent) 10%,var(--node-bg))
+  background:color-mix(in srgb,var(--accent) max(10%,calc(var(--wash,0%) - 16%)),var(--node-bg))
 }
 :is(#mapTools,#textTools,#shapeTools,#lineTools).fan .categories button[aria-expanded=true]{
-  background:color-mix(in srgb,var(--accent) 18%,var(--node-bg));
+  background:color-mix(in srgb,var(--accent) max(18%,calc(var(--wash,0%) - 30%)),var(--node-bg));
   box-shadow:0 0 0 3px var(--node-bg),0 0 0 4px var(--accent),0 4px 12px #0001
 }
 :is(#mapTools,#textTools,#shapeTools,#lineTools).fan .categories svg{
-  width:21px;height:21px;fill:none;stroke:color-mix(in srgb,var(--accent) 78%,var(--node-text));
+  width:21px;height:21px;fill:none;stroke:var(--symbol,color-mix(in srgb,var(--accent) 64%,var(--node-text)));
   stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;
 }
 .fan .categories .reuse::after{content:"Last"}
@@ -554,7 +593,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 :is(#shapeTools,#lineTools).fan .categories button[hidden]{display:none}
 :is(#mapTools,#textTools,#shapeTools,#lineTools).fan > .options{
   position:absolute;box-sizing:border-box;width:max-content;max-width:100%;
-  border:2px solid var(--active);border-radius:21px;padding:6px;
+  border:var(--rim) solid var(--ink,var(--active));border-radius:var(--panel-round);padding:6px;
   overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
 }
 .fan .options button{border-radius:16px}
@@ -1072,7 +1111,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     connectorStyle = p.connectorStyle;
     bezierCurv = p.bezierCurv;
     currentPresetKey = key;
+    document.documentElement.dataset.preset=key;
     paintCanvas();
+    constrainMenus();
     if(world.classList.contains("cartoon") && key!=="cartoon"){
       for(const {el} of nodes.values()){
         el.classList.remove("inked");
@@ -5036,7 +5077,21 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     for(const button of bar.querySelectorAll(".categories button:not([hidden])")){
       const x=button.offsetLeft+button.offsetWidth/2,y=button.offsetTop+button.offsetHeight/2;
       const accent=getComputedStyle(button).getPropertyValue("--accent");
-      branch("M"+middle+" 104 Q"+x+" 100 "+x+" "+y,accent,1.6);
+      const theme=currentPresetKey;
+      const ink=theme==="cartoon" ? "#090909" : theme==="atoms" ? "#999da1" : accent;
+      const weight=theme==="cartoon" ? 6 : theme==="subway" ? 5 : 2;
+      const start="M"+middle+" 104 ";
+      if(theme==="branching"){
+        const dx=x<middle ? -4 : 4;
+        branch(start+`Q${x+dx} 96 ${x} ${y} Q${x-dx} 104 ${middle} 110 Z`,ink,1);
+        stems.lastChild.setAttribute("fill",ink);
+      }else{
+        const route=theme==="structure" ? `H${x} V${y}` :
+          theme==="subway" ? `H${x+Math.sign(middle-x)*16} L${x} 88 V${y}` :
+          theme==="atoms" || theme==="starburst" ? `L${x} ${y}` :
+          `Q${x} 104 ${x} ${y}`;
+        branch(start+route,ink,weight);
+      }
       if(button.getAttribute("aria-expanded")!=="true") continue;
       const panel=document.getElementById(button.getAttribute("aria-controls"));
       const space=height-12-bar.offsetHeight-12;
@@ -5056,7 +5111,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       panel.style.top=top+"px";
       bar.style.setProperty("--active",accent);
       const endX=clamp(x,left+20,left+w-20),endY=down ? top+1 : top+h-1;
-      branch("M"+x+" "+y+" L"+endX+" "+endY,accent,3);
+      branch("M"+x+" "+y+" L"+endX+" "+endY,ink,weight);
     }
   }
 

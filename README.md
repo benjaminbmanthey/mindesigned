@@ -49,6 +49,12 @@ New child nodes are blank. Select a node and drag the small blue grip opposite t
 
 The optional node property `wrapWidth` records the text column in unscaled pixels. Blank labels use empty text and the placeholder flag, with an optional zero-length mark for inherited formatting. Test with `node tests/width.cjs`.
 
+## Themed menus
+
+Long-press empty space and choose **Theme** to change the map and its floating menus together. The map, text, shape and connector menus use the active theme’s outlines, colours and line styles. The circular theme picker keeps its layout so you can compare themes without closing it. Menu styling follows the saved map theme and adds no new file settings.
+
+Run `node tests/menus.cjs` and `node tests/menu-themes.cjs` with the local preview running.
+
 ## Fine detail
 
 Click empty space to clear selection, then point at the detail and scroll to zoom in up to 10,000×. Pinch also works. At maximum zoom, a 0.001 px font on a normal-sized node appears at 10 px. Shrinking the node also shrinks its text.
