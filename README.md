@@ -61,6 +61,12 @@ New child nodes are blank. Select a node and drag the small blue grip opposite t
 
 The optional node property `wrapWidth` records the text column in unscaled pixels. Blank labels use empty text and the placeholder flag, with an optional zero-length mark for inherited formatting. Test with `node tests/width.cjs`.
 
+## Format brush
+
+Long-press or right-click a source node, choose **Style → Format brush**, then tap the destination. This copies explicit text formatting, fill, shape and border. On a mixed label the brush combines the styles and uses the last value for each conflicting attribute, as new children do. The destination keeps its words, links, media, dimensions and branch theme.
+
+Turn on **Repeat** to paint several nodes, or hold Shift while applying the brush. Cancel with **×**, Escape or a tap on empty space. Each application is a separate undo step. Run `node tests/brush.cjs` with the preview running.
+
 ## Branch themes
 
 Long-press or right-click a child node and select **Theme**. Choose a preview to restyle that branch, then tap away to save or press Escape to cancel. New descendants follow the branch. An explicit theme farther down the path stays in effect until you choose **Inherit parent theme** there. Use the background menu for the map-wide theme and canvas colour.

@@ -569,6 +569,20 @@ path.link:is([data-look=subway],[data-look=cartoon]){stroke-linejoin:round;strok
 #mapTools .canvasColour label{display:flex;gap:6px;align-items:center;font-size:13px}
 #mapTools .canvasColour button{font-size:12px}
 #saveStatus{background:var(--node-bg)}
+#textTools #formatBrush{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;font-size:13px}
+#formatBrush svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#brushBar:not([hidden]){
+  display:flex;align-items:center;gap:6px;position:fixed;top:max(12px,env(safe-area-inset-top));
+  left:50%;transform:translateX(-50%);z-index:1002;white-space:nowrap;
+  color:var(--node-text);background:var(--node-bg);box-shadow:0 3px 16px #0002;
+  border:1px solid #8886;border-radius:24px;font:13px system-ui;padding:3px 4px 3px 14px
+}
+#brushBar button{color:inherit;font:inherit;min-height:36px;min-width:36px;border:0;border-radius:20px;background:none;cursor:pointer}
+#brushBar button:hover{background:#8882}
+#brushBar button[aria-pressed=true]{background:var(--node-text);color:var(--node-bg)}
+#brushBar #stopBrush{font-size:19px}
+#viewport.painting .node,#viewport.painting .node *{cursor:crosshair}
+#viewport.painting .node:hover{outline:2px dashed #307acf;outline-offset:4px}
 path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-width,1px);vector-effect:non-scaling-stroke}
 /* A shared fan of categories. The centre grip moves the whole menu. */
 :is(#mapTools,#textTools,#shapeTools,#lineTools).fan{
@@ -859,6 +873,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       <button data-cmd="insertUnorderedList" title="Bullet points (Ctrl+Shift+8)" aria-label="Bullet points"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h.5M2 10h.5M2 16h.5 M7 4h11M7 10h11M7 16h11"/></svg></button>
       <button data-cmd="removeFormat" title="Clear formatting">Clear styles</button>
     </div>
+    <button id="formatBrush" title="Copy text, fill and border formatting">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H18V9H3Z M18 6H21V12H11V15 M9 15H13V22H9Z"/></svg>
+      Format brush
+    </button>
   </div>
   <div id="textMore" class="options" hidden>
     <div class="row">
@@ -938,6 +956,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 </dialog>
 
 <div id="saveStatus" role="status"></div>
+<div id="brushBar" role="group" aria-label="Format brush" hidden>
+  <span role="status">Tap a node to apply</span>
+  <button id="repeatBrush" aria-pressed="false">Repeat</button>
+  <button id="stopBrush" aria-label="Cancel format brush" title="Cancel (Esc)">×</button>
+</div>
 <input id="mapFile" type="file" accept=".mindesigned,.json,application/json" hidden>
 <dialog id="cloudDialog" aria-labelledby="cloudHeading">
   <form method="dialog"><button aria-label="Close cloud maps" autofocus>×</button></form>
@@ -2667,6 +2690,13 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     wireNode(node);
     return node;
   }
+  // Use the same mixed-label rule for inheritance and the brush. Later runs win.
+  function labelStyle(source){
+    const style={};
+    for(const mark of source.marks) Object.assign(style,mark.style);
+    delete style.href;
+    return style;
+  }
   function addChild(parent, side, straight=false){
     if(!isEditMode) return;
     // Expand and add in one history step, retaining nested collapse flags.
@@ -2675,11 +2705,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       parent.el.classList.remove("collapsed");
       showSubtree(parent.id);
     }
-    // Flatten explicit formatting once. Later runs win conflicts on mixed labels.
     const text="";
-    const style={};
-    for(const mark of parent.marks) Object.assign(style,mark.style);
-    delete style.href;
+    const style=labelStyle(parent);
     const marks=Object.keys(style).length ? [{from:0,to:text.length,style}] : [];
     const child=createNode({text, marks, fill:parent.fill, x:parent.x, y:parent.y, addSide:side});
     if(parent.appearance){
@@ -4857,12 +4884,12 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   document.addEventListener("selectionchange",updateTools);
   // Apply only explicitly changed attributes. Split unstyled gaps too, keeping
   // each sibling's own label, hyperlinks and untouched formatting intact.
-  function styleSiblings(session){
+  function applyNodeStyles(session,ids){
     const {node,patch,clearStyles,fillChanged,fill}=session;
     if(!clearStyles && !fillChanged && !Object.keys(patch).length) return false;
     let changed=false;
-    for(const id of selectedIds){
-      if(id===node.id) continue;
+    for(const id of ids){
+      if(id===node?.id) continue;
       const sibling=nodes.get(id);
       const marks=[];
       function append(from,to,base={}){
@@ -4952,6 +4979,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   tools.addEventListener("click",e=>{
     const button=e.target.closest("button");
     if(!editing || !button) return;
+    if(button.id==="formatBrush"){startBrush();return;}
     if(button.dataset.theme || button.id==="inheritTheme"){
       editing.choice=button.dataset.theme;
       redraw();
@@ -5043,7 +5071,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const themeChanged=save && editing.choice!==node.branchTheme;
       if(themeChanged) node.branchTheme=editing.choice;
       if(tools.contains(collection)) themes.prepend(collection);
-      const groupChanged=save && selectedIds.size>1 && styleSiblings(editing);
+      const groupChanged=save && selectedIds.size>1 && applyNodeStyles(editing,selectedIds);
       editing=null;
       tools.hidden=true;
       movedMenus.delete(tools);
@@ -5222,6 +5250,73 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }
   }
 
+  // Keep a detached style snapshot. Neither the tool nor its source belongs in map history.
+  const brushBar=document.getElementById("brushBar");
+  const repeatBrush=document.getElementById("repeatBrush");
+  let brush=null,paintPress=null,paintedPress=false;
+  function stopBrush(){
+    brush=null;
+    paintPress=null;
+    brushBar.hidden=true;
+    viewport.classList.remove("painting");
+  }
+  function startBrush(){
+    const source=editing.node;
+    editing.finish(true);
+    brush={sourceId:source.id,patch:labelStyle(source),fill:source.fill,appearance:source.appearance && {...source.appearance}};
+    clearSelection();
+    repeatBrush.setAttribute("aria-pressed","false");
+    brushBar.hidden=false;
+    viewport.classList.add("painting");
+  }
+  repeatBrush.addEventListener("click",()=>{
+    repeatBrush.setAttribute("aria-pressed",String(repeatBrush.getAttribute("aria-pressed")!=="true"));
+  });
+  document.getElementById("stopBrush").addEventListener("click",stopBrush);
+  function paintNode(target,keep){
+    if(target.id===brush.sourceId){stopBrush();return;}
+    const {patch,fill,appearance}=brush;
+    const changed=applyNodeStyles({patch,clearStyles:true,fillChanged:true,fill},[target.id]);
+    const shapeChanged=JSON.stringify(target.appearance || {})!==JSON.stringify(appearance || {});
+    if(shapeChanged){
+      target.appearance=appearance && {...appearance};
+      renderShape(target,target.appearance);
+    }
+    if(!keep) stopBrush();
+    if(changed || shapeChanged){
+      layoutAndSettleNow();
+      commitState();
+    }
+  }
+  // Capture before links, media and the normal select/drag/long-press handlers.
+  document.addEventListener("pointerdown",e=>{
+    paintedPress=false;
+    if(!brush || brushBar.contains(e.target)) return;
+    const node=nodeByElement.get(e.target.closest(".node"));
+    if(!isEditMode || !node || e.button!==0 || !e.isPrimary){stopBrush();return;}
+    e.preventDefault();
+    e.stopPropagation();
+    paintedPress=true;
+    node.el.setPointerCapture(e.pointerId);
+    paintPress={node,id:e.pointerId,x:e.clientX,y:e.clientY};
+  },true);
+  document.addEventListener("pointerup",e=>{
+    if(paintPress?.id!==e.pointerId) return;
+    const {node,x,y}=paintPress;
+    paintPress=null;
+    e.stopPropagation();
+    if(Math.hypot(x-e.clientX,y-e.clientY)<=TAP_MOVE_PX && nodes.get(node.id)===node)
+      paintNode(node,e.shiftKey || repeatBrush.getAttribute("aria-pressed")==="true");
+  },true);
+  for(const type of ["click","dblclick"]) document.addEventListener(type,e=>{
+    if(paintedPress && e.detail && viewport.contains(e.target)){e.preventDefault();e.stopPropagation();}
+  },true);
+  document.addEventListener("pointercancel",()=>{paintPress=null;},true);
+  document.addEventListener("keydown",e=>{
+    if(!brush || e.key==="Shift") return;
+    if(e.key==="Escape"){e.preventDefault();e.stopPropagation();}
+    if(e.key==="Escape" || (e.key!=="Tab" && !brushBar.contains(e.target))) stopBrush();
+  },true);
   function wireNode(node){
     nodeByElement.set(node.el,node);
     let pressStart=null, suppressClick=false, lastTouch=-Infinity, touchFold=-Infinity;
