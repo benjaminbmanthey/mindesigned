@@ -152,7 +152,8 @@ const assert=require('node:assert/strict');
     console.log('Ownership and stale-write protections passed');
     if(!live){
       const large=structuredClone(doc);
-      large.nodeList[0].image={src:'x'.repeat(900000)};
+      large.nodeList[0].text='Long label '.repeat(85000);
+      large.nodeList[0].minHeight=124;
       const result=await api(a,{action:'create',doc:large,title:'Parts',token});
       assert.equal(result.status,200);
       assert.deepEqual((await api(a,{action:'open',...result.body,token})).body,large);

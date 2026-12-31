@@ -44,7 +44,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
   position:absolute;
   transform:translate(-50%,-50%) scale(var(--node-scale,1));
   padding:12px 18px;
-  border-radius:var(--node-radius);
+  border-radius:min(36px,var(--node-radius));
+  min-width:min-content;
+  min-height:var(--node-height,0px);
+  align-content:center;
   border:var(--node-border-w) solid var(--node-border);
   background:var(--node-fill,var(--node-bg));
   color:var(--node-text);
@@ -59,7 +62,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:
   cursor:grab;
   box-shadow:0 6px 18px var(--shadow);
 }
-.node.blank{min-width:40px;min-height:1.2em}
+.node.blank{min-width:40px;min-height:max(1.2em,var(--node-height,0px))}
 .node:active{cursor:grabbing}
 .node.renameReady{outline:2px solid var(--node-border);outline-offset:3px}
 .node.editing{z-index:55;touch-action:auto}
@@ -207,17 +210,19 @@ path.link{
 :is(#lineTools,#shapeTools) button[data-pattern="dashed"]::before{border-top-style:dashed}
 :is(#lineTools,#shapeTools) button[data-pattern="dotted"]::before{border-top-style:dotted}
 
-#widthGrip{
+#widthGrip,#heightGrip{
   position:fixed;z-index:51;width:24px;height:30px;display:grid;place-items:center;
   background:none;border:0;padding:0;cursor:ew-resize;touch-action:none;
   transform:translate(-50%,-50%) rotate(var(--tilt,0rad))
 }
-#widthGrip[hidden]{display:none}
-#widthGrip::before{
+#heightGrip{width:30px;height:24px;cursor:ns-resize}
+#widthGrip[hidden],#heightGrip[hidden]{display:none}
+#widthGrip::before,#heightGrip::before{
   content:"";width:5px;height:14px;border-radius:5px;border:1.5px solid #3175ce;
   background:white;box-shadow:0 1px 3px #0002
 }
-#widthGrip:active::before{background:#3175ce}
+#heightGrip::before{width:14px;height:5px}
+#widthGrip:active::before,#heightGrip:active::before{background:#3175ce}
 #world .node.wrapped{width:max(var(--media-width,0px),var(--wrap-width));max-width:none}
 #world .node.wrapped [contenteditable]{min-width:0;max-width:100%}
 #world.atoms .node.atom.wrapped{min-width:var(--atom-fit,0px);max-width:none}
@@ -329,12 +334,12 @@ path.link{
 #mapTools button:is([aria-pressed=true],[aria-expanded=true]){background:var(--node-text);color:var(--node-bg)}
 #shapeTools svg{width:28px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6px}
 #shapeTools label,#lineTools label{display:flex;align-items:center;gap:4px;font-size:12px;margin:0 4px}
-.node[data-shape="pill"]{border-radius:999px}
+.node[data-shape="pill"]{border-radius:36px}
 .node[data-shape="rounded"]{border-radius:10px}
 .node[data-shape="box"]{border-radius:0}
-.node[data-shape="oval"]{border-radius:50%;padding:18px 29px}
+.node[data-shape="oval"]{border-radius:50%;padding:max(18px,var(--safe-y,0px)) max(29px,var(--safe-x,0px))}
 .node[data-shape="cloud"]{
-  background:transparent;border:0;padding:24px 34px;
+  background:transparent;border:0;padding:max(24px,var(--safe-y,0px)) max(34px,var(--safe-x,0px));
   border-radius:0;box-shadow:none;
   filter:drop-shadow(0 5px 6px var(--shadow))
 }
@@ -352,9 +357,9 @@ path.link{
 }
 #world.cartoon .node.inked{
   background:transparent;border-color:transparent;border-radius:20%;box-shadow:none;
-  padding:13px 20px;
+  padding:max(13px,var(--safe-y,0px)) max(20px,var(--safe-x,0px));
 }
-#world.cartoon .node.inked.hub{padding:19px 26px}
+#world.cartoon .node.inked.hub{padding:max(19px,var(--safe-y,0px)) max(26px,var(--safe-x,0px))}
 .inkFace{
   position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;
   fill:var(--node-fill,var(--node-bg));stroke:var(--node-border);stroke-width:var(--node-border-w);
@@ -390,7 +395,7 @@ path.link{
 #world.atoms .node.atom{
   --diameter:68px;--wrap:92px;--inset:11px;
   border-radius:50%;aspect-ratio:1;align-content:center;
-  padding:var(--inset);font:500 13px/1.16 system-ui;
+  padding:max(var(--inset),var(--circle-pad,0px));font:500 13px/1.16 system-ui;
   min-width:max(calc(var(--diameter) - 2 * var(--inset)),var(--atom-fit,0px));
   max-width:var(--wrap);text-wrap:balance;
 }
@@ -624,6 +629,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   </div>
   <div id="addBtn" aria-label="Add child"></div>
   <button id="widthGrip" hidden aria-label="Adjust node width" title="Drag to wrap text · Double-click for automatic width"></button>
+  <button id="heightGrip" hidden aria-label="Adjust node height" title="Drag to adjust height · Double-click for automatic height"></button>
   <button id="deleteBtn" aria-label="Delete node"></button>
 </div>
 
@@ -708,7 +714,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   <div id="textMore" class="options" hidden>
     <div class="row">
       <button id="fontButton" aria-label="Font family" aria-expanded="false" aria-controls="fontPanel">Font</button>
-      <label><input id="pixels" type="number" min="0.1" step="any" aria-label="Font size in pixels"> px</label>
+      <label><input id="pixels" type="number" min="0.001" max="100000" step="any" aria-label="Font size in pixels"> px</label>
       <button id="applySize" title="Apply font size">Set</button>
     </div>
     <div id="fontPanel" hidden>
@@ -866,6 +872,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   const world    = document.getElementById("world");
   const linksSvg = document.getElementById("links");
   const addBtn   = document.getElementById("addBtn");
+  const heightGrip=document.getElementById("heightGrip");
   const widthGrip=document.getElementById("widthGrip");
   const deleteBtn = document.getElementById("deleteBtn");
   const deleteDialog = document.getElementById("deleteDialog");
@@ -894,6 +901,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     else node.el.style.removeProperty("--node-fill");
   }
   function paintWidth(n){
+    n.el.style.setProperty("--node-height",n.minHeight ? n.minHeight+"px" : "");
     n.el.classList.toggle("wrapped",!!n.wrapWidth);
     n.el.style.setProperty("--wrap-width",n.wrapWidth ? n.wrapWidth+"px" : "");
   }
@@ -1059,7 +1067,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   /* =========================
      CAMERA
   ========================= */
-  let scale = 1, panX = 0, panY = 0, minZoom = 0.35;
+  let scale = 1, panX = 0, panY = 0, minZoom = 0.0001;
   function center(){ return {cx: viewport.clientWidth/2, cy: viewport.clientHeight/2}; }
   function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 
@@ -1100,7 +1108,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const margin=Math.min(32,cx/8,cy/8);
     scale=Math.min(1,2*(cx-margin)/(right-left),2*(cy-margin)/(bottom-top));
     // A large map can fit below the normal limit. Avoid snapping back on zoom.
-    minZoom=Math.min(0.35,scale);
+    minZoom=Math.min(0.0001,scale);
     panX=-(left+right)*scale/2;
     panY=-(top+bottom)*scale/2;
     applyTransform();
@@ -1110,7 +1118,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     let changed=false;
     for(const id of selectedIds){
       const member=nodes.get(id);
-      const next=clamp(member.sizeScale*factor,0.25,4);
+      const next=clamp(member.sizeScale*factor,0.0001,4);
       if(next===member.sizeScale) continue;
       if(editing && !editing.originalSizes.has(id)) editing.originalSizes.set(id,member.sizeScale);
       member.sizeScale=next;
@@ -1247,13 +1255,14 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const index=new Map(), incoming=new Map();
     let root=null;
     for(const n of nodeList){
-      fields(n,"id text fill appearance placeholder marks image x y sizeScale wrapWidth isRoot addSide manual parentId children collapsed sides");
+      fields(n,"id text fill appearance placeholder marks image x y sizeScale wrapWidth minHeight isRoot addSide manual parentId children collapsed sides");
+      if("minHeight" in n) check(numberIn(n.minHeight,0,10000));
       if("wrapWidth" in n) check(numberIn(n.wrapWidth,32,10000));
       check(typeof n.id==="string" && /^[1-9]\d*$/.test(n.id) && Number(n.id)<=nextId && !index.has(n.id));
       index.set(n.id,n);
       check([n.isRoot,n.placeholder,n.collapsed,n.manual].every(v=>typeof v==="boolean"));
       if(n.isRoot){check(!root && n.parentId===null); root=n;}
-      check(typeof n.text==="string" && n.text.length<=100000 && (n.text.length || n.image || n.placeholder));
+      check(typeof n.text==="string" && (n.text.length || n.image || n.placeholder));
       validateMarks(n);
       check(n.fill===null || hex(n.fill));
       if(n.appearance!==undefined){
@@ -1272,7 +1281,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         if(doc.version===2 && videoTypes.includes(im.src.type)) check(im.src.size<=videoLimit);
         else check(imageTypes.includes(im.src.type) && im.src.size<=10*MiB);
       }
-      check(numberIn(n.x,-1e7,1e7) && numberIn(n.y,-1e7,1e7) && numberIn(n.sizeScale,0.25,4));
+      check(numberIn(n.x,-1e7,1e7) && numberIn(n.y,-1e7,1e7) && numberIn(n.sizeScale,0.0001,4));
       check(directions.includes(n.addSide) && Array.isArray(n.children));
       fields(n.sides,"right left up down");
     }
@@ -1790,7 +1799,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       loadState(JSON.stringify(data));
       if(doc.view){
         ({scale,panX,panY}=doc.view);
-        minZoom=Math.min(.35,scale);
+        minZoom=Math.min(0.0001,scale);
         applyTransform();
       }else recenter();
       history=[serializeState()];
@@ -1952,7 +1961,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 
   function serializeState(){
     const nodeList=[...nodes.values()].map(n=>({
-      id:n.id, text:n.text, wrapWidth:n.wrapWidth, fill:n.fill, appearance:n.appearance, placeholder:!!n.placeholder, marks:n.marks || [], image:n.image || null,
+      id:n.id, text:n.text, wrapWidth:n.wrapWidth, minHeight:n.minHeight, fill:n.fill, appearance:n.appearance, placeholder:!!n.placeholder, marks:n.marks || [], image:n.image || null,
       x:n.x, y:n.y, sizeScale:n.sizeScale,
       isRoot:n.isRoot,
       addSide:n.addSide,
@@ -1992,7 +2001,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       world.appendChild(el);
 
       const node={
-        id:nd.id, text:nd.text, wrapWidth:nd.wrapWidth, fill:nd.fill || null, appearance:nd.appearance, placeholder:nd.placeholder, marks:nd.marks || [], image:nd.image || null, x:nd.x, y:nd.y, el,
+        id:nd.id, text:nd.text, wrapWidth:nd.wrapWidth, minHeight:nd.minHeight, fill:nd.fill || null, appearance:nd.appearance, placeholder:nd.placeholder, marks:nd.marks || [], image:nd.image || null, x:nd.x, y:nd.y, el,
         isRoot:!!nd.isRoot, sizeScale:nd.sizeScale ?? 1,
         addSide:nd.addSide || "right",
         manual:!!nd.manual,
@@ -2118,7 +2127,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
      Selection + plus
   ========================= */
   function clearSelection(){
-    widthGrip.hidden=true;
+    heightGrip.hidden=widthGrip.hidden=true;
     selectedId=null;
     selectedIds.clear();
     nodes.forEach(n=>n.el.classList.remove("selected"));
@@ -2186,77 +2195,91 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   let widthDrag=null;
   function positionWidth(){
     const n=nodes.get(selectedId);
-    widthGrip.hidden=!isEditMode || !!editing || !!shapeEdit || !visible(n) || n.el.classList.contains("imageBare");
+    heightGrip.hidden=widthGrip.hidden=!isEditMode || !!editing || !!shapeEdit || !visible(n) || n.el.classList.contains("imageBare");
     if(widthGrip.hidden) return;
     const p=projected(n),tilt=n.branch?.tilt || 0;
     const side=n.addSide==="right" ? -1 : 1;
-    const offset=measure(n).w/2*side;
+    // Keep both touch targets off the centre of tiny nodes so a second tap
+    // still reaches the node after the first tap reveals the handles.
+    const size=measure(n);
+    const clearance=17/scale;
+    const offset=Math.max(size.w/2,clearance)*side;
     const {cx,cy}=center();
     widthGrip.style.left=cx+panX+(p.x+Math.cos(tilt)*offset)*scale+"px";
     widthGrip.style.top=cy+panY+(p.y+Math.sin(tilt)*offset)*scale+"px";
     widthGrip.style.setProperty("--tilt",tilt+"rad");
+    const vertical=Math.max(size.h/2,clearance)*(n.addSide==="down" ? -1 : 1);
+    heightGrip.style.left=cx+panX+(p.x-Math.sin(tilt)*vertical)*scale+"px";
+    heightGrip.style.top=cy+panY+(p.y+Math.cos(tilt)*vertical)*scale+"px";
+    heightGrip.style.setProperty("--tilt",tilt+"rad");
   }
-  function selectedWidths(){
+  function selectedSizes(vertical){
     return [...selectedIds].map(id=>{
       const n=nodes.get(id);
-      return {n,before:n.wrapWidth,start:parseFloat(getComputedStyle(n.el).width)};
+      const css=getComputedStyle(n.el);
+      return {n,vertical,before:vertical ? n.minHeight : n.wrapWidth,start:parseFloat(vertical ? css.height : css.width)};
     });
   }
-  function setWidths(items,delta){
+  function setDimensions(items,delta){
     for(const item of items){
       const {n}=item;
-      n.wrapWidth=delta===null ? item.before : clamp(Math.round(item.start+delta),Math.max(32,n.image?.width || 0),10000);
+      if(item.vertical) n.minHeight=delta===null ? item.before : clamp(Math.round(item.start+delta),0,10000);
+      else n.wrapWidth=delta===null ? item.before : clamp(Math.round(item.start+delta),Math.max(32,n.image?.width || 0),10000);
       paintWidth(n);
     }
   }
-  widthGrip.addEventListener("pointerdown",e=>{
-    e.stopPropagation();
-    if(!e.isPrimary || e.button!==0 || widthDrag || drag || pendingDrag || ptrs.size || plus.down) return;
-    e.preventDefault();
-    const n=nodes.get(selectedId);
-    const items=selectedWidths();
-    widthDrag={items,id:e.pointerId,x:e.clientX,y:e.clientY,angle:n.branch?.tilt || 0,
-      factor:(n.addSide==="right" ? -2 : 2)/(scale*n.sizeScale)};
-    widthGrip.setPointerCapture(e.pointerId);
-  });
-  widthGrip.addEventListener("pointermove",e=>{
-    const d=widthDrag;
-    if(!d || d.id!==e.pointerId) return;
-    const distance=(e.clientX-d.x)*Math.cos(d.angle)+(e.clientY-d.y)*Math.sin(d.angle);
-    if(!d.moved && Math.abs(distance)<3) return;
-    d.moved=true;
-    setWidths(d.items,distance*d.factor);
-    redraw();
-    positionAdd();
-  });
+  for(const grip of [widthGrip,heightGrip]){
+    const vertical=grip===heightGrip;
+    grip.addEventListener("pointerdown",e=>{
+      e.stopPropagation();
+      if(!e.isPrimary || e.button!==0 || widthDrag || drag || pendingDrag || ptrs.size || plus.down) return;
+      e.preventDefault();
+      const n=nodes.get(selectedId);
+      const items=selectedSizes(vertical);
+      widthDrag={items,id:e.pointerId,x:e.clientX,y:e.clientY,angle:(n.branch?.tilt || 0)+(vertical ? Math.PI/2 : 0),
+        factor:(n.addSide===(vertical ? "down" : "right") ? -2 : 2)/(scale*n.sizeScale)};
+      grip.setPointerCapture(e.pointerId);
+    });
+    grip.addEventListener("pointermove",e=>{
+      const d=widthDrag;
+      if(!d || d.id!==e.pointerId) return;
+      const distance=(e.clientX-d.x)*Math.cos(d.angle)+(e.clientY-d.y)*Math.sin(d.angle);
+      if(!d.moved && Math.abs(distance)<3) return;
+      d.moved=true;
+      setDimensions(d.items,distance*d.factor);
+      redraw();
+      positionAdd();
+    });
+    for(const event of ["pointerup","pointercancel","lostpointercapture"]) grip.addEventListener(event,endWidth);
+    grip.addEventListener("dblclick",()=>{
+      for(const id of selectedIds){
+        const n=nodes.get(id);
+        if(vertical) delete n.minHeight;
+        else delete n.wrapWidth;
+        paintWidth(n);
+      }
+      layoutAndSettleNow();
+      commitState();
+    });
+    grip.addEventListener("keydown",e=>{
+      const arrows=vertical ? ["ArrowUp","ArrowDown"] : ["ArrowLeft","ArrowRight"];
+      if(!arrows.includes(e.key)) return;
+      e.preventDefault();
+      setDimensions(selectedSizes(vertical),e.key===arrows[1] ? 10 : -10);
+      layoutAndSettleNow();
+      commitState((vertical ? "height:" : "width:")+[...selectedIds].join(","));
+    });
+  }
   function endWidth(e){
     const d=widthDrag;
     if(!d || (e && e.pointerId!==d.id)) return;
     widthDrag=null;
     if(!d.moved) return;
     const save=e?.type==="pointerup";
-    if(!save) setWidths(d.items,null);
+    if(!save) setDimensions(d.items,null);
     layoutAndSettleNow();
     if(save) commitState();
   }
-  for(const event of ["pointerup","pointercancel","lostpointercapture"]) widthGrip.addEventListener(event,endWidth);
-  widthGrip.addEventListener("dblclick",()=>{
-    for(const id of selectedIds){
-      const n=nodes.get(id);
-      delete n.wrapWidth;
-      paintWidth(n);
-    }
-    layoutAndSettleNow();
-    commitState();
-  });
-  widthGrip.addEventListener("keydown",e=>{
-    if(!["ArrowLeft","ArrowRight"].includes(e.key)) return;
-    e.preventDefault();
-    const items=selectedWidths();
-    setWidths(items,e.key==="ArrowRight" ? 10 : -10);
-    layoutAndSettleNow();
-    commitState("width:"+[...selectedIds].join(","));
-  });
   function positionAdd(){
     positionWidth();
     if(shapeEdit) return;
@@ -2908,7 +2931,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     shapeEdit={node,items};
     prepareStyles(shapeTools,lastShape);
     shapeTools.hidden=false;
-    widthGrip.hidden=true;
+    heightGrip.hidden=widthGrip.hidden=true;
     addBtn.style.display=deleteBtn.style.display="none";
     previewShapes();
   }
@@ -3211,6 +3234,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         if(tone) el.dataset.tone=tone;
         else delete el.dataset.tone;
         el.style.removeProperty("--atom-fit");
+        el.style.removeProperty("--circle-pad");
         circles.push(el);
       }
       if(!n.collapsed) n.children.forEach((id,i)=>stack.push([nodes.get(id),depth+1,depth ? group : i,i]));
@@ -3219,6 +3243,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const tall=circles.filter(el=>el.clientHeight>el.clientWidth+1).map(el=>
       [el,el.clientHeight-2*parseFloat(getComputedStyle(el).paddingTop)]);
     for(const [el,fit] of tall) el.style.setProperty("--atom-fit",fit+"px");
+    const pads=circles.map(el=>Math.ceil(parseFloat(getComputedStyle(el).width)*.22));
+    circles.forEach((el,i)=>el.style.setProperty("--circle-pad",pads[i]+"px"));
   }
   function drawBranches(){
     const atoms=currentPresetKey==="atoms";
@@ -3324,6 +3350,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       svg.append(document.createElementNS(svg.namespaceURI,"path"));
       el.append(svg);
     }
+    fitOutline(el);
     const w=el.clientWidth,h=el.clientHeight;
     if(svg.dataset.size===w+"x"+h) return;
     svg.dataset.size=w+"x"+h;
@@ -3364,7 +3391,21 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   function raiseArrows(){
     for(const arrow of linksSvg.querySelectorAll(".arrowHead")) linksSvg.appendChild(arrow);
   }
+  // A rectangle inset by 22% of its own dimensions fits in an ellipse.
+  // Measure content only, so padding cannot accumulate between redraws.
+  function fitOutline(el){
+    const cloud=el.dataset.shape==="cloud";
+    const ink=el.classList.contains("inked");
+    const css=getComputedStyle(el);
+    const x=Math.ceil(parseFloat(css.width)*(ink ? .13 : .22));
+    const y=Math.ceil(parseFloat(css.height)*(cloud ? .32 : ink ? .16 : .22));
+    el.style.setProperty("--safe-x",x+"px");
+    el.style.setProperty("--safe-y",y+"px");
+  }
   function redraw(){
+    for(const {el} of nodes.values()){
+      if(el.style.display!=="none" && ["oval","cloud"].includes(el.dataset.shape)) fitOutline(el);
+    }
     linksSvg.innerHTML="";
     if(usesRadialLayout(currentPresetKey)){drawBranches();raiseArrows();return;}
 
@@ -3594,22 +3635,30 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   function selectIfEmpty(){
     if(getSelection().isCollapsed) getSelection().selectAllChildren(editing.field);
   }
-  pixels.addEventListener("input",()=>{ if(editing) editing.sizeTyped=true; });
-  function applyPixels(){
+  // Split the selection only once while typing a size. Reuse the same runs
+  // for later digits so the numeric field keeps focus and decimal input.
+  pixels.addEventListener("input",()=>{if(editing) applyPixels(true);});
+  pixels.addEventListener("blur",()=>{if(editing) editing.sizeRuns=null;});
+  function applyPixels(live=false){
     const size=pixels.valueAsNumber;
-    if(!Number.isFinite(size) || size<=0){ pixels.reportValidity(); return; }
-    editing.sizeTyped=false;
-    editing.patch.size=size+"px";
-    focusDraft();
-    selectIfEmpty();
-    // Use a temporary native size to split exactly the selected text runs.
-    document.execCommand("fontSize",false,"7");
-    for(const el of editing.field.querySelectorAll('font[size="7"]')){
-      el.removeAttribute("size");
-      el.style.fontSize=size+"px";
+    if(!Number.isFinite(size) || !pixels.validity.valid){
+      if(!live) pixels.reportValidity();
+      return;
     }
+    editing.patch.size=size+"px";
+    if(!editing.sizeRuns){
+      focusDraft();
+      selectIfEmpty();
+      document.execCommand("fontSize",false,"7");
+      editing.sizeRuns=[...editing.field.querySelectorAll('font[size="7"]')];
+      for(const el of editing.sizeRuns) el.removeAttribute("size");
+      rememberRange();
+    }
+    for(const el of editing.sizeRuns) el.style.fontSize=size+"px";
+    if(live) pixels.focus({preventScroll:true});
+    else focusDraft();
     redraw();
-    placeTools();
+    if(!live) placeTools();
   }
 
   for(const picker of tools.querySelectorAll(".palette")){
@@ -3974,7 +4023,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const face=currentFace(first);
       fontButton.dataset.face=face;
       fontButton.textContent=fontLabel(face);
-      pixels.value=parseFloat(getComputedStyle(el).fontSize);
+      if(document.activeElement!==pixels) pixels.value=parseFloat(getComputedStyle(el).fontSize);
     }
     for(const button of tools.querySelectorAll("[data-cmd]")){
       const cmd=button.dataset.cmd;
@@ -4120,7 +4169,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     statusText.textContent="";
     linkRow.hidden=true;
     imageOptions(node.image);
-    widthGrip.hidden=true;
+    heightGrip.hidden=widthGrip.hidden=true;
     addBtn.style.display=deleteBtn.style.display="none";
     node.el.classList.add("editing");
     node.el.replaceChildren(field);
@@ -4224,7 +4273,6 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   document.addEventListener("pointerdown",e=>{
     if(!editing || editing.field.contains(e.target) || tools.contains(e.target)) return;
     // Commit before the next node or canvas handles the same press.
-    if(document.activeElement===pixels && editing.sizeTyped && pixels.valueAsNumber>0) applyPixels();
     editing.finish(true);
   },true);
 
@@ -4356,8 +4404,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         const n=nodes.get(start.id);
         const direction=drag.axes.get(start.id);
         const base=start.projected || start;
-        n.x=base.x+(changeDistance ? distance*direction.x : dx);
-        n.y=base.y+(changeDistance ? distance*direction.y : dy);
+        n.x=clamp(base.x+(changeDistance ? distance*direction.x : dx),-1e7,1e7);
+        n.y=clamp(base.y+(changeDistance ? distance*direction.y : dy),-1e7,1e7);
         render(n);
       }
 
@@ -4551,7 +4599,6 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const group=document.getElementById(button.getAttribute("aria-controls"));
       const next=group.hidden ? group : null;
       if(bar===tools){
-        if(document.activeElement===pixels && editing.sizeTyped && pixels.valueAsNumber>0) applyPixels();
         if(tools.contains(document.activeElement)) focusDraft();
         showPanel(next);
       }

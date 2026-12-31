@@ -34,9 +34,9 @@ const assert = require('node:assert/strict');
     if(process.env.TEMP) await page.screenshot({path:process.env.TEMP+'/mindesigned-branch.png'});
     await page.mouse.move(x,y);
     let expected = 1;
-    for(const delta of [-120,120,-2000,2000,2000]) {
+    for(const delta of [-120,120,-2000,2000,2000,2000]) {
       await page.mouse.wheel(0,delta);
-      expected = Math.min(4,Math.max(0.35,expected*Math.exp(-delta*0.0024)));
+      expected = Math.min(4,Math.max(0.0001,expected*Math.exp(-delta*0.0024)));
       await page.waitForFunction(s => Math.abs(new DOMMatrix(getComputedStyle(document.querySelector('#world')).transform).a-s)<0.00001,expected,{timeout:2000});
       const box = await child.boundingBox();
       const drift = Math.hypot(box.x+box.width/2-x, box.y+box.height/2-y);

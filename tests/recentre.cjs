@@ -36,7 +36,8 @@ const assert=require('node:assert/strict');
     assert.equal(await fit(),small);
     await page.mouse.wheel(0,120);
     await page.waitForTimeout(100);
-    assert.equal(await zoom(),small);
+    assert.ok(await zoom()<small);
+    assert.equal(await fit(),small);
     await node(0).dblclick();
     assert.equal(await fit(),1);
     assert.equal(await page.locator('.node:visible').count(),1);
@@ -45,6 +46,6 @@ const assert=require('node:assert/strict');
     assert.ok(await fit()>small);
     assert.equal(await page.locator('#errorBanner').isVisible(),false);
     assert.deepEqual(errors,[]);
-    console.log('Whole map fit, repeat, zoom floor, collapse and expansion passed');
+    console.log('Whole map fit, repeat, zoom beyond fit, collapse and expansion passed');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

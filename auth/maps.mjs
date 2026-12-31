@@ -9,7 +9,7 @@ function validTree(doc){
   let root;
   for(const n of doc.nodeList){
     if(typeof n.id!=='string' || !/^[1-9]\d{0,9}$/.test(n.id) || nodes.has(n.id) ||
-       typeof n.text!=='string' || n.text.length>100000 || !Array.isArray(n.children)) return false;
+       typeof n.text!=='string' || !Array.isArray(n.children)) return false;
     if(n.isRoot){
       if(root || n.parentId!==null) return false;
       root=n;
