@@ -1355,22 +1355,26 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const now=performance.now();
     const hovered=nodeByElement.get(e.target.closest(".node"));
     const selected=selectedIds.size===1 && nodes.get(selectedId);
-    // A fold can move the target under a stationary pointer. Keep the rest
-    // of this wheel burst on that branch instead of zooming the canvas.
-    const continuing=wheelBranch && now-wheelBranch.time<250 &&
+    // Keep the branch under a stationary pointer while Ctrl stays down,
+    // even when the layout shifts between notches.
+    const continuing=wheelBranch &&
       e.clientX===wheelBranch.x && e.clientY===wheelBranch.y &&
       nodes.get(wheelBranch.node.id)===wheelBranch.node && visible(wheelBranch.node);
     const parent=continuing ? wheelBranch.node : hovered?.children.length ? hovered : selected;
     if(!parent || !visible(parent) || !parent.children.length) return false;
     e.preventDefault();
     e.stopPropagation();
-    const recursive=continuing ? wheelBranch.recursive : parent===hovered;
-    wheelBranch={node:parent,time:now,x:e.clientX,y:e.clientY,recursive};
-    toggleCollapse(parent.id,e.deltaY>0,recursive);
+    const fold=e.deltaY>0;
+    // Smooth wheels can emit many small pixel deltas for one movement.
+    const fine=e.deltaMode===0 && Math.abs(e.deltaY)<40;
+    const burst=continuing && fine && wheelBranch.fine && wheelBranch.fold===fold && now-wheelBranch.time<100;
+    wheelBranch={node:parent,time:now,x:e.clientX,y:e.clientY,fold,fine};
+    if(!burst) stepBranch(parent,fold);
     return true;
   }
   window.addEventListener("keyup",e=>{if(e.key==="Control") wheelBranch=null;});
   window.addEventListener("pointerdown",()=>{wheelBranch=null;},true);
+  window.addEventListener("blur",()=>{wheelBranch=null;});
 
   // Plain scrolling belongs to the selection on the canvas, but to menus over tools.
   window.addEventListener("wheel",e=>{
@@ -2609,31 +2613,55 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
      Collapse / expand
   ========================= */
   const TAP_MOVE_PX = 10;
-  function toggleCollapse(id,collapsed,recursive=false){
-    const n=nodes.get(id);
-    if(!n || !n.children.length) return;
-
-    const fold=collapsed ?? !n.collapsed;
-    let changed=false;
-    for(const member of recursive ? subtreeIds(id) : [id]){
-      const branch=nodes.get(member);
-      if(!branch.children.length || branch.collapsed===fold) continue;
-      branch.collapsed=fold;
-      branch.el.classList.toggle("collapsed",fold);
-      changed=true;
-    }
-    if(!changed) return;
-    if(n.collapsed){
-      hideSubtree(id);
-      if(selectedId && !visible(nodes.get(selectedId))) selectNode(id);
-    } else {
-      showSubtree(id);
-    }
-    if(selectedId===id) positionAdd();
-
+  function setFold(node,fold){
+    node.collapsed=fold;
+    node.el.classList.toggle("collapsed",fold);
+  }
+  function finishFold(parent){
+    if(selectedId && !visible(nodes.get(selectedId))) selectNode(parent.id);
     layoutAndSettleNow();
     if(isEditMode) commitState();
     else explored=true;
+  }
+  function toggleCollapse(id){
+    const node=nodes.get(id);
+    if(!node?.children.length) return;
+    setFold(node,!node.collapsed);
+    if(node.collapsed) hideSubtree(id);
+    else showSubtree(id);
+    finishFold(node);
+  }
+  function stepBranch(parent,fold){
+    // Walk only open paths. Expand the shallowest folded row or close
+    // the deepest open row, including peers on uneven branches.
+    let level=[parent],targets=[];
+    while(level.length){
+      const next=[],row=[];
+      for(const node of level){
+        if(!node.children.length) continue;
+        if(node.collapsed!==fold) row.push(node);
+        if(!node.collapsed) for(const id of node.children) next.push(nodes.get(id));
+      }
+      if(row.length){
+        targets=row;
+        if(!fold) break;
+      }
+      level=next;
+    }
+    if(!targets.length) return;
+    for(const node of targets){
+      setFold(node,fold);
+      if(fold) hideSubtree(node.id);
+      else{
+        // A double-click may have hidden an otherwise fully open subtree.
+        for(const id of node.children){
+          const child=nodes.get(id);
+          if(child.children.length) setFold(child,true);
+        }
+        showSubtree(node.id);
+      }
+    }
+    finishFold(parent);
   }
   function hideSubtree(rootId){
     const root=nodes.get(rootId);

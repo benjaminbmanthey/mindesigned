@@ -1,7 +1,7 @@
 # mindesigned
 ## Editor controls
 
-Hover over a parent or select one parent and hold Ctrl. Scroll down to collapse its branch and up to expand it. A hovered parent takes priority. Hovering applies the scroll direction to every branch beneath that node, including previously folded grandchildren. With the pointer away from the node, scrolling on a selection preserves nested folds. Double-clicking also preserves nested folds. In View mode use hover to explore without changing saved folds. Scroll without Ctrl to resize a selection.
+Hover over a parent or select one parent and hold Ctrl. Each wheel notch up opens one layer of children. Each notch down folds the deepest visible layer first. Siblings at the same depth move together. Hover takes priority over selection. Double-clicking still toggles a whole branch while preserving nested folds. View mode changes are temporary. Scroll without Ctrl to resize a selection.
 
 Drag a node in Edit mode to see dotted guides when its centre or edges line up with other visible nodes. Teal arrows mark matching gaps between three nodes in a row or column. The guides leave placement under your control and disappear when you release or cancel. Hold Shift to use the existing movement constraints.
 

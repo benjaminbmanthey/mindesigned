@@ -26,29 +26,37 @@ const assert=require('node:assert/strict');
     }
     await p.mouse.click(20,20);
     const initial=await camera();
+    await node(0).hover();
+    for(const count of [3,2,1,1]){
+      await ctrl(120);
+      assert.equal(await visible(),count,'One deepest layer per notch');
+    }
+    for(const count of [2,3,4,4]){
+      await ctrl(-120);
+      assert.equal(await visible(),count,'One new layer per notch');
+    }
+    await node(0).dblclick();
+    assert.equal(await visible(),1);
+    await ctrl(-120);
+    assert.equal(await visible(),2,'Double-clicked branch opens just its children');
+    await ctrl(-120,-120);
+    assert.equal(await visible(),4);
     await node(2).hover();
-    await ctrl(120,120,120);
+    await ctrl(120);
     assert.equal(await visible(),3);
     await node(1).click();
     await p.mouse.move(40,40);
-    await ctrl(120,120);
-    assert.equal(await visible(),2);
-    await ctrl(-120,-120);
-    assert.equal(await visible(),3,'Nested fold retained');
-    await node(0).hover();
-    await ctrl(-120);
-    assert.equal(await visible(),4,'Hover expands previously folded grandchildren even when the root is open');
     await ctrl(120);
-    assert.equal(await visible(),1);
-    assert.equal(await p.locator('.node.collapsed').count(),3);
+    assert.equal(await visible(),2);
+    await ctrl(-120);
+    assert.equal(await visible(),3,'Selected parent steps by layer');
     await node(0).hover();
     await ctrl(-120);
-    assert.equal(await visible(),4,'Hover recursively reopens all descendants');
-    assert.equal(await p.locator('.node.collapsed').count(),0);
+    assert.equal(await visible(),4);
     await node(3).click();
     await node(0).hover();
     await ctrl(120);
-    assert.equal(await visible(),1);
+    assert.equal(await visible(),3);
     assert.equal(await node(0).evaluate(el=>el.classList.contains('selected')),true);
     await p.keyboard.press('Control+z');
     assert.equal(await visible(),4);
@@ -67,9 +75,33 @@ const assert=require('node:assert/strict');
     await mode();
     await node(1).hover();
     await ctrl(120);
+    assert.equal(await visible(),3);
+    await ctrl(120);
     assert.equal(await visible(),2);
     await mode();
     assert.equal(await visible(),4);
+    assert.equal(await camera(),initial);
+    // Two siblings with children at the same depth and one extra grandchild.
+    await node(1).click();await p.click('#addBtn');
+    await node(4).click();await p.click('#addBtn');
+    await node(5).click();await p.click('#addBtn');
+    await node(0).hover();
+    await p.keyboard.down('Control');
+    for(const count of [6,4,2,1]){
+      await wheel(120);
+      assert.equal(await visible(),count);
+    }
+    for(const count of [2,4,6,7]){
+      await wheel(-120);
+      assert.equal(await visible(),count);
+    }
+    await p.keyboard.up('Control');
+    await p.mouse.click(20,20);
+    await node(0).evaluate(el=>{
+      for(const deltaY of [3,5,2,1]) el.dispatchEvent(new WheelEvent('wheel',
+        {ctrlKey:true,deltaY,bubbles:true,cancelable:true}));
+    });
+    assert.equal(await visible(),6,'Smooth wheel burst moves one layer');
     assert.equal(await camera(),initial);
     assert.deepEqual(errors,[]);
     console.log('Hover, selection, repeated ticks, nested folds, undo, plain resize and View mode passed');
