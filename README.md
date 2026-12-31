@@ -1,4 +1,16 @@
 # mindesigned
+## Sharing and branch passwords · local preview
+
+Run `node tests/account-sandbox.mjs --preview` from the checkout and open http://localhost:8792/app/ in separate browser profiles. Test with disposable accounts and maps. Restarting this server clears the test accounts and cloud database. Browser recovery and passkeys may remain on the device.
+
+1. Sign in through **Files → Account**. Ask the recipient for their **Files → Share** account code. A code identifies a recipient and grants no access by itself.
+2. Protect private branches first. Right-click or long-press a non-root node and choose **Style → Protect branch**. The title remains visible. Use a unique passphrase of at least 12 characters and keep it safe. There is no password reset.
+3. Choose **Files → Save**. Once saved, open **Files → Share**, enter the other account code, choose Viewer or Editor and select **Invite**. The map appears in their **Files → Open**. There is no email or public link. Change access or remove a member in Share.
+4. The top corner lists active account labels and roles. Independent edits appear within a few seconds after completing an edit. If changes overlap, use **Save as** to keep your local draft before reopening the shared map.
+5. Tap a locked title to open the branch separately. The branch title is public to everyone on the map, including after edits. **Save & lock** encrypts your edits and returns to the map. **Close** discards changes. **Remove password** makes the branch visible to everyone with map access. Viewers can unlock with the password and close without editing.
+
+Unlocked changes stay in memory until Save & lock. Work on one protected branch at a time. Nested locks are unsupported. Removing access cannot erase copies, previous recovery data or downloads. Use separate browser profiles on shared devices. Apply protection before sharing sensitive details.
+
 ## Editor controls
 
 Hover over a parent or select one parent and hold Ctrl. Each wheel notch up opens one layer of children. Each notch down folds the deepest visible layer first. Siblings at the same depth move together. Hover takes priority over selection. Double-clicking still toggles a whole branch while preserving nested folds. View mode changes are temporary. Scroll without Ctrl to resize a selection.

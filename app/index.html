@@ -774,6 +774,22 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 .pipette svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;
   stroke-linecap:round;stroke-linejoin:round}
 .shadeRail input:focus-visible{outline:2px solid var(--active);outline-offset:1px}
+.accessPanel{width:min(360px,84vw);border:1px solid #8885;border-radius:20px;padding:18px;background:var(--node-bg);color:var(--node-text);font:14px/1.45 system-ui;box-shadow:0 14px 60px #0002}
+.accessPanel::backdrop{background:#17223542}
+.accessPanel h2{margin:0 0 10px;font-size:19px}
+.accessPanel input,.accessPanel select,.accessPanel button,#vaultBar button{box-sizing:border-box;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit;font:inherit;padding:9px;min-width:0}
+.accessPanel input{width:100%;margin:5px 0}
+.accessPanel button,#vaultBar button{cursor:pointer}
+.accessPanel button[type=submit]{background:var(--node-text);color:var(--node-bg)}
+.accessPanel .close{float:right;border:0;font-size:20px;line-height:1}
+.accessPanel small{display:block;opacity:.8;margin:10px 0}
+.accessPanel div,#invite:not([hidden]){display:flex;align-items:center;gap:5px;margin-top:8px}
+#members span{flex:1}
+#presence,#vaultBar{position:fixed;top:12px;right:12px;max-width:88vw;background:var(--node-bg);color:var(--node-text);border:1px solid #8884;border-radius:16px;box-shadow:0 3px 16px #0001;z-index:45;padding:7px 12px;font:13px system-ui}
+#presence{pointer-events:none;max-height:4em;overflow:hidden}
+#protectBranch{width:100%;font-size:13px}
+.node[data-locked]{cursor:pointer}
+.node[data-locked]::after{content:"🔒";position:absolute;right:-.7em;top:-.6em;font:14px system-ui}
 </style>
 </head>
 <body>
@@ -873,6 +889,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       <button data-cmd="insertUnorderedList" title="Bullet points (Ctrl+Shift+8)" aria-label="Bullet points"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h.5M2 10h.5M2 16h.5 M7 4h11M7 10h11M7 16h11"/></svg></button>
       <button data-cmd="removeFormat" title="Clear formatting">Clear styles</button>
     </div>
+    <button id="protectBranch">Protect branch</button>
     <button id="formatBrush" title="Copy text, fill and border formatting">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3H18V9H3Z M18 6H21V12H11V15 M9 15H13V22H9Z"/></svg>
       Format brush
@@ -962,6 +979,36 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   <button id="stopBrush" aria-label="Cancel format brush" title="Cancel (Esc)">×</button>
 </div>
 <input id="mapFile" type="file" accept=".mindesigned,.json,application/json" hidden>
+<div id="vaultBar" hidden>
+  <button id="finishLock">Save &amp; lock</button>
+  <button id="removeLock">Remove password</button>
+  <button id="discardLock">Close</button>
+</div>
+<dialog id="lockDialog" class="accessPanel" aria-labelledby="lockTitle">
+  <form method="dialog"><button class="close" aria-label="Cancel password">×</button></form>
+  <h2 id="lockTitle"></h2>
+  <form id="lockForm">
+    <input type="password" id="branchPassword" minlength="12" required aria-label="Branch password" placeholder="Branch password" autofocus>
+    <input type="password" id="repeatPassword" required aria-label="Repeat password" placeholder="Repeat password" autocomplete="new-password">
+    <p id="lockNote" role="status"></p>
+    <button type="submit" id="unlockAction">Protect</button>
+  </form>
+</dialog>
+<aside id="presence" hidden></aside>
+<dialog id="shareDialog" class="accessPanel" aria-labelledby="sharingTitle">
+  <form method="dialog"><button class="close" aria-label="Close sharing">×</button></form>
+  <h2 id="sharingTitle">Share</h2>
+  <label for="myCode">Your account code</label>
+  <div><input id="myCode" readonly><button id="copyCode">Copy</button></div>
+  <p id="shareStatus" role="status"></p>
+  <form id="invite" hidden>
+    <input aria-label="Recipient account code" name="member" placeholder="Their account code" required>
+    <select name="role" aria-label="Access"><option value="viewer">Viewer</option><option value="editor">Editor</option></select>
+    <button type="submit">Invite</button>
+  </form>
+  <section id="members"></section>
+  <small>Viewers can keep copies. Editors can change the shared map. Removing access stops future sync. Protect private branches before inviting anyone.</small>
+</dialog>
 <dialog id="cloudDialog" aria-labelledby="cloudHeading">
   <form method="dialog"><button aria-label="Close cloud maps" autofocus>×</button></form>
   <h2 id="cloudHeading">Cloud maps</h2>
@@ -1008,6 +1055,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     <button id="saveAs">Save as</button>
     <button id="downloadMap">Download</button>
     <button id="accountButton" hidden>Account</button>
+    <button id="shareMap" hidden>Share</button>
     <button id="recoverMap" hidden>Restore previous</button>
   </div>
   <div id="themes" class="options" hidden>
@@ -1496,7 +1544,14 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const index=new Map(), incoming=new Map();
     let root=null;
     for(const n of nodeList){
-      fields(n,"id text fill appearance branchTheme placeholder marks image x y sizeScale wrapWidth minHeight isRoot addSide manual parentId children collapsed sides");
+      fields(n,"id sealed text fill appearance branchTheme placeholder marks image x y sizeScale wrapWidth minHeight isRoot addSide manual parentId children collapsed sides");
+      if("sealed" in n){
+        const s=n.sealed;
+        fields(s,"v salt iv data");
+        check(!n.isRoot && n.children.length===0 && !n.image && !n.marks.length && s.v===1);
+        check([s.salt,s.iv,s.data].every(x=>typeof x==="string" && x.length<=fileLimit && x.length%4===0 && /^[A-Za-z0-9+/]+=*$/.test(x)));
+        check(decode64(s.salt).length===16 && decode64(s.iv).length===12 && s.data.length>=24);
+      }
       if("branchTheme" in n) check(!n.isRoot && typeof n.branchTheme==="string" &&
         Object.hasOwn(PRESETS,n.branchTheme) && n.branchTheme!=="starburst");
       if("minHeight" in n) check(numberIn(n.minHeight,0,10000));
@@ -1687,6 +1742,333 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   const cloudStatus=cloud.querySelector("[role=status]");
   const newButton=document.getElementById("cloudNew");
   let activeMap=null, pendingMap=null, cloudToken=null, cloudBusy=false, entries=[];
+  const byControl=id=>document.getElementById(id);
+  const share=byControl("shareDialog"), presence=byControl("presence");
+  let vault=null, polling=false;
+  const lockDialog=byControl("lockDialog"), lockForm=byControl("lockForm"), lockNote=byControl("lockNote");
+  const encoder=new TextEncoder();
+  function encode64(buffer){
+    const bytes=new Uint8Array(buffer);
+    let raw="";
+    for(let i=0;i<bytes.length;i+=16384) raw+=String.fromCharCode(...bytes.subarray(i,i+16384));
+    return btoa(raw);
+  }
+  const decode64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  async function branchKey(password,salt){
+    const material=await crypto.subtle.importKey("raw",encoder.encode(password),"PBKDF2",false,["deriveKey"]);
+    return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",iterations:600000,salt},
+      material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+  }
+  const cipherParams=(id,iv)=>({name:"AES-GCM",iv,additionalData:encoder.encode("Mindesigned/branch/1/"+id)});
+  async function encryptBranch(branch,key,salt,id){
+    const portable=structuredClone(branch);
+    for(const n of portable.nodeList) if(n.image) n.image.src=await imageData(n.image.src);
+    const bytes=encoder.encode(JSON.stringify(portable));
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const data=await crypto.subtle.encrypt(cipherParams(id,iv),key,bytes);
+    return {v:1,salt:encode64(salt),iv:encode64(iv),data:encode64(data)};
+  }
+  function isolate(doc,id){
+    const ids=subtreeIds(id);
+    const branch=structuredClone(doc);
+    delete branch.view;
+    branch.nodeList=branch.nodeList.filter(n=>ids.has(n.id));
+    branch.edgeList=branch.edgeList.filter(e=>ids.has(e.parent));
+    const head=branch.nodeList.find(n=>n.id===id);
+    head.isRoot=true;
+    head.parentId=null;
+    head.manual=false;
+    head.collapsed=false;
+    branch.theme=lookOf(nodes.get(id));
+    delete head.branchTheme;
+    validateDocument(branch);
+    doc.nodeList=doc.nodeList.filter(n=>n.id===id || !ids.has(n.id));
+    doc.edgeList=doc.edgeList.filter(e=>!ids.has(e.parent));
+    const title=doc.nodeList.find(n=>n.id===id);
+    title.children=[];
+    for(const side of Object.values(title.sides)) side.children=[];
+    title.image=null;
+    title.marks=[];
+    title.placeholder=!title.text;
+    title.collapsed=false;
+    return {title,branch};
+  }
+  function checkLockSize(doc){
+    validateDocument(doc);
+    const bytes=new Blob([JSON.stringify(doc)]).size+doc.nodeList.reduce((sum,n)=>sum+(n.image ? 4*Math.ceil(n.image.src.size/3) : 0),0);
+    check(bytes<=(activeMap ? 8*MiB : fileLimit),"size");
+  }
+  let lockBusy=false;
+  lockDialog.oncancel=e=>{if(lockBusy) e.preventDefault();};
+  lockDialog.onclose=()=>lockForm.reset();
+  function askPassword(node){
+    if(lockBusy || vault || lockDialog.open || editing || drag || shapeEdit || lineEdit) return;
+    closeMapTools();
+    stopBrush();
+    const sealed=node.sealed;
+    const password=byControl("branchPassword"), repeat=byControl("repeatPassword");
+    byControl("lockTitle").textContent=sealed ? "Unlock branch" : "Protect branch";
+    password.autocomplete=sealed ? "current-password" : "new-password";
+    repeat.hidden=repeat.disabled=!!sealed;
+    lockForm.reset();
+    lockNote.textContent=sealed ? "The branch opens separately. Close it to return to your map." :
+      "The title stays visible. Use at least 12 characters. Lost passwords cannot be recovered. Older copies and recovery files may still contain the original branch.";
+    byControl("unlockAction").textContent=sealed ? "Unlock" : "Protect";
+    lockDialog.showModal();
+    password.focus();
+    lockForm.onsubmit=async e=>{
+      e.preventDefault();
+      if(lockBusy) return;
+      if(!sealed && password.value!==repeat.value){lockNote.textContent="Passwords don’t match.";return;}
+      lockBusy=lockForm.inert=lockDialog.querySelector(".close").disabled=true;
+      const secret=password.value;
+      lockForm.reset();
+      lockNote.textContent="Please wait…";
+      try{
+        await writing;
+        await syncFlight;
+        check(!dirty && !conflict && nodes.get(node.id)===node,"pending");
+        const outer=fileSnapshot();
+        const salt=sealed ? decode64(sealed.salt) : crypto.getRandomValues(new Uint8Array(16));
+        const key=await branchKey(secret,salt);
+        if(sealed){
+          check(!activeMap?.pending,"pending");
+          const clear=await crypto.subtle.decrypt(cipherParams(node.id,decode64(sealed.iv)),key,decode64(sealed.data));
+          const branch=await prepareDocument(JSON.parse(new TextDecoder().decode(clear)),true);
+          check(branch.nodeList.find(n=>n.isRoot).id===node.id && !branch.nodeList.some(n=>n.sealed));
+          const editable=isEditMode && activeMap?.role!=="viewer";
+          vault={outer,key,salt,id:node.id,editable,dirty:false};
+          try{installDocument(branch);}catch(error){vault=null;throw error;}
+          byControl("vaultBar").hidden=false;
+          byControl("finishLock").hidden=byControl("removeLock").hidden=!editable;
+          updateAccess();
+          status("");
+        }else{
+          check(![...subtreeIds(node.id)].some(id=>nodes.get(id).sealed),"nested");
+          const {title,branch}=isolate(outer,node.id);
+          title.sealed=await encryptBranch(branch,key,salt,node.id);
+          checkLockSize(outer);
+          installDocument(outer);
+          autosave();
+        }
+        lockDialog.close();
+      }catch(err){
+        lockNote.textContent=err.message==="pending" ? "Finish saving the map first, then retry." :
+          err.message==="size" ? "The encrypted map would exceed the storage limit." :
+          err.message==="nested" ? "This branch already contains a protected branch." :
+          sealed ? "Incorrect password or damaged branch." : "Could not protect this branch. Your map is unchanged.";
+      }finally{lockBusy=lockForm.inert=lockDialog.querySelector(".close").disabled=false;}
+    };
+  }
+  async function finishLock(action){
+    if(!vault || lockBusy || drag || pendingDrag || widthDrag || plus.down) return;
+    editing?.finish(true);
+    closeShapes(true);
+    closeLineTools(true);
+    stopBrush();
+    closeMapTools();
+    if(action==="remove" && !confirm("Remove the password? Everyone with map access will see the branch.")) return;
+    if(action==="discard" && vault.dirty && !confirm("Discard unsaved branch edits?")) return;
+    const save=vault.editable && action!=="discard";
+    lockBusy=byControl("vaultBar").inert=viewport.inert=true;
+    try{
+      const {outer,id,key,salt}=vault, doc=structuredClone(outer);
+      if(save){
+        const branch=fileSnapshot(), head=branch.nodeList.find(n=>n.isRoot);
+        const title=doc.nodeList.find(n=>n.id===id);
+        doc.nextId=Math.max(doc.nextId,branch.nextId);
+        if(action==="remove"){
+          const dx=title.x-head.x,dy=title.y-head.y;
+          Object.assign(title,head,{parentId:title.parentId,isRoot:false,x:title.x,y:title.y,manual:title.manual});
+          delete title.sealed;
+          for(const n of branch.nodeList) if(!n.isRoot) doc.nodeList.push({...n,x:n.x+dx,y:n.y+dy});
+          doc.edgeList.push(...branch.edgeList);
+          doc.version=Math.max(doc.version,branch.version);
+        }else{
+          title.text=head.text;
+          title.placeholder=!head.text;
+          title.sealed=await encryptBranch(branch,key,salt,id);
+        }
+        checkLockSize(doc);
+      }
+      installDocument(doc);
+      vault=null;
+      byControl("vaultBar").hidden=true;
+      updateAccess();
+      if(save) autosave();
+      else status("");
+    }catch{status("Could not save branch. Check map size and retry.",true);}
+    finally{lockBusy=byControl("vaultBar").inert=viewport.inert=false;}
+  }
+  byControl("finishLock").onclick=()=>finishLock("save");
+  byControl("discardLock").onclick=()=>finishLock("discard");
+  byControl("removeLock").onclick=()=>finishLock("remove");
+  function updateAccess(){
+    const readOnly=activeMap?.role==="viewer";
+    if(readOnly){
+      setEditMode(false);
+      if(!mapTools.hidden && !themes.hidden) revealGroup(mapTools,null);
+    }
+    byControl("toggleMode").disabled=byControl("themeButton").disabled=readOnly || !!vault;
+    byControl("saveMap").disabled=readOnly;
+    byControl("filesButton").disabled=!!vault;
+    presence.hidden=!activeMap?.shared || !!vault;
+    if(!presence.hidden) presence.textContent="You · "+activeMap.role;
+  }
+  byControl("copyCode").onclick=async()=>{
+    const code=byControl("myCode");
+    code.select();
+    try{await navigator.clipboard.writeText(code.value);byControl("copyCode").textContent="Copied";}catch{}
+  };
+  byControl("shareMap").onclick=async()=>{
+    closeMapTools();
+    const note=byControl("shareStatus"), form=byControl("invite"), list=byControl("members");
+    const target=activeMap;
+    list.replaceChildren();
+    form.hidden=true;
+    form.reset();
+    byControl("myCode").value="";
+    byControl("copyCode").textContent="Copy";
+    note.textContent="Checking access…";
+    share.showModal();
+    try{
+      await syncFlight;
+      const info=await cloudRequest("list");
+      if(!share.open || activeMap!==target) return;
+      byControl("myCode").value=info.code;
+      const map=info.maps.find(m=>m.id===target?.id);
+      if(!map){note.textContent="Save a map to the cloud first. Find invitations under Files → Open.";return;}
+      if(map.role!=="owner"){note.textContent="You have "+map.role+" access. Only the owner can invite others.";return;}
+      if(map.revision!==target.revision || target.pending){note.textContent="Wait for your map to sync before sharing.";return;}
+      target.token=info.token;
+      target.base??=await cloudRequest("open",{id:map.id,revision:map.revision},info.token);
+      let busy=false;
+      async function manage(action,member,role){
+        if(busy || target!==activeMap) return;
+        busy=true;
+        form.inert=list.inert=true;
+        try{
+          const result=await cloudRequest(action,{id:map.id,member,role},info.token);
+          target.shared=!!result.members.length;
+          target.role="owner";
+          updateAccess();
+          await rememberCloudLink(target);
+          form.hidden=false;
+          form.reset();
+          list.replaceChildren();
+          for(const entry of result.members){
+            const row=document.createElement("div"), label=document.createElement("span");
+            const select=form.elements.role.cloneNode(true), remove=document.createElement("button");
+            label.textContent="Map "+entry.member.slice(0,10);
+            select.value=entry.role;
+            select.onchange=()=>manage("grant",entry.member,select.value);
+            remove.textContent="Remove";
+            remove.onclick=()=>manage("revoke",entry.member);
+            row.append(label,select,remove);
+            list.append(row);
+          }
+          note.textContent=map.title+" · "+(target.shared ? "Invited accounts can open this map from Files → Open." : "Private");
+        }catch(err){
+          note.textContent=err.message==="404" ? "Account not found." : "Could not confirm access. Check the code and reopen Share.";
+        }finally{busy=false;form.inert=list.inert=false;}
+      }
+      form.onsubmit=e=>{e.preventDefault();manage("grant",form.elements.member.value.trim(),form.elements.role.value);};
+      await manage("members");
+    }catch{note.textContent="Could not load sharing. Check your connection and sign-in.";}
+  };
+
+  // Compare each committed change against the last common cloud revision.
+  // Independent fields merge. Concurrent insertions preserve both sets of children.
+  function combineMaps(base,local,remote){
+    const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    function merge(b,l,r,key){
+      if(equal(b,l)) return r;
+      if(equal(b,r) || equal(l,r)) return l;
+      if(key==="children" && [b,l,r].every(Array.isArray) && b.every((v,i)=>l[i]===v && r[i]===v))
+        return [...new Set([...r,...l])];
+      if(key==="sealed") throw Error("overlap");
+      if([b,l,r].every(v=>v && typeof v==="object" && !Array.isArray(v))){
+        const out={};
+        for(const k of new Set([...Object.keys(l),...Object.keys(r)])){
+          const value=(k==="x" || k==="y") && l.id && !l.manual && !r.manual ? r[k] : merge(b[k],l[k],r[k],k);
+          if(value!==undefined) out[k]=value;
+        }
+        return out;
+      }
+      throw Error("overlap");
+    }
+    function rows(field,key){
+      const [b,l,r]=[base,local,remote].map(doc=>new Map(doc[field].map(n=>[n[key],n])));
+      return [...new Set([...r.keys(),...l.keys()])].map(id=>merge(b.get(id),l.get(id),r.get(id))).filter(Boolean);
+    }
+    const result={...remote,nextId:Math.max(local.nextId,remote.nextId),version:Math.max(local.version,remote.version),
+      nodeList:rows("nodeList","id"),edgeList:rows("edgeList","child")};
+    for(const k of ["theme","background"]){
+      const value=merge(base[k],local[k],remote[k]);
+      if(value===undefined) delete result[k]; else result[k]=value;
+    }
+    return result;
+  }
+  function paused(){
+    return !ready || vault || conflict || dirty || writing || syncFlight || opening || cloudBusy ||
+      editing || shapeEdit || lineEdit || drag || pendingDrag || widthDrag || ptrs.size || plus.down ||
+      document.querySelector("dialog[open],.clipPlayer[popover]:popover-open");
+  }
+  async function pulse(){
+    const t=activeMap;
+    if(!t?.shared || !signedInHere || polling || document.hidden || vault || !ready || opening || conflict) return;
+    polling=true;
+    try{
+      if(!t.token) t.token=(await cloudRequest("list")).token;
+      const {map,peers}=await cloudRequest("pulse",{id:t.id},t.token);
+      if(t!==activeMap || vault) return;
+      presence.textContent=["You · "+map.role,...peers.map(p=>p.name+" · "+p.role)].join("   /   ");
+      if(paused()) return;
+      if(map.role!==t.role || !map.shared){
+        if(t.role==="viewer" && map.role==="editor") setEditMode(true);
+        Object.assign(t,{role:map.role,shared:map.shared});
+        updateAccess();
+        await rememberCloudLink(t);
+        if(t.pending && t.role==="viewer") return unlinkMap("Access changed. Your edits are local only.");
+      }
+      if(t!==activeMap || paused()) return;
+      if(map.revision===t.revision && t.base) return;
+      const sent=editNumber,rev=t.revision;
+      const remote=await cloudRequest("open",{id:t.id,revision:map.revision},t.token);
+      const stale=()=>activeMap!==t || paused() || sent!==editNumber || rev!==t.revision;
+      if(stale()) return;
+      if(map.revision===rev){t.base=remote;return;}
+      const local=t.pending ? await cloudDocument() : null;
+      if(stale()) return;
+      try{
+        if(local && !t.base) throw Error("no base");
+        const merged=local ? combineMaps(t.base,local,remote) : remote;
+        const doc=await prepareDocument(structuredClone(merged),true);
+        if(stale()) return;
+        doc.view={scale,panX,panY};
+        doc.selectedId=selectedId;
+        doc.selectedIds=[...selectedIds].filter(id=>doc.nodeList.some(n=>n.id===id));
+        installDocument(doc);
+        if(!mapTools.hidden) refreshMapTools();
+        delete doc.selectedId;
+        delete doc.selectedIds;
+        t.revision=map.revision;
+        t.base=remote;
+        if(local) autosave();
+        else{
+          writing=storeDocument(doc).catch(()=>{dirty=true;saveFailed();}).finally(()=>{writing=null;if(pending) writing=flushSaves();});
+          await writing;
+        }
+      }catch{
+        if(!stale()) unlinkMap("Changes overlap or could not be merged. Local copy kept. Save as before reopening.");
+      }
+    }catch(err){
+      if(t!==activeMap) return;
+      if(["401","403"].includes(err.message)) unlinkMap("Access ended. This copy is local only.");
+      else presence.textContent="Sync paused · retrying";
+    }finally{polling=false;}
+  }
+  setInterval(pulse,1600);
   async function cloudRequest(action,data={},token=cloudToken){
     const response=await fetch("/api/maps",{method:"POST",credentials:"same-origin",
       headers:{"Content-Type":"application/json"},cache:"no-store",redirect:"error",
@@ -1701,12 +2083,12 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const row=document.createElement("div"), open=document.createElement("button");
       const time=document.createElement("small"), remove=document.createElement("button");
       open.textContent=item.title;
-      time.textContent=new Date(item.modified).toLocaleString();
+      time.textContent=(item.shared ? item.role+" · " : "")+new Date(item.modified).toLocaleString();
       open.append(time);
       open.onclick=()=>cloudTask(async()=>{
         const doc=await cloudRequest("open",item);
         cloud.close();
-        await chooseDocument(new Blob([JSON.stringify(doc)]),false,item);
+        await chooseDocument(new Blob([JSON.stringify(doc)]),false,{...item,base:doc,token:cloudToken});
       });
       remove.textContent="Delete";
       remove.onclick=()=>{
@@ -1719,6 +2101,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
           await cloudRequest("delete",item);
           if(activeMap?.id===item.id){
             activeMap=null;
+            updateAccess();
             await rememberCloudLink(null);
           }
           entries=entries.filter(m=>m.id!==item.id);
@@ -1726,7 +2109,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
           cloudStatus.textContent="Cloud copy deleted. Local files are unchanged.";
         });
       };
-      row.append(open,remove);
+      row.append(open);
+      if(item.role==="owner") row.append(remove);
       cloudList.append(row);
     }
   }
@@ -1765,7 +2149,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   let syncTimer, syncFlight=null, editNumber=0, retryMs=4000, waitingSince=0;
   function setIdentity(signedIn){
     signedInHere=signedIn;
-    cloudButton.hidden=!signedIn;
+    cloudButton.hidden=byControl("shareMap").hidden=!signedIn;
     if(signedIn && activeMap) delete activeMap.token;
     document.getElementById("openMap").hidden=signedIn;
     if(!signedIn && activeMap) unlinkMap(activeMap.pending ? "Signed out. Changes saved locally only." : "");
@@ -1774,21 +2158,23 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     clearTimeout(syncTimer);
     waitingSince=0;
     activeMap=null;
+    updateAccess();
     rememberCloudLink(null);
     if(message) status(message,true);
   }
-  function queueSync(delay=1600){
+  function queueSync(delay=activeMap?.shared ? 240 : 1600){
     clearTimeout(syncTimer);
     if(!activeMap?.pending || conflict) return;
     waitingSince ||= Date.now();
     syncTimer=setTimeout(()=>syncMap(),Math.min(delay,Math.max(0,15000-(Date.now()-waitingSince))));
   }
   async function syncMap(force=false){
+    if(vault || activeMap?.role==="viewer") return;
     if(syncFlight){
       await syncFlight;
       if(!force || !activeMap?.pending) return;
     }
-    if(!activeMap || (!force && !activeMap.pending) || conflict) return;
+    if(vault || !activeMap || activeMap.role==="viewer" || (!force && !activeMap.pending) || conflict) return;
     if(cloudBusy || opening || cloud.open || fileDialog.open){
       waitingSince=0;
       queueSync();
@@ -1813,6 +2199,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         const info=await cloudRequest("list");
         const current=info.maps.find(m=>m.id===target.id);
         if(!current || current.revision!==target.revision) throw Error("409");
+        if(current.role==="viewer") return unlinkMap("View access only. Changes kept locally.");
+        target.role=current.role;
+        target.shared=current.shared;
         target.title=current.title;
         target.token=info.token;
       }
@@ -1822,6 +2211,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const result=await cloudRequest("update",{id:target.id,revision:target.revision,title:target.title,doc},target.token);
       if(target!==activeMap) return;
       target.revision=result.revision;
+      if(target.shared || target.base) target.base=doc;
       target.pending=sent!==editNumber;
       retryMs=4000;
       await rememberCloudLink(target);
@@ -1830,6 +2220,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       else status("Saved ✓");
     }catch(err){
       if(target!==activeMap || conflict) return;
+      if(err.message==="409" && target.shared){status("Checking shared changes…");setTimeout(pulse,80);return;}
       if(err.message==="409") return unlinkMap("Cloud copy changed. Use Save as to keep your edits.");
       if(err.message==="401"){
         setIdentity(false);
@@ -1860,6 +2251,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     return doc;
   }
   function saveFile(copy=false){
+    if(vault || (!copy && activeMap?.role==="viewer")) return;
     if(!ready || cloudBusy || cloud.open || account.open || fileDialog.open) return;
     if(activeMap && !copy){
       if(conflict) saveFailed();
@@ -1875,6 +2267,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   document.getElementById("fromDevice").onclick=()=>{cloud.close();filePicker.click();};
   cloudButton.onclick=()=>showLibrary(false);
   function showLibrary(saving){
+    if(vault) return;
     if(cloudBusy) return;
     clearLibrary();
     document.getElementById("cloudHeading").textContent=saving ? (activeMap ? "Save as" : "Save to cloud") : "Open";
@@ -1905,7 +2298,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const doc=await cloudDocument();
       const result=await cloudRequest("create",{title,doc});
       clearTimeout(syncTimer);
-      activeMap={...result,token:cloudToken};
+      activeMap={...result,token:cloudToken,role:"owner"};
+      updateAccess();
       if(db && !revision && !conflict && !dirty){
         try{await storeDocument(fileSnapshot());}catch{dirty=true;}
       }else await rememberCloudLink(activeMap);
@@ -1952,7 +2346,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     });
   }
   // Only an opaque reference goes into local recovery, never the account or token.
-  const cloudLink=item=>item ? {id:item.id,revision:item.revision,pending:!!item.pending} : null;
+  const cloudLink=item=>item ? {id:item.id,revision:item.revision,pending:!!item.pending,role:item.role,shared:item.shared} : null;
   async function rememberCloudLink(item){
     await writing;
     if(!db || conflict || dirty) return;
@@ -1990,6 +2384,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     });
   }
   function autosave(){
+    if(vault){vault.dirty=true;status("Private edits · Save & lock to keep",true);return;}
+    if(activeMap?.role==="viewer") return;
     if(!ready) return;
     editNumber++;
     if(activeMap) activeMap.pending=true;
@@ -2020,7 +2416,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     finally{writing=null;}
   }
   window.addEventListener("beforeunload",e=>{
-    if(dirty || editing || shapeEdit || lineEdit){
+    if(vault?.dirty || dirty || editing || shapeEdit || lineEdit){
       e.preventDefault();
       e.returnValue=true;
     }
@@ -2078,6 +2474,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         try{
           installDocument(await prepareDocument(doc));
           activeMap=signedInHere===false ? null : link || null;
+          updateAccess();
           status("Restored from this device");
         }catch{
           if(!previousKey) throw Error("No recovery copy");
@@ -2101,6 +2498,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     return doc;
   }
   async function portableDocument(limit){
+      check(!vault);
       const doc=fileSnapshot();
       validateDocument(doc);
       let total=0;
@@ -2144,6 +2542,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         children:[],collapsed:false,sides}]};
   }
   async function chooseDocument(file,fresh=false,source=null){
+    if(vault) return;
     if(fileDialog.open) return;
     opening=true;
     candidate=null;
@@ -2184,7 +2583,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       }
       installDocument(candidate);
       clearTimeout(syncTimer);
+      const wasViewer=activeMap?.role==="viewer";
       activeMap=pendingMap;
+      if(wasViewer) setEditMode(true);
+      updateAccess();
       fileDialog.close();
       if(!mapTools.hidden){
         refreshMapTools();
@@ -2206,7 +2608,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 
   function serializeState(){
     const nodeList=[...nodes.values()].map(n=>({
-      id:n.id, text:n.text, wrapWidth:n.wrapWidth, minHeight:n.minHeight, fill:n.fill, appearance:n.appearance, branchTheme:n.branchTheme, placeholder:!!n.placeholder, marks:n.marks || [], image:n.image || null,
+      id:n.id, sealed:n.sealed, text:n.text, wrapWidth:n.wrapWidth, minHeight:n.minHeight, fill:n.fill, appearance:n.appearance, branchTheme:n.branchTheme, placeholder:!!n.placeholder, marks:n.marks || [], image:n.image || null,
       x:n.x, y:n.y, sizeScale:n.sizeScale,
       isRoot:n.isRoot,
       addSide:n.addSide,
@@ -2246,7 +2648,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       world.appendChild(el);
 
       const node={
-        id:nd.id, text:nd.text, wrapWidth:nd.wrapWidth, minHeight:nd.minHeight, fill:nd.fill || null, appearance:nd.appearance, branchTheme:nd.branchTheme, placeholder:nd.placeholder, marks:nd.marks || [], image:nd.image || null, x:nd.x, y:nd.y, el,
+        id:nd.id, sealed:nd.sealed, text:nd.text, wrapWidth:nd.wrapWidth, minHeight:nd.minHeight, fill:nd.fill || null, appearance:nd.appearance, branchTheme:nd.branchTheme, placeholder:nd.placeholder, marks:nd.marks || [], image:nd.image || null, x:nd.x, y:nd.y, el,
         isRoot:!!nd.isRoot, sizeScale:nd.sizeScale ?? 1,
         addSide:nd.addSide || "right",
         manual:!!nd.manual,
@@ -2320,14 +2722,15 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       if(e.key==="Escape") endWidth(null);
       return;
     }
-    if(modelDialog.open || cloud.open || account.open || fileDialog.open || !ready || document.querySelector(".clipPlayer[popover]")) return;
+    if(lockBusy || lockDialog.open || share.open || modelDialog.open || cloud.open || account.open || fileDialog.open || !ready || document.querySelector(".clipPlayer[popover]")) return;
     if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="s" && !e.altKey){
       e.preventDefault();
       if(e.repeat || viewer.open || deleteDialog.open || drag || pendingDrag) return;
       editing?.finish(true);
       closeShapes(true);
       closeLineTools(true);
-      if(activeMap || !cloudButton.hidden) saveFile(e.shiftKey);
+      if(vault) finishLock("save");
+      else if(activeMap || !cloudButton.hidden) saveFile(e.shiftKey);
       else downloadMap();
       return;
     }
@@ -2693,7 +3096,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
      Create / add child
   ========================= */
   function createNode({text,x,y,isRoot=false, addSide="right", marks=[], fill=null}){
-    const id=(++nextId)+"";
+    let id;
+    if(activeMap?.shared){
+      do{id=String(1+Math.floor(Math.random()*900000000));}while(nodes.has(id));
+      nextId=Math.max(nextId,Number(id));
+    }else id=String(++nextId);
     const el=document.createElement("div");
     el.className="node";
     renderLabel(el,{text,marks});
@@ -2726,6 +3133,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     return style;
   }
   function addChild(parent, side, straight=false){
+    if(parent.sealed) return;
     if(!isEditMode) return;
     // Expand and add in one history step, retaining nested collapse flags.
     if(parent.collapsed){
@@ -2780,6 +3188,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(!parent) return;
 
     const removed=subtreeIds(node.id);
+    if([...removed].some(id=>nodes.get(id).sealed)){status("Remove branch protection before deleting.",true);return;}
     clearSelection();
     removeFromArray(parent.children, node.id);
     for(const side of parent.sides.values()) removeFromArray(side.children, node.id);
@@ -2871,7 +3280,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(!isEditMode) return;
     const moved = nodes.get(movedId);
     const newP  = nodes.get(newParentId);
-    if(!moved || !newP) return;
+    if(!moved || !newP || newP.sealed) return;
 
     const oldParentId = moved.parentId;
     if(!oldParentId) return;
@@ -5007,6 +5416,12 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   tools.addEventListener("click",e=>{
     const button=e.target.closest("button");
     if(!editing || !button) return;
+    if(button.id==="protectBranch"){
+      const node=editing.node;
+      editing.finish(true);
+      askPassword(node);
+      return;
+    }
     if(button.id==="formatBrush"){startBrush();return;}
     if(button.dataset.theme || button.id==="inheritTheme"){
       editing.choice=button.dataset.theme;
@@ -5047,6 +5462,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const branchButton=document.getElementById("branchButton");
     document.getElementById("branchPanel").hidden=true;
     branchButton.hidden=node.isRoot;
+    byControl("protectBranch").hidden=node.isRoot || !!vault;
     if(node.isRoot) branchButton.removeAttribute("aria-controls");
     else branchButton.setAttribute("aria-controls","branchPanel");
     const field=document.createElement("div");
@@ -5346,6 +5762,16 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(e.key==="Escape" || (e.key!=="Tab" && !brushBar.contains(e.target))) stopBrush();
   },true);
   function wireNode(node){
+    if(node.sealed){
+      node.el.dataset.locked="";
+      node.el.title="Unlock branch";
+      node.el.tabIndex=0;
+      node.el.onpointerdown=e=>e.stopPropagation();
+      node.el.oncontextmenu=e=>e.preventDefault();
+      node.el.onclick=()=>askPassword(node);
+      node.el.onkeydown=e=>{if(e.key==="Enter" || e.key===" "){e.preventDefault();askPassword(node);}};
+      return;
+    }
     nodeByElement.set(node.el,node);
     let pressStart=null, suppressClick=false, lastTouch=-Infinity, touchFold=-Infinity;
     function cancelHold(){

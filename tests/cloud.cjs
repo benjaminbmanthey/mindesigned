@@ -64,7 +64,7 @@ const assert=require('node:assert/strict');
     await a.keyboard.press('Enter');
     await files(a);
     assert.deepEqual(await a.locator('#fileActions button:visible').allTextContents(),
-      ['New','Open','Save','Save as','Download','Account']);
+      ['New','Open','Save','Save as','Download','Account','Share']);
     await a.click('#saveMap');
     await a.waitForSelector('#cloudNew:enabled');
     await a.fill('#cloudTitle','Ocean');

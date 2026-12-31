@@ -124,6 +124,8 @@ const assert=require('node:assert/strict');
     await click('confirmOpen');
     await saved();
     assert.equal(await root().innerText(),'Keep this');
+    // The account-enabled Files menu can cover the root after a restore.
+    await page.keyboard.press('Escape');
     await edit('Undo me');
     await page.keyboard.press('Control+z');
     await saved();
