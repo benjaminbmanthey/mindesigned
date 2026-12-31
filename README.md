@@ -1,6 +1,8 @@
 # mindesigned
 ## Editor controls
 
+Hover over a parent or select one parent and hold Ctrl. Scroll down to collapse its branch and up to expand it. A hovered parent takes priority. Nested folds are preserved. In View mode use hover to explore without changing saved folds. Scroll without Ctrl to resize a selection.
+
 Drag a node in Edit mode to see dotted guides when its centre or edges line up with other visible nodes. Teal arrows mark matching gaps between three nodes in a row or column. The guides leave placement under your control and disappear when you release or cancel. Hold Shift to use the existing movement constraints.
 
 Long-press an empty area of the map and choose **Theme**. Expand **Themes** to see eight circular choices. Tap a circle to apply a theme or the centre to collapse the collection. Wave is the new name for Clarity. Existing files keep the key `clarity`. Cartoon uses bold outlines and a colour for each main branch. Subway uses coloured routes and circular stops. Both keep existing node positions and respect custom styling. Dense routes can overlap, so drag nodes in Edit mode to adjust spacing.

@@ -1143,10 +1143,35 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }
   }
 
+  const nodeByElement=new WeakMap();
+  let wheelBranch=null;
+  function foldWithWheel(e){
+    if(!e.ctrlKey || !e.deltaY || !viewport.contains(e.target) || editing || shapeEdit || lineEdit ||
+       !mapTools.hidden || drag || pendingDrag || plus.down || ptrs.size) return false;
+    const now=performance.now();
+    const hovered=nodeByElement.get(e.target.closest(".node"));
+    const selected=selectedIds.size===1 && nodes.get(selectedId);
+    // A fold can move the target under a stationary pointer. Keep the rest
+    // of this wheel burst on that branch instead of zooming the canvas.
+    const continuing=wheelBranch && now-wheelBranch.time<250 &&
+      e.clientX===wheelBranch.x && e.clientY===wheelBranch.y &&
+      nodes.get(wheelBranch.node.id)===wheelBranch.node && visible(wheelBranch.node);
+    const parent=continuing ? wheelBranch.node : hovered?.children.length ? hovered : selected;
+    if(!parent || !visible(parent) || !parent.children.length) return false;
+    e.preventDefault();
+    e.stopPropagation();
+    wheelBranch={node:parent,time:now,x:e.clientX,y:e.clientY};
+    if(parent.collapsed!==(e.deltaY>0)) toggleCollapse(parent.id);
+    return true;
+  }
+  window.addEventListener("keyup",e=>{if(e.key==="Control") wheelBranch=null;});
+  window.addEventListener("pointerdown",()=>{wheelBranch=null;},true);
+
   // Plain scrolling belongs to the selection on the canvas, but to menus over tools.
   window.addEventListener("wheel",e=>{
     if(e.target.closest?.(".clipPlayer[popover]")) return;
     if(widthDrag){e.preventDefault();e.stopPropagation();return;}
+    if(foldWithWheel(e)) return;
     if(!isEditMode || !selectedIds.size || viewer.open || deleteDialog.open || !mapTools.hidden) return;
     if(!viewport.contains(e.target) && !e.ctrlKey && !e.altKey) return;
     e.preventDefault();
@@ -2383,6 +2408,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(n.collapsed){
       n.el.classList.add("collapsed");
       hideSubtree(id);
+      if(selectedId && !visible(nodes.get(selectedId))) selectNode(id);
     } else {
       n.el.classList.remove("collapsed");
       showSubtree(id);
@@ -4389,6 +4415,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
 
   function wireNode(node){
+    nodeByElement.set(node.el,node);
     let pressStart=null, suppressClick=false, lastTouch=-Infinity, touchFold=-Infinity;
     function cancelHold(){
       clearTimeout(pressStart?.timer);
