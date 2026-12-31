@@ -49,6 +49,11 @@ const assert=require('node:assert/strict');
     }
     await open(doc);
     assert.equal(await visible(),21);
+    assert.equal(await at('#themes [data-theme=atoms]').innerText(),'Glow');
+    assert.equal(await at('.atom[data-level=core]').count(),1);
+    assert.equal(await at('.glowWire').count(),20);
+    assert.equal(await at('.glowDot').count(),20);
+    assert.equal(new Set(await at('.atom[data-level=group]').evaluateAll(items=>items.map(el=>getComputedStyle(el).backgroundColor))).size,4);
     if(process.env.MAP_SHOTS) await page.screenshot({path:process.env.MAP_SHOTS+'/atoms-preview.png'});
     const boxes=await at('.atom').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()));
     assert.equal(boxes.length,21);
@@ -88,6 +93,6 @@ const assert=require('node:assert/strict');
     assert.equal(await node(7).isVisible(),false);
     assert.deepEqual(errors,[]);
     assert.equal(await at('#errorBanner').isVisible(),false);
-    console.log('Atoms, legacy fit, Edit and View file folds, nested branches, saved zoom and pan passed');
+    console.log('Glow, legacy Atoms fit, Edit and View file folds, nested branches, saved zoom and pan passed');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

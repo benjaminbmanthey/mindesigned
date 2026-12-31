@@ -428,27 +428,46 @@ path.link:is([data-look=subway],[data-look=cartoon]){stroke-linejoin:round;strok
 }
 #world [data-look=branching].node.twig.droptarget{box-shadow:0 0 0 4px var(--limb)}
 /* Circles grow with the label, without changing saved sizes or manual styles. */
+/* Glow retains the atoms document key, radial measurements and hit areas. */
+html[data-preset=atoms] #viewport:not(.customCanvas){
+  background:radial-gradient(ellipse at center,#13506a 0%,#092e43 31%,#031726 62%,#010d18 100%);
+}
+html[data-preset=atoms] #viewport{--canvas-ink:#f6ffff}
 #world [data-look=atoms].node.atom{
   --diameter:68px;--wrap:92px;--inset:11px;
   border-radius:50%;aspect-ratio:1;align-content:center;
-  padding:max(var(--inset),var(--circle-pad,0px));font:500 13px/1.16 system-ui;
+  padding:max(var(--inset),var(--circle-pad,0px));font:500 15px/1.16 system-ui;
   min-width:max(calc(var(--diameter) - 2 * var(--inset)),var(--atom-fit,0px));
   max-width:var(--wrap);text-wrap:balance;
 }
 #world [data-look=atoms].node.atom[data-level="core"]{
-  --diameter:154px;--wrap:144px;--inset:22px;--node-bg:#5b77fa;
-  font-size:27px;font-weight:500;
+  --diameter:154px;--wrap:144px;--inset:22px;
+  font-size:26px;font-weight:400;letter-spacing:-.035em;
+  background:transparent;border-color:transparent;color:#143547;
+  filter:drop-shadow(0 0 9px #cdffffad) drop-shadow(0 0 27px #80ecff77);
+}
+#world [data-look=atoms].atom[data-level="core"]::before{
+  content:"";position:absolute;inset:0;z-index:-1;background:var(--node-fill,#f8ffff);
+  clip-path:polygon(49% 0,51% 0,91% 22%,94% 26%,94% 74%,91% 78%,51% 100%,49% 100%,9% 78%,6% 74%,6% 26%,9% 22%);
 }
 #world [data-look=atoms].node.atom[data-level="group"]{
-  --diameter:116px;--wrap:84px;--inset:16px;font-size:16px;
+  --diameter:106px;--wrap:84px;--inset:16px;font-size:17px;font-weight:600;
+  --node-bg:color-mix(in srgb,var(--limb) 65%,#000a19);
+  border-color:var(--limb);color:white;
+  box-shadow:inset 0 0 19px var(--limb),0 0 0 6px color-mix(in srgb,var(--limb) 20%,transparent),
+    0 0 0 12px color-mix(in srgb,var(--limb) 9%,transparent),0 0 28px color-mix(in srgb,var(--limb) 65%,transparent);
+  text-shadow:0 1px 4px #0008;
 }
-#world [data-look=atoms].atom[data-tone="gold"]{--node-bg:#ffbd00}
-#world [data-look=atoms].atom[data-tone="green"]{--node-bg:#00c58b}
-#world [data-look=atoms].atom[data-tone="peach"]{--node-bg:#ffe1cd;--diameter:80px}
-#world [data-look=atoms].atom[data-tone="mint"]{--node-bg:#affadd;--diameter:80px}
-#world [data-look=atoms].node.atom[data-tone]{--node-border:transparent}
-#world [data-look=atoms].node.atom:not(.filled):is([data-level="core"],[data-level="group"]){color:white}
+#world [data-look=atoms].node.atom[data-level="leaf"]:not(.filled){
+  color:var(--glow-text,#f4ffff);background:transparent;border-color:transparent;
+  text-shadow:0 0 9px color-mix(in srgb,var(--limb) 65%,transparent);
+}
+#world [data-look=atoms].atom.blank[data-level="leaf"]{outline:1px solid var(--limb)}
+#world [data-look=atoms].atom.filled{color:var(--node-text)}
+#world [data-look=atoms].atom:is(.selected,.editing,.droptarget){outline:2px dashed var(--canvas-ink,#fcffff);outline-offset:4px}
 #world [data-look=atoms].node.atom:has(ul){--wrap:160px;--inset:22px}
+#links .glowWire{filter:drop-shadow(0 0 3px var(--link));stroke-linejoin:round}
+#links .glowDot{pointer-events:none;filter:drop-shadow(0 0 4px currentColor)}
 @font-face{
   font-family:"Patrick Hand";src:url("../assets/PatrickHand-Regular.ttf") format("truetype");font-display:swap
 }
@@ -540,7 +559,8 @@ path.link:is([data-look=subway],[data-look=cartoon]){stroke-linejoin:round;strok
 #themeCollection[open] #themeName{display:none}
 #themeCollection:not([open]) summary svg{display:none}
 #themeCollection[open] summary svg{width:62px;height:38px;pointer-events:none}
-.fan[data-look=presentation] #themeCollection svg{background:white;border-radius:6px}
+.fan[data-look=presentation] #themeCollection svg,
+.fan[data-look=atoms] :is(#themeCollection,#branchPanel) [data-theme]:not([data-theme=atoms]) svg{background:white;border-radius:6px}
 .themeGrid{position:relative;height:258px;isolation:isolate}
 :is(#mapTools,#textTools).fan #themeCollection button{
   position:absolute;box-sizing:border-box;width:59px;height:59px;min-width:0;min-height:0;
@@ -568,7 +588,7 @@ path.link:is([data-look=subway],[data-look=cartoon]){stroke-linejoin:round;strok
 [data-theme=mudmap]{--sample:#292325}
 [data-theme=cartoon]{--sample:#ff9c09}
 [data-theme=subway]{--sample:#00ad83}
-[data-theme=atoms]{--sample:#5a77fa}
+[data-theme=atoms]{--sample:#15c9df}
 [data-theme=timeline]{--sample:#4878d3}
 #mapTools .canvasColour{grid-column:1/-1}
 #mapTools .canvasColour{display:flex;gap:8px;align-items:center;justify-content:center;border-top:1px solid #8884;padding:4px 4px 0}
@@ -646,13 +666,14 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 }
 .fan[data-look=subway] .menuGrip{box-shadow:0 0 0 2px white,0 0 0 4px #243043}
 .fan[data-look=atoms]{
-  --one:#ffbd00;--two:#00c58b;--three:#ffe1cd;--four:#affadd;
-  --hub:#5b77fa;--outline:#5b77fa;--wash:100%;--ink:transparent;--rim:1px
+  --one:#ff547a;--two:#23eb99;--three:#ffd355;--four:#42ddff;
+  --hub:#f6ffff;--outline:#93eeff;--wash:36%;--rim:1px;--symbol:white;
+  --node-bg:#071f30;--node-text:white;color:white
 }
-.fan[data-look=atoms] .menuGrip{color:white}
-.fan[data-look=atoms] .options{box-shadow:0 2px 12px #17223526,inset 0 3px var(--active)}
-.fan[data-look=atoms] .categories button{box-shadow:none}
-.fan[data-look=atoms] .categories button,.fan[data-look=cartoon] .categories button{--symbol:#111}
+.fan[data-look=atoms] .menuGrip{color:#092637;filter:drop-shadow(0 0 9px #bdfaff)}
+.fan[data-look=atoms] .options{box-shadow:0 0 18px #47deff55}
+.fan[data-look=atoms] .categories button{box-shadow:inset 0 0 10px var(--accent),0 0 12px color-mix(in srgb,var(--accent) 55%,transparent)}
+.fan[data-look=cartoon] .categories button{--symbol:#111}
 .fan .categories button:first-child,.fan .categories button:last-child,
 .fan .categories button:has(+[hidden]){margin-top:44px}
 :is(#mapTools,#textTools,#shapeTools,#lineTools).fan .categories button{
@@ -1081,7 +1102,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         <button data-theme="mudmap">Mud Map</button>
         <button data-theme="cartoon">Cartoon</button>
         <button data-theme="subway">Subway</button>
-        <button data-theme="atoms">Atoms</button>
+        <button data-theme="atoms">Glow</button>
         <button data-theme="timeline">Timeline</button>
       </div>
     </details>
@@ -1243,8 +1264,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   // Legacy maps retain their original Starburst rendering, outside the picker.
   PRESETS.starburst={...PRESETS.clarity,name:"Starburst",connectorStyle:"straight",
     css:{...PRESETS.clarity.css,"--node-text":"#28263e","--link":"#6356bf"}};
-  PRESETS.atoms={...PRESETS.clarity,name:"Atoms",connectorStyle:"straight",
-    css:{...PRESETS.clarity.css,"--link":"#999da1","--shadow":"transparent","--node-border-w":"1.3px","--node-border":"#a6aaae"}};
+  // Keep the saved theme key so existing maps and branch overrides retain their geometry.
+  const glowColours=["#ff547a","#23eb99","#ffd355","#42ddff"];
+  PRESETS.atoms={...PRESETS.clarity,name:"Glow",connectorStyle:"straight",
+    css:{...PRESETS.clarity.css,"--bg":"#031726","--link":"#9ef6ff","--shadow":"transparent","--node-border-w":"1.3px","--node-border":"#57d9f5"}};
   PRESETS.cartoon={...PRESETS.clarity,name:"Cartoon",
     css:{...PRESETS.clarity.css,"--node-border-w":"8px","--node-border":"#090909","--link":"#090909","--link-w":"7px","--shadow":"transparent"}};
   PRESETS.subway={...PRESETS.clarity,name:"Subway",connectorStyle:"elbow",
@@ -1267,13 +1290,15 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
   let canvasColour=null;
   function paintCanvas(){
+    viewport.classList.toggle("customCanvas",!!canvasColour);
     const preset=PRESETS[currentPresetKey].css;
     const colour=canvasColour || preset["--bg"];
     document.documentElement.style.setProperty("--bg",colour);
     const [r,g,b]=colour.slice(1).match(/../g).map(part=>parseInt(part,16));
     const dark=(r*299+g*587+b*114)<140000;
     const ink=dark ? "#ffffff" : "#20202c";
-    viewport.style.setProperty("--canvas-ink",canvasColour ? ink : "");
+    viewport.style.setProperty("--canvas-ink",canvasColour || currentPresetKey==="atoms" ? ink : "");
+    viewport.style.setProperty("--glow-text",ink);
     world.style.setProperty("--link",canvasColour && !usesRadialLayout(currentPresetKey) ? ink : "");
     const picker=document.getElementById("canvasColour");
     picker.value=colour;
@@ -3948,6 +3973,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const p=projected(parent),c=projected(node);
     const angle=Math.atan2(c.y-p.y,c.x-p.x);
     const start=pointOnPill(p,angle),end=pointOnPill(c,angle+Math.PI);
+    if(currentPresetKey==="atoms" && p.el.classList.contains("atom") && depth===1 && !["parent","both"].includes(style.arrow)){
+      start.x=p.x+(start.x-p.x)*.8;
+      start.y=p.y+(start.y-p.y)*.8;
+    }
     const path=document.createElementNS(linksSvg.namespaceURI,"path");
     path.id="edge-"+node.id;
     path.setAttribute("class","link spoke");
@@ -3958,7 +3987,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       end.x-=Math.cos(angle)*gap;
       end.y-=Math.sin(angle)*gap;
     }
-    const normalWidth=currentPresetKey==="atoms" ? (depth===1 ? 4 : 1.8) : (depth===1 ? 3 : 2);
+    const glow=currentPresetKey==="atoms";
+    if(glow) path.classList.add("glowWire");
+    const normalWidth=glow ? (depth===1 ? 1.65 : 1.15) : (depth===1 ? 3 : 2);
     path.style.setProperty("--link-w",(style.width || normalWidth)+"px");
     path.style.strokeLinecap="round";
     if(style.pattern==="dashed") path.style.setProperty("--dash","9 6");
@@ -3971,14 +4002,48 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       d="M "+start.x+" "+start.y+" Q "+((start.x+end.x)/2-dy*bend)+" "+
         ((start.y+end.y)/2+dx*bend)+" "+end.x+" "+end.y;
     }
+    if(glow && !style.route){
+      // Terminate fine wires under the actual label, leaving custom shapes and arrows alone.
+      const rail=depth>1 && node.el.classList.contains("atom") && !node.fill &&
+        !node.el.classList.contains("filled") && (!style.arrow || style.arrow==="none");
+      const side=c.x>=p.x ? 1 : -1;
+      let extension="";
+      if(rail){
+        const range=document.createRange();
+        range.selectNodeContents(node.el);
+        const bounds=range.getBoundingClientRect(),box=node.el.getBoundingClientRect();
+        const size=measure(node),half=size.w*.43;
+        const bottom=bounds.height ? (bounds.bottom-box.top-box.height/2)/scale : 0;
+        end.x=c.x-side*half;
+        end.y=c.y+Math.min(size.h*.46,bottom+4*node.sizeScale);
+        extension=" H "+(c.x+side*half);
+      }
+      const dx=end.x-start.x,dy=end.y-start.y;
+      const flat=(dx-Math.sign(dx)*Math.min(Math.abs(dx),Math.abs(dy)))/2;
+      d="M "+start.x+" "+start.y+" h "+flat+" L "+(end.x-flat)+" "+end.y+" H "+end.x+extension;
+      if(rail && Math.abs(c.x-p.x)<measure(node).w*.75){
+        // Approach vertical labels around the edge instead of crossing the text.
+        const outside=end.x-side*10*node.sizeScale;
+        d="M "+start.x+" "+start.y+" L "+outside+" "+((start.y+end.y)/2)+" V "+end.y+" H "+end.x+extension;
+      }
+      if(!style.arrow || style.arrow==="none"){
+        const dot=document.createElementNS(linksSvg.namespaceURI,"circle");
+        dot.setAttribute("class","glowDot");
+        dot.setAttribute("cx",rail ? end.x : end.x-flat);
+        dot.setAttribute("cy",end.y);
+        dot.setAttribute("r",depth===1 ? 3.2 : 2.4);
+        dot.setAttribute("fill",colour);
+        dot.style.color=colour;
+        linksSvg.appendChild(dot);
+      }
+    }
     path.setAttribute("d",d);
     appendConnector(path,edge,style);
   }
   function prepareAtoms(root,nodes){
-    // Each main group has one pastel satellite. Other leaves use fine grey rings.
-    const stack=[[root,0,0,0]],circles=[];
+    const stack=[[root,0]],circles=[];
     while(stack.length){
-      const [n,depth,group,index]=stack.pop();
+      const [n,depth]=stack.pop();
       if(!visible(n)) continue;
       const el=n.el;
       if(el.dataset.look!=="atoms") continue;
@@ -3986,15 +4051,12 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       el.classList.toggle("atom",circle);
       if(circle){
         el.dataset.level=depth===0 ? "core" : depth===1 ? "group" : "leaf";
-        const tone=depth===0 ? "blue" : depth===1 ? (group%2 ? "green" : "gold") :
-          depth===2 && index===0 ? (group%2 ? "mint" : "peach") : null;
-        if(tone) el.dataset.tone=tone;
-        else delete el.dataset.tone;
+
         el.style.removeProperty("--atom-fit");
         el.style.removeProperty("--circle-pad");
         circles.push(el);
       }
-      if(!n.collapsed) n.children.forEach((id,i)=>stack.push([nodes.get(id),depth+1,depth ? group : i,i]));
+      if(!n.collapsed) n.children.forEach(id=>stack.push([nodes.get(id),depth+1]));
     }
     // Tall lists and large fonts can exceed the preferred diameter.
     const tall=circles.filter(el=>el.clientHeight>el.clientWidth+1).map(el=>
@@ -4201,7 +4263,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       }
       children.forEach((n,i)=>{
         const edge=incoming.get(n.id),style=lineStyle(edge);
-        const colour=style.colour || (mud ? mudInk : atoms ? PRESETS.atoms.css["--link"] : inherited || limbColours[i%limbColours.length]);
+        const colour=style.colour || (mud ? mudInk : atoms ? inherited || glowColours[i%glowColours.length] : inherited || limbColours[i%limbColours.length]);
         const siblings=groups.get(edge.side);
         const spread=depth===1 ? 1.38 : Math.min(1.55,.53*(siblings.length-1));
         const fan=siblings.length>1 ? (siblings.indexOf(n)/(siblings.length-1)-.5)*spread : 0;
@@ -6096,7 +6158,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     for(const button of bar.querySelectorAll(".categories button:not([hidden])")){
       const x=button.offsetLeft+button.offsetWidth/2,y=button.offsetTop+button.offsetHeight/2;
       const accent=getComputedStyle(button).getPropertyValue("--accent");
-      const ink=theme==="timeline" ? "#801b85" : theme==="cartoon" ? "#090909" : theme==="atoms" ? "#999da1" : accent;
+      const ink=theme==="timeline" ? "#801b85" : theme==="cartoon" ? "#090909" : accent;
       const weight=theme==="cartoon" ? 6 : theme==="subway" ? 5 : 2;
       const start="M"+middle+" 104 ";
       if(theme==="branching"){
@@ -6344,9 +6406,13 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       line("M3 31H28L46 13H69","#0086c7",5);line("M15 5V17L36 38H65","#139e66",5);
       for(const [x,y,c] of [[9,31,"#0086c7"],[46,13,"#0086c7"],[15,11,"#139e66"],[55,38,"#139e66"]]) dot(x,y,4,"white",c);
     }else if(key==="atoms"){
-      line("M10 6L19 13L36 23L54 12L65 7M9 37L36 23L56 36","#94989e");
-      dot(36,23,10,"#5b77fa");dot(19,13,7,"#ffbd00");dot(54,12,7,"#00c58b");
-      dot(9,37,4,"#affadd");dot(56,36,5,"#ffe1cd","#df9853");
+      box(36,22,72,44,9,"#092e43","#092e43",0);
+      glowColours.forEach((colour,i)=>{
+        const x=[12,60,60,12][i],y=[9,9,35,35][i];
+        line("M36 22L"+(x<36?23:49)+" "+y+"H"+x,colour,1.5);
+        dot(x,y,5,colour);
+      });
+      mark("path",{d:"M36 11L46 16V28L36 33L26 28V16Z",fill:"white"});
     }else if(key==="branching"){
       line("M34 24Q17 15 4 19M19 18L12 5","#cb2875",3);
       line("M35 23Q49 6 66 6M50 11Q57 16 68 15","#008ccc",3);
@@ -6356,14 +6422,20 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       line("M26 23Q42 22 44 11L39 14M44 11L46 16M25 24Q33 36 43 33L39 30M43 33L40 37");
       for(const [cx,cy] of [[56,9],[56,34]]) mark("ellipse",{cx,cy,rx:11,ry:7,stroke:"#241f21","stroke-width":2.5,fill:"none"});
       line("M4 19L6 27L11 18L14 26L20 20");
+    }else if(key==="cartoon"){
+      line("M20 22C43 22 30 10 51 10M20 22C43 22 30 34 51 34","#090909",5);
+      for(const [index,x,y,w,h,fill] of [[0,3,13,25,18,"#80d338"],[2,46,4,21,12,"#ff9a04"],[3,46,28,21,12,"#00b8e6"]]){
+        mark("path",{d:inkOutlines[index],transform:"translate("+x+" "+y+") scale("+w/100+" "+h/100+")",
+          fill,stroke:"#090909","vector-effect":"non-scaling-stroke","stroke-width":3,"stroke-linejoin":"round"});
+      }
     }else{
-      const dark=key==="presentation",ink=dark?"white":"#171c26",cartoon=key==="cartoon";
-      const fill=dark?"#151922":"white",r=key==="structure"?2:cartoon?4:9;
+      const dark=key==="presentation",ink=dark?"white":"#171c26";
+      const fill=dark?"#151922":"white",r=key==="structure"?2:9;
       if(dark) box(36,22,72,44,7,fill,fill,0);
-      line(key==="structure"?"M19 22H36V10H51M36 22V34H51":"M20 22C43 22 30 10 51 10M20 22C43 22 30 34 51 34",ink,cartoon?5:2.5);
-      box(15,22,25,18,r,ink,cartoon?"#80d338":fill,cartoon?4:2.5);
-      box(57,10,21,12,r,ink,cartoon?"#ff9a04":fill,cartoon?4:2.5);
-      box(57,34,21,12,r,ink,cartoon?"#00b8e6":fill,cartoon?4:2.5);
+      line(key==="structure"?"M19 22H36V10H51M36 22V34H51":"M20 22C43 22 30 10 51 10M20 22C43 22 30 34 51 34",ink,2.5);
+      box(15,22,25,18,r,ink,fill);
+      box(57,10,21,12,r,ink,fill);
+      box(57,34,21,12,r,ink,fill);
     }
     return svg;
   }

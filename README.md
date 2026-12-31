@@ -37,9 +37,11 @@ Choose **Theme → Themes → Mud Map** to arrange branches around a handwritten
 
 Serve `assets/PatrickHand-Regular.ttf` alongside the editor. The bundled Patrick Hand typeface is licensed under the SIL Open Font License in `assets/PatrickHand-OFL.txt`. Run `node tests/mudmap.cjs` to check the sample layout, folding and file compatibility.
 
-## Atoms and saved views
+Run `node tests/landing-preview.mjs` for the isolated landing study at http://127.0.0.1:8798/ and local editor at /app/. The preview runs the same editor code with a sample map and no storage in a sandboxed frame. Restart it after editor changes. The production landing page is independent.
 
-Atoms arranges coloured circles around a blue centre, keeping hand-placed nodes in position. Choose **Theme → Themes → Atoms**. Recentre fits the visible map after opening on a different screen.
+## Glow and saved views
+
+Choose **Theme → Themes → Glow** for a luminous hexagonal centre, coloured branch hubs and fine illuminated connectors. Glow keeps the Atoms radial layout and manual positions. The existing `atoms` file key also applies Glow to previously saved maps and individual branches. Recentre fits the visible map after opening on a different screen.
 
 The optional file field `view` stores scale and panX/panY in CSS pixels relative to the viewport centre. Visibility is rebuilt from each node's collapsed flag. Run `node tests/atoms.cjs` to check circle layout, nested folds and camera restoration.
 
