@@ -36,6 +36,17 @@ const assert=require('node:assert/strict');
     await action('login');
     assert.equal(await status.innerText(),signed);
     assert.equal(site.sql.prepare('select count(*) n from challenges').get().n,0);
+    const profile=async data=>p.evaluate(async body=>{
+      const result=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      return {status:result.status,body:await result.json()};
+    },data);
+    const {profileGuard}=(await profile({action:'status'})).body;
+    const data={action:'profile',username:'ProfileA',displayName:'Example'};
+    assert.equal((await profile(data)).status,401);
+    assert.equal((await profile({...data,profileGuard,username:'bad name'})).status,400);
+    assert.equal((await profile({...data,profileGuard,displayName:'@fake'})).status,400);
+    assert.equal((await profile({...data,profileGuard})).status,200);
+    assert.equal((await profile({...data,profileGuard,username:'profileA'})).body.username,'profileA');
     // Swap virtual security keys after fresh verification, before registration.
     swap=async()=>{
       await cdp.send('WebAuthn.removeVirtualAuthenticator',first);
@@ -67,6 +78,7 @@ const assert=require('node:assert/strict');
     assert.equal((await post('finish')).status(),403);
     site.sql.exec('UPDATE sessions SET expires=0');
     assert.deepEqual(await check(p),{name:null});
+    assert.equal((await profile({...data,profileGuard})).status,401);
     assert.deepEqual(errors,[]);
     console.log('Virtual passkeys, backup, session isolation, revocation and expiry passed');
   }finally{await browser.close();site.close();}

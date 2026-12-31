@@ -33,32 +33,42 @@ function validTree(doc){
   return !nodes.size;
 }
 
+function memberName(row){
+  if(!row.username) return 'Map '+row.member.slice(0,10);
+  return row.display_name===row.username ? '@'+row.username : row.display_name+' (@'+row.username+')';
+}
+
 export async function maps({request,db,query,owner,guard,reply,fail}){
   const {action,id,revision,title,doc,token,member,role}=await request.json();
   const access="FROM maps m LEFT JOIN map_access a ON m.id=a.map_id AND a.member=? WHERE (m.owner=? OR a.role IS NOT NULL)";
   const columns="m.id,m.title,m.revision,m.modified,m.bytes,coalesce(a.role,'owner') AS role,EXISTS(SELECT 1 FROM map_access WHERE map_id=m.id) AS shared";
   if(action==='list'){
     const result=await query('SELECT '+columns+' '+access+' ORDER BY m.modified DESC,m.id',owner,owner).all();
-    return reply({maps:result.results,token:guard,code:owner});
+    const profile=await query('SELECT username FROM profiles WHERE owner=?',owner).first();
+    return reply({maps:result.results,token:guard,code:owner,username:profile?.username});
   }
   if(token!==guard) return fail(401);
   if(action!=='create' && !uuid(id)) return fail();
   if(action==='members' || action==='grant' || action==='revoke'){
     if(!await query('SELECT id FROM maps WHERE id=? AND owner=?',id,owner).first()) return fail(403);
     if(action!=='members'){
-      if(!uuid(member) || member===owner) return fail();
+      if(typeof member!=='string' || member===owner) return fail();
+      const byName=!uuid(member);
+      const handle=member.replace(/^@/,'');
+      if(byName && (action!=='grant' || !/^[A-Za-z0-9_]{3,30}$/.test(handle))) return fail();
       if(action==='grant'){
         if(!['viewer','editor'].includes(role)) return fail();
         const granted=await query(`INSERT INTO map_access(map_id,member,role)
-          SELECT m.id,u.id,? FROM accounts u JOIN maps m ON m.id=? AND m.owner=? WHERE u.id=?
-          ON CONFLICT(map_id,member) DO UPDATE SET role=excluded.role RETURNING member`,role,id,owner,member).first();
+          SELECT m.id,u.id,? FROM accounts u JOIN maps m ON m.id=? AND m.owner=? WHERE u.id<>m.owner AND u.id=${byName ? '(SELECT owner FROM profiles WHERE username=?)' : '?'}
+          ON CONFLICT(map_id,member) DO UPDATE SET role=excluded.role RETURNING member`,role,id,owner,byName ? handle : member).first();
         if(!granted) return fail(404);
       }else{
         await db.batch([query('DELETE FROM map_access WHERE map_id=? AND member=?',id,member),
           query('DELETE FROM map_presence WHERE map_id=? AND member=?',id,member)]);
       }
     }
-    return reply({members:(await query('SELECT member,role FROM map_access WHERE map_id=? ORDER BY member',id).all()).results});
+    const rows=await query('SELECT a.member,a.role,p.username,p.display_name FROM map_access a LEFT JOIN profiles p ON p.owner=a.member WHERE a.map_id=? ORDER BY a.member',id).all();
+    return reply({members:rows.results.map(row=>({member:row.member,role:row.role,name:memberName(row)}))});
   }
   if(action==='pulse'){
     const map=await query('SELECT '+columns+' '+access+' AND m.id=?',owner,owner,id).first();
@@ -68,11 +78,11 @@ export async function maps({request,db,query,owner,guard,reply,fail}){
       const now=Date.now();
       await query(`INSERT INTO map_presence VALUES (?,?,?)
         ON CONFLICT(map_id,member) DO UPDATE SET seen=excluded.seen WHERE seen<?`,id,owner,now,now-6500).run();
-      const rows=await query(`SELECT p.member,coalesce(a.role,'owner') AS role FROM map_presence p
-        JOIN maps m ON m.id=p.map_id LEFT JOIN map_access a ON a.map_id=m.id AND a.member=p.member
+      const rows=await query(`SELECT p.member,n.username,n.display_name,coalesce(a.role,'owner') AS role FROM map_presence p
+        JOIN maps m ON m.id=p.map_id LEFT JOIN profiles n ON n.owner=p.member LEFT JOIN map_access a ON a.map_id=m.id AND a.member=p.member
         WHERE m.id=? AND p.member<>? AND p.seen>? AND (p.member=m.owner OR a.role IS NOT NULL)
         ORDER BY p.member`,id,owner,now-18000).all();
-      for(const p of rows.results) peers.push({name:'Map '+p.member.slice(0,10),role:p.role});
+      for(const p of rows.results) peers.push({name:memberName(p),role:p.role});
     }
     return reply({map,peers});
   }

@@ -342,7 +342,13 @@ path.link{
   color:var(--node-text);background:var(--node-bg);font:15px/1.45 system-ui}
 #accountDialog::backdrop{background:#17223542}
 #accountDialog h2{margin:0;font-size:21px}
-#accountDialog form{float:right}
+#accountDialog form[method=dialog]{float:right}
+#accountDialog{max-height:86dvh;overflow:auto;overflow-wrap:anywhere}
+#profileForm label{display:block;font-size:13px;margin:9px 0}
+#profileForm input{box-sizing:border-box;width:100%;margin-top:4px;font:16px system-ui;color:inherit;background:none;border:1px solid #8887;border-radius:10px;padding:8px}
+#accountDialog #profileForm button{font-size:14px;line-height:1.3;border:1px solid #8886;padding:7px 14px;border-radius:18px;margin:8px 0}
+#members span,#presence{overflow-wrap:anywhere}
+#invite input{flex:1;width:0}
 #accountDialog button{border:0;cursor:pointer;background:transparent;color:inherit;font:inherit}
 #accountDialog form button{font-size:22px;line-height:1}
 #accountDialog [data-account]{width:100%;padding:10px;border:1px solid #8886;border-radius:24px;margin:4px 0}
@@ -998,16 +1004,16 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 <dialog id="shareDialog" class="accessPanel" aria-labelledby="sharingTitle">
   <form method="dialog"><button class="close" aria-label="Close sharing">×</button></form>
   <h2 id="sharingTitle">Share</h2>
-  <label for="myCode">Your account code</label>
+  <label for="myCode" id="shareIdentity">Your account code</label>
   <div><input id="myCode" readonly><button id="copyCode">Copy</button></div>
   <p id="shareStatus" role="status"></p>
   <form id="invite" hidden>
-    <input aria-label="Recipient account code" name="member" placeholder="Their account code" required>
+    <input aria-label="Recipient username or account code" name="member" placeholder="@username" autocapitalize="none" spellcheck="false" required>
     <select name="role" aria-label="Access"><option value="viewer">Viewer</option><option value="editor">Editor</option></select>
     <button type="submit">Invite</button>
   </form>
   <section id="members"></section>
-  <small>Viewers can keep copies. Editors can change the shared map. Removing access stops future sync. Protect private branches before inviting anyone.</small>
+  <small>Enter the exact username or account code. Viewers can keep copies. Editors can change the shared map. Removing access stops future sync. Protect private branches before inviting anyone.</small>
 </dialog>
 <dialog id="cloudDialog" aria-labelledby="cloudHeading">
   <form method="dialog"><button aria-label="Close cloud maps" autofocus>×</button></form>
@@ -1026,6 +1032,12 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   <form method="dialog"><button aria-label="Close account" autofocus>×</button></form>
   <h2 id="accountHeading">Account</h2>
   <p role="status"></p>
+  <form id="profileForm" hidden>
+    <label>Username<input name="username" placeholder="Choose a username" required minlength="3" maxlength="30" pattern="[a-zA-Z0-9_]{3,30}" spellcheck="false" autocapitalize="none" autocomplete="off"></label>
+    <label>Display name<input name="displayName" placeholder="Name visible to collaborators" maxlength="50" required autocomplete="off"></label>
+    <p class="note">Use 3–30 letters, numbers or underscores for your username. Both names are visible to collaborators.</p>
+    <button type="submit">Save names</button>
+  </form>
   <button hidden data-account="login">Sign in with a passkey</button>
   <button hidden data-account="create">Create an account</button>
   <button hidden data-account="backup">Add a backup passkey</button>
@@ -1672,14 +1684,39 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     PublicKeyCredential.parseRequestOptionsFromJSON && PublicKeyCredential.prototype.toJSON;
   let working=false, saveAfterLogin=false, signedInHere=null;
   account.addEventListener("close",()=>{saveAfterLogin=false;});
-  async function requestAccount(action,credential){
+  async function requestAccount(action,credential,profile){
     const response=await fetch("/api/account",{method:"POST",credentials:"same-origin",
-      headers:{"Content-Type":"application/json"},body:JSON.stringify({action,credential}),
+      headers:{"Content-Type":"application/json"},body:JSON.stringify({action,credential,...profile}),
       cache:"no-store",redirect:"error"});
-    if(!response.ok) throw Error(response.status===429 ? "limited" : "failed");
+    if(!response.ok) throw Error(response.status===429 ? "limited" : String(response.status));
     return response.json();
   }
+  const profileForm=document.getElementById("profileForm");
+  let profileGuard;
+  profileForm.onsubmit=async e=>{
+    e.preventDefault();
+    if(working || !profileGuard) return;
+    working=profileForm.inert=true;
+    buttons.forEach(b=>b.disabled=true);
+    try{
+      const info=await requestAccount("profile",undefined,{profileGuard,
+        username:profileForm.elements.username.value.trim(),displayName:profileForm.elements.displayName.value.trim()});
+      showAccount(info);
+      accountStatus.textContent+=" · Saved ✓";
+    }catch(err){
+      accountStatus.textContent=err.message==="409" ? "Username already taken. Try another." :
+        err.message==="400" ? "Check both names. Use a visible display name without @." :
+        "Could not save names. Reopen Account and check your sign-in.";
+    }finally{
+      working=profileForm.inert=false;
+      buttons.forEach(b=>b.disabled=false);
+    }
+  };
   function showAccount(info){
+    profileGuard=info.profileGuard;
+    profileForm.hidden=!profileGuard;
+    profileForm.elements.username.value=info.username || "";
+    profileForm.elements.displayName.value=info.displayName || "";
     const signedIn=!!info.name;
     setIdentity(signedIn);
     accountStatus.textContent=signedIn ? "Signed in as "+info.name+" · "+info.keys+" passkey"+(info.keys===1 ? "" : "s") :
@@ -1722,6 +1759,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   accountButton.addEventListener("click",()=>{
     if(working) return;
     buttons.forEach(b=>b.hidden=true);
+    profileForm.hidden=true;
     account.showModal();
     access("status");
   });
@@ -1935,7 +1973,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       await syncFlight;
       const info=await cloudRequest("list");
       if(!share.open || activeMap!==target) return;
-      byControl("myCode").value=info.code;
+      byControl("shareIdentity").textContent=info.username ? "Your username" : "Your code · Set a username in Account";
+      byControl("myCode").value=info.username ? "@"+info.username : info.code;
       const map=info.maps.find(m=>m.id===target?.id);
       if(!map){note.textContent="Save a map to the cloud first. Find invitations under Files → Open.";return;}
       if(map.role!=="owner"){note.textContent="You have "+map.role+" access. Only the owner can invite others.";return;}
@@ -1959,7 +1998,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
           for(const entry of result.members){
             const row=document.createElement("div"), label=document.createElement("span");
             const select=form.elements.role.cloneNode(true), remove=document.createElement("button");
-            label.textContent="Map "+entry.member.slice(0,10);
+            label.textContent=entry.name || "Map "+entry.member.slice(0,10);
             select.value=entry.role;
             select.onchange=()=>manage("grant",entry.member,select.value);
             remove.textContent="Remove";
@@ -1969,7 +2008,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
           }
           note.textContent=map.title+" · "+(target.shared ? "Invited accounts can open this map from Files → Open." : "Private");
         }catch(err){
-          note.textContent=err.message==="404" ? "Account not found." : "Could not confirm access. Check the code and reopen Share.";
+          note.textContent=err.message==="404" ? "Account not found." : "Check the username or account code and try again.";
         }finally{busy=false;form.inert=list.inert=false;}
       }
       form.onsubmit=e=>{e.preventDefault();manage("grant",form.elements.member.value.trim(),form.elements.role.value);};

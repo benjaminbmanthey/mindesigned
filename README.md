@@ -3,9 +3,9 @@
 
 Run `node tests/account-sandbox.mjs --preview` from the checkout and open http://localhost:8792/app/ in separate browser profiles. Test with disposable accounts and maps. Restarting this server clears the test accounts and cloud database. Browser recovery and passkeys may remain on the device.
 
-1. Sign in through **Files → Account**. Ask the recipient for their **Files → Share** account code. A code identifies a recipient and grants no access by itself.
+1. Sign in through **Files → Account**. Set a unique username and a display name, then choose **Save names**. Ask the recipient for their current @username from **Files → Share**. Usernames can change and old names become available again.
 2. Protect private branches first. Right-click or long-press a non-root node and choose **Style → Protect branch**. The title remains visible. Use a unique passphrase of at least 12 characters and keep it safe. There is no password reset.
-3. Choose **Files → Save**. Once saved, open **Files → Share**, enter the other account code, choose Viewer or Editor and select **Invite**. The map appears in their **Files → Open**. There is no email or public link. Change access or remove a member in Share.
+3. Choose **Files → Save**. Once saved, open **Files → Share**, enter their current username with or without @, or their account code, choose Viewer or Editor and select **Invite**. The map appears in their **Files → Open**. There is no email or public link. Change access or remove a member in Share.
 4. The top corner lists active account labels and roles. Independent edits appear within a few seconds after completing an edit. If changes overlap, use **Save as** to keep your local draft before reopening the shared map.
 5. Tap a locked title to open the branch separately. The branch title is public to everyone on the map, including after edits. **Save & lock** encrypts your edits and returns to the map. **Close** discards changes. **Remove password** makes the branch visible to everyone with map access. Viewers can unlock with the password and close without editing.
 

@@ -42,10 +42,26 @@ export async function handleAccount(request,db,origin){
       if(!user) return fail(401);
       return await maps({request,db,query,owner:user.owner,guard:await digest('maps:'+sid),reply,fail});
     }
-    const {action,credential}=await request.json();
+    const {action,credential,username,displayName,profileGuard}=await request.json();
+    async function identity(id,sessionId){
+      const profile=await query('SELECT username,display_name AS displayName FROM profiles WHERE owner=?',id).first();
+      return reply({name:profile?.displayName || label(id),...profile,keys:(await keys(id)).length,
+        profileGuard:await digest('profile:'+sessionId)});
+    }
+    if(action==='profile'){
+      const user=await session();
+      if(!user || profileGuard!==await digest('profile:'+sid)) return fail(401);
+      if(typeof username!=='string' || !/^[A-Za-z0-9_]{3,30}$/.test(username) ||
+        typeof displayName!=='string' || !displayName.trim() || displayName.length>50 ||
+        /[\p{Cc}\p{Bidi_Control}\p{Zl}\p{Zp}@]/u.test(displayName) || !/[\p{L}\p{N}\p{S}]/u.test(displayName)) return fail();
+      const saved=await query('INSERT INTO profiles(owner,username,display_name) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM profiles WHERE username=? AND owner<>?) ON CONFLICT(owner) DO UPDATE SET username=excluded.username, display_name=excluded.display_name RETURNING owner',
+        user.owner,username,displayName.trim(),username,user.owner).first();
+      if(!saved) return fail(409);
+      return await identity(user.owner,sid);
+    }
     if(action==='status'){
       const user=await session();
-      return reply(user ? {name:label(user.owner),keys:(await keys(user.owner)).length} : {name:null});
+      return user ? await identity(user.owner,sid) : reply({name:null});
     }
     if(action==='logout'){
       if(hash) await query('DELETE FROM sessions WHERE digest=?',hash).run();
@@ -103,13 +119,15 @@ export async function handleAccount(request,db,origin){
     await db.batch(writes);
     headers.append('Set-Cookie',cookie(sessionKey,token,lifetime));
     headers.append('Set-Cookie',cookie(flowKey,'',0));
-    return reply({name:label(owner),keys:(await keys(owner)).length});
+    return await identity(owner,token);
   }catch{
     return fail();
   }
 
-  function registration(owner,excludeCredentials){
-    return generateRegistrationOptions({rpName:'Mindesigned',rpID,userName:label(owner),
+  async function registration(owner,excludeCredentials){
+    const profile=excludeCredentials.length && await query('SELECT username,display_name FROM profiles WHERE owner=?',owner).first();
+    return generateRegistrationOptions({rpName:'Mindesigned',rpID,userName:profile?.username || label(owner),
+      userDisplayName:profile?.display_name || label(owner),
       userID:encode(owner),attestationType:'none',timeout:90000,excludeCredentials,
       supportedAlgorithmIDs:[-7,-257],authenticatorSelection:{residentKey:'required',userVerification:'required'}});
   }

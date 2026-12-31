@@ -26,6 +26,15 @@ const assert=require('node:assert/strict');
     await p.click('[aria-label="Close account"]');
     return p;
   }
+  async function rename(p,username,displayName,taken=false){
+    await files(p);
+    await p.click('#accountButton');
+    await p.fill('#profileForm [name=username]',username);
+    await p.fill('#profileForm [name=displayName]',displayName);
+    await p.click('#profileForm button');
+    await p.locator('#accountDialog [role=status]').filter({hasText:taken?'already taken':'Saved'}).waitFor();
+    await p.click('[aria-label="Close account"]');
+  }
   async function api(p,data){
     return p.evaluate(async body=>{
       const res=await fetch('/api/maps',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -104,6 +113,11 @@ const assert=require('node:assert/strict');
     await a.click('#cloudNew:enabled');
     await saved(a);
     const b=await device(),c=await device(true);
+    await rename(a,'DemoOwner','Test Owner');
+    await rename(b,'demoowner','Test Editor',true);
+    await rename(b,'DemoEditor','Test Editor');
+    await rename(c,'DemoReader','Test Reader');
+    assert.equal((await info(b)).username,'DemoEditor');
     const owner=await info(a),editor=await info(b),viewer=await info(c),map=owner.maps[0];
     const doc=(await api(a,{action:'open',...map,token:owner.token})).body;
     assert.equal(doc.nodeList.length,3);
@@ -113,15 +127,22 @@ const assert=require('node:assert/strict');
     await files(a);
     await a.click('#shareMap');
     for(const [member,role] of [[editor.code,'editor'],[viewer.code,'viewer']]){
-      await a.fill('#invite input',member);
+      await a.fill('#invite input',role==='editor'?'@demoEDITOR':member);
       await a.selectOption('#invite select',role);
       await a.click('#invite button');
-      await a.locator('#members').getByText('Map '+member.slice(0,10)).waitFor();
+      await a.locator('#members').getByText(role==='editor'?'Test Editor (@DemoEditor)':'Test Reader (@DemoReader)').waitFor();
     }
     await a.click('[aria-label="Close sharing"]');
     await openMap(b);
     await openMap(c);
     await a.locator('#presence').filter({hasText:'editor'}).waitFor();
+    await a.locator('#presence').filter({hasText:'Test Editor (@DemoEditor)'}).waitFor();
+    await rename(b,'NewEditor','Renamed Editor');
+    await b.keyboard.press('Escape');
+    await a.locator('#presence').filter({hasText:'Renamed Editor (@NewEditor)'}).waitFor();
+    assert.equal((await info(b)).maps[0].role,'editor');
+    assert.equal((await api(a,{action:'grant',id:map.id,token:owner.token,member:'DemoEditor',role:'viewer'})).status,404);
+    console.log('Profile uniqueness, invitation by name, presence and retained access passed');
     assert.equal(await c.isDisabled('#toggleMode'),true);
     assert.equal((await api(c,{action:'update',...map,doc,token:viewer.token})).status,409);
     assert.equal((await api(b,{action:'grant',...map,member:viewer.code,role:'editor',token:editor.token})).status,403);
