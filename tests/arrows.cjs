@@ -10,7 +10,7 @@ const assert=require('node:assert/strict');
     p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
     await p.goto(process.argv[2] || 'http://127.0.0.1:8791/app/');
     const at=s=>p.locator(s),click=s=>at(s).click(),node=i=>at('.node').nth(i);
-    const arrows=at('#links polygon.arrowHead');
+    const arrows=at('#links .arrowHead');
     const select=async i=>{
       const pt=await at('#links path.link').nth(i).evaluate(el=>{
         const q=el.getPointAtLength(el.getTotalLength()/2).matrixTransform(el.getScreenCTM());
@@ -53,9 +53,9 @@ const assert=require('node:assert/strict');
     await p.getByText('Saved on this device',{exact:true}).waitFor();
     await p.reload();await node(4).waitFor();await count(6);
     await menu();await click('#themeButton');await click('#themeCollection summary');
-    for(const key of ['branching','starburst','atoms','cartoon','subway','structure','presentation','clarity']){
+    for(const key of ['branching','mudmap','atoms','cartoon','subway','structure','presentation','clarity']){
       await click('[data-theme='+key+']');
-      await count(6);
+      await count(key==='mudmap' ? 7 : 6);
       assert.ok(await arrows.evaluateAll(items=>items.every(a=>a.getBBox().width>0 && a.getBBox().height>0)));
       assert.equal(await at('#links .arrowHead ~ path').count(),0);
       if(process.env.MAP_SHOTS) await p.screenshot({path:process.env.MAP_SHOTS+'/arrow-'+key+'.png',clip:{x:290,y:190,width:910,height:380}});

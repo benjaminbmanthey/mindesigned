@@ -9,10 +9,12 @@ const assert=require('node:assert/strict');
     p.setDefaultTimeout(4000);
     await p.goto(process.argv[2] || 'http://127.0.0.1:8791/app/');
     const menu=p.locator('#mapTools');
-    await p.mouse.click(170,670,{delay:610});
+    await p.locator('.node').first().waitFor();
+    await p.mouse.move(170,670);await p.mouse.down();
+    await menu.waitFor();await p.mouse.up();
     await p.click('#themeButton');await p.click('#themeCollection summary');
     const looks=new Set();
-    for(const theme of ['clarity','structure','presentation','branching','starburst','subway','atoms','cartoon']){
+    for(const theme of ['clarity','structure','presentation','branching','mudmap','subway','atoms','cartoon']){
       await p.click('[data-theme='+theme+']');
       assert.ok(await p.isVisible('#themes'));
       const style=await p.locator('.fan .categories button:first-child').evaluateAll(buttons=>buttons.map(b=>{

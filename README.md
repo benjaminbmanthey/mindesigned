@@ -13,6 +13,12 @@ In **View mode**, double-tap or double-click a branch label to fold or unfold it
 
 With the preview running at http://127.0.0.1:8791/app/ and Playwright and Edge available, run `node tests/collection.cjs` and `node tests/shades.cjs` to check these controls.
 
+## Mud Map
+
+Choose **Theme → Themes → Mud Map** to arrange branches around a handwritten title. Hand-placed nodes keep their positions. Curved arrows point to children by default. Explicit connector settings take priority. The long-press menus share the lettering and ink outlines. Files use the theme key `mudmap`. Older Starburst files still open with their original style, but Starburst is no longer offered in the picker.
+
+Serve `assets/PatrickHand-Regular.ttf` alongside the editor. The bundled Patrick Hand typeface is licensed under the SIL Open Font License in `assets/PatrickHand-OFL.txt`. Run `node tests/mudmap.cjs` to check the sample layout, folding and file compatibility.
+
 ## Atoms and saved views
 
 Atoms arranges coloured circles around a blue centre, keeping hand-placed nodes in position. Choose **Theme → Themes → Atoms**. Recentre fits the visible map after opening on a different screen.

@@ -443,6 +443,48 @@ path.link{
 #world.atoms .node.atom[data-tone]{--node-border:transparent}
 #world.atoms .node.atom:not(.filled):is([data-level="core"],[data-level="group"]){color:white}
 #world.atoms .node.atom:has(ul){--wrap:160px;--inset:22px}
+@font-face{
+  font-family:"Patrick Hand";src:url("../assets/PatrickHand-Regular.ttf") format("truetype");font-display:swap
+}
+[data-preset=mudmap]{
+  --hand:"Patrick Hand","Segoe Print",cursive;
+  --sketch:51% 49% 46% 54% / 55% 48% 52% 45%;
+}
+#world.mudmap .node{font:400 29px/1.04 var(--hand);-webkit-text-stroke:.55px}
+#world.mudmap .node.branchRoot{font-size:46px;-webkit-text-stroke:1px;max-width:360px}
+#world.mudmap .node font{-webkit-text-stroke:0}
+#world.mudmap .branchRoot.mudDefault:not(.filled):not(.editing){
+  background:transparent;color:var(--canvas-ink,var(--node-text));border-color:transparent
+}
+#world.mudmap .branchRoot.mudDefault{padding:5px 10px;border-radius:12px}
+#world.mudmap .mudDefault:not(.branchRoot){
+  border-radius:var(--sketch);padding:max(11px,var(--safe-y)) max(20px,var(--safe-x));
+}
+#world.mudmap .mudDefault:nth-child(3n){--sketch:47% 53% 55% 45% / 52% 56% 44% 48%}
+#world.mudmap .mudDefault:nth-child(3n+1){--sketch:56% 44% 51% 49% / 46% 51% 49% 54%}
+#world.mudmap .mudDefault:not(.branchRoot)::before,
+[data-preset=mudmap] .fan .categories button::before{
+  content:"";position:absolute;pointer-events:none;inset:-2px -1px -3px -3px;
+  border:1px solid var(--node-border);border-radius:49% 51% 48% 52% / 54% 46% 54% 46%;
+  box-shadow:-3px 3px 0 -1px var(--node-border);transform:rotate(-2deg)
+}
+#world.mudmap .mudDefault:nth-child(even)::before{transform:rotate(2deg)}
+[data-preset=mudmap] .fan{
+  --round:var(--sketch);--panel-round:30px 38px 29px 41px / 31px 27px 37px 29px;
+  --hub:white
+}
+[data-preset=mudmap] .fan :is(.menuGrip,.options){
+  box-shadow:-3px 3px 0 var(--node-border);font-family:var(--hand);font-size:17px
+}
+[data-preset=mudmap] :is(#mapTools,#textTools,#shapeTools,#lineTools).fan .categories button{
+  position:relative;font:400 14px/1 var(--hand);box-shadow:none;letter-spacing:0
+}
+[data-preset=mudmap] .fan .categories button[aria-expanded=true]{outline:2px solid var(--node-border);outline-offset:3px}
+[data-preset=mudmap] :is(#mapTools,#textTools,#shapeTools,#lineTools).fan .options button:where(:not([data-theme],#fontButton,#fontList *)){
+  font-family:var(--hand)
+}
+[data-preset=mudmap] #mapTools.fan #fileActions button{font-size:16px}
+[data-preset=mudmap] .fan .stems{stroke-linecap:round}
 #world.starburst .node:not(.branchRoot){
   --node-border:var(--limb);
   --node-bg:color-mix(in srgb,var(--limb) 8%,white);
@@ -492,7 +534,7 @@ path.link{
 [data-theme=structure]{--sample:#749085}
 [data-theme=presentation]{--sample:#55566c}
 [data-theme=branching]{--sample:#db4765}
-[data-theme=starburst]{--sample:#8861cf}
+[data-theme=mudmap]{--sample:#292325}
 [data-theme=cartoon]{--sample:#ff9c09}
 [data-theme=subway]{--sample:#00ad83}
 [data-theme=atoms]{--sample:#5a77fa}
@@ -918,7 +960,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         <button data-theme="structure">Structure</button>
         <button data-theme="presentation">Presentation</button>
         <button data-theme="branching">Branch</button>
-        <button data-theme="starburst">Starburst</button>
+        <button data-theme="mudmap">Mud Map</button>
         <button data-theme="cartoon">Cartoon</button>
         <button data-theme="subway">Subway</button>
         <button data-theme="atoms">Atoms</button>
@@ -1074,6 +1116,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   };
   PRESETS.branching={...PRESETS.clarity,name:"Branch",
     css:{...PRESETS.clarity.css,"--node-text":"#282234","--link":"#e3243c"}};
+  PRESETS.mudmap={...PRESETS.clarity,name:"Mud Map",
+    css:{...PRESETS.clarity.css,"--node-text":"#241f21","--node-border":"#241f21",
+      "--link":"#241f21","--link-w":"3px","--shadow":"transparent"}};
+  // Legacy maps retain their original Starburst rendering, outside the picker.
   PRESETS.starburst={...PRESETS.clarity,name:"Starburst",connectorStyle:"straight",
     css:{...PRESETS.clarity.css,"--node-text":"#28263e","--link":"#6356bf"}};
   PRESETS.atoms={...PRESETS.clarity,name:"Atoms",connectorStyle:"straight",
@@ -1082,7 +1128,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     css:{...PRESETS.clarity.css,"--node-border-w":"8px","--node-border":"#090909","--link":"#090909","--link-w":"7px","--shadow":"transparent"}};
   PRESETS.subway={...PRESETS.clarity,name:"Subway",connectorStyle:"elbow",
     css:{...PRESETS.clarity.css,"--link-w":"5px","--shadow":"transparent","--node-text":"#1d2a37"}};
-  const usesRadialLayout=key=>key==="branching" || key==="starburst" || key==="atoms";
+  const usesRadialLayout=key=>key==="mudmap" || key==="branching" || key==="starburst" || key==="atoms";
   let currentPresetKey = "clarity";
   let canvasColour=null;
   function paintCanvas(){
@@ -1124,6 +1170,12 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     world.classList.toggle("subway",key==="subway");
     world.classList.toggle("branching",key==="branching");
     world.classList.toggle("atoms",key==="atoms");
+    world.classList.toggle("mudmap",key==="mudmap");
+    if(key==="mudmap" && !document.fonts.check('26px "Patrick Hand"')){
+      document.fonts.load('26px "Patrick Hand"').then(()=>{
+        if(currentPresetKey==="mudmap"){redraw();positionAdd();constrainMenus();}
+      }).catch(()=>{}); // Offline fallback uses local handwriting fonts.
+    }
     world.classList.toggle("starburst",key==="starburst");
     if(!usesRadialLayout(key)){
       for(const n of nodes.values()){
@@ -2286,7 +2338,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const r=Math.min(w,h,radius);
     const dx=Math.cos(angle), dy=Math.sin(angle);
     const shape=node.el.classList.contains("imageBare") ? "" : node.el.dataset.shape;
-    if(shape==="oval" || (currentPresetKey==="atoms" && node.el.classList.contains("atom"))){
+    if(shape==="oval" || (currentPresetKey==="mudmap" && !node.isRoot && node.el.classList.contains("mudDefault")) || (currentPresetKey==="atoms" && node.el.classList.contains("atom"))){
       const t=1/Math.hypot(dx/w,dy/h);
       return {x:node.x+t*dx,y:node.y+t*dy};
     }
@@ -2585,7 +2637,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     child.addSide = parent.addSide;
 
     layoutAndSettleNow();
-    if(currentPresetKey==="starburst" || currentPresetKey==="atoms"){
+    if(currentPresetKey==="mudmap" || currentPresetKey==="starburst" || currentPresetKey==="atoms"){
       const box=child.el.getBoundingClientRect();
       if(box.left<6 || box.right>innerWidth-6 || box.top<6 || box.bottom>innerHeight-6) recenter();
     }
@@ -3134,7 +3186,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const d=button.dataset;
       const active=styles.every(style=>d.route===(style.route || connectorStyle) ||
         Number(d.width)===(style.width || defaultWidth) || d.pattern===(style.pattern || "solid") ||
-        d.arrow===(style.arrow || "none"));
+        d.arrow===(style.arrow || (currentPresetKey==="mudmap" ? "child" : "none")));
       button.setAttribute("aria-pressed",String(active));
     }
     redraw();
@@ -3321,7 +3373,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       ? Math.max(208,rootSize.w/2+size.w/2+74,34*count)
       : Math.max(156,origin.width/2+size.w/2+60,42*count);
     const x=manual ? manual.x : origin.x+Math.cos(angle)*(radius+extra);
-    const y=manual ? manual.y : origin.y+Math.sin(angle)*(radius+extra);
+    // A broad first ring leaves room for the unboxed central heading.
+    const aspect=currentPresetKey==="mudmap" && depth===1 ? .6 : 1;
+    const y=manual ? manual.y : origin.y+Math.sin(angle)*(radius*aspect+extra);
     return {x,y,angle,tilt:0,tip:{x,y,width:size.w}};
   }
   function drawSpoke(edge,parent,node,depth,colour,style){
@@ -3332,6 +3386,12 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     path.id="edge-"+node.id;
     path.setAttribute("class","link spoke");
     path.style.setProperty("--link",colour);
+    if(currentPresetKey==="mudmap"){
+      style={arrow:"child",route:"bezier",...style};
+      const gap=Math.min(10,Math.hypot(end.x-start.x,end.y-start.y)*.12);
+      end.x-=Math.cos(angle)*gap;
+      end.y-=Math.sin(angle)*gap;
+    }
     const normalWidth=currentPresetKey==="atoms" ? (depth===1 ? 4 : 1.8) : (depth===1 ? 3 : 2);
     path.style.setProperty("--link-w",(style.width || normalWidth)+"px");
     path.style.strokeLinecap="round";
@@ -3341,8 +3401,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(style.route==="elbow") d=elbowPath(p,c,sideFromGeometry(c.x-p.x,c.y-p.y));
     if(style.route==="bezier"){
       const dx=end.x-start.x,dy=end.y-start.y;
-      d="M "+start.x+" "+start.y+" Q "+((start.x+end.x)/2-dy*.25)+" "+
-        ((start.y+end.y)/2+dx*.25)+" "+end.x+" "+end.y;
+      const bend=currentPresetKey==="mudmap" && !edge.line?.route ? (Number(node.id)%2 ? .17 : -.21) : .25;
+      d="M "+start.x+" "+start.y+" Q "+((start.x+end.x)/2-dy*bend)+" "+
+        ((start.y+end.y)/2+dx*bend)+" "+end.x+" "+end.y;
     }
     path.setAttribute("d",d);
     appendConnector(path,edge,style);
@@ -3377,7 +3438,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
   function drawBranches(){
     const atoms=currentPresetKey==="atoms";
-    const star=atoms || currentPresetKey==="starburst";
+    const mud=currentPresetKey==="mudmap";
+    const star=mud || atoms || currentPresetKey==="starburst";
+    const mudInk=mud && (viewport.style.getPropertyValue("--canvas-ink") || PRESETS.mudmap.css["--link"]);
     const root=[...nodes.values()].find(n=>n.isRoot);
     if(!root) return;
     const incoming=new Map(edges.map(edge=>[edge.child,edge]));
@@ -3386,6 +3449,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     for(const n of nodes.values()){
       if(!visible(n)) continue;
       n.el.classList.toggle("branchRoot",n.isRoot);
+      const sketch=mud && !n.el.dataset.shape && !n.el.classList.contains("imageBare") && !n.image &&
+        !n.el.querySelector("img,video") && !n.el.style.getPropertyValue("--node-border-w") && !n.el.style.getPropertyValue("--node-border");
+      n.el.classList.toggle("mudDefault",sketch);
+      if(sketch && !n.isRoot) fitOutline(n.el);
       n.el.classList.toggle("twig",!star && !n.isRoot && !n.el.dataset.shape && !n.image && !n.el.querySelector("img,video") &&
         !n.el.style.getPropertyValue("--node-border") && !n.el.style.getPropertyValue("--node-border-w"));
       if(n.isRoot) ensureCloud(n.el);
@@ -3417,14 +3484,14 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       }
       children.forEach((n,i)=>{
         const edge=incoming.get(n.id),style=lineStyle(edge);
-        const colour=style.colour || (atoms ? PRESETS.atoms.css["--link"] : inherited || limbColours[i%limbColours.length]);
+        const colour=style.colour || (mud ? mudInk : atoms ? PRESETS.atoms.css["--link"] : inherited || limbColours[i%limbColours.length]);
         const siblings=groups.get(edge.side);
         const spread=depth===1 ? 1.38 : Math.min(1.55,.53*(siblings.length-1));
         const fan=siblings.length>1 ? (siblings.indexOf(n)/(siblings.length-1)-.5)*spread : 0;
         let direction;
         if(atoms && radial) direction=sideAngles[firstSide]+(count===4 ? -3*Math.PI/4 : 0)+i*2*Math.PI/count;
         else if(atoms) direction=angle+(count===1 ? 0 : (i/(count-1)-.5)*Math.min(2.5,.84*(count-1)));
-        else if(star && radial) direction=sideAngles[firstSide]+i*2*Math.PI/count;
+        else if(star && radial) direction=sideAngles[firstSide]+i*2*Math.PI/count+(mud && count>=5 ? .2 : 0);
         else if(star) direction=angle+(count===1 ? 0 : (i/(count-1)-.5)*Math.min(2,.78*(count-1)));
         else if(radial) direction=sideAngles[firstSide]+(i+(count>2 ? .12 : 0))*2*Math.PI/count;
         else if(depth===1 || edge.side!==incoming.get(parent.id).side) direction=sideAngles[edge.side]+fan;
@@ -3632,11 +3699,20 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const tip=path.getPointAtLength(distance);
       const base=path.getPointAtLength(distance+sign*size);
       const dx=tip.x-base.x,dy=tip.y-base.y;
-      const arrow=document.createElementNS(linksSvg.namespaceURI,"polygon");
+      const sketch=currentPresetKey==="mudmap";
+      const arrow=document.createElementNS(linksSvg.namespaceURI,sketch ? "polyline" : "polygon");
       arrow.setAttribute("class","arrowHead");
       arrow.setAttribute("points",[tip.x,tip.y,base.x-dy*.55,base.y+dx*.55,
         base.x+dy*.55,base.y-dx*.55].join(" "));
-      arrow.setAttribute("fill",colour || css.stroke);
+      if(sketch){
+        arrow.setAttribute("points",[base.x-dy*.55,base.y+dx*.55,tip.x,tip.y,
+          base.x+dy*.55,base.y-dx*.55].join(" "));
+        arrow.setAttribute("fill","none");
+        arrow.setAttribute("stroke",colour || css.stroke);
+        arrow.setAttribute("stroke-width",Math.min(weight,4));
+        arrow.setAttribute("stroke-linecap","round");
+        arrow.setAttribute("stroke-linejoin","round");
+      }else arrow.setAttribute("fill",colour || css.stroke);
       arrow.setAttribute("pointer-events","none");
       linksSvg.appendChild(arrow);
     }
@@ -5111,7 +5187,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       panel.style.top=top+"px";
       bar.style.setProperty("--active",accent);
       const endX=clamp(x,left+20,left+w-20),endY=down ? top+1 : top+h-1;
-      branch("M"+x+" "+y+" L"+endX+" "+endY,ink,weight);
+      if(theme==="mudmap"){
+        const dy=down ? -1 : 1;
+        const tip=endY+dy*4;
+        branch(`M${x} ${y} Q${endX+6} ${tip+dy*22} ${endX} ${tip} m-3 ${dy*7} l3 ${-dy*7} l6 ${dy*5}`,ink,weight);
+      }else branch("M"+x+" "+y+" L"+endX+" "+endY,ink,weight);
     }
   }
 
@@ -5294,6 +5374,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(value===canvasColour) return;
     canvasColour=value;
     paintCanvas();
+    if(currentPresetKey==="mudmap") redraw();
     autosave();
   }
   document.getElementById("canvasColour").addEventListener("input",e=>setCanvasColour(e.target.value));
@@ -5303,7 +5384,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     structure:"M4 10H13V4H25 M13 10V16H25",
     presentation:"M3 2H25V15H3Z M14 15V20 M10 20H18 M8 11L12 7L16 10L21 6",
     branching:"M3 18Q14 17 15 3 M11 14Q18 9 25 11 M8 16Q10 7 4 5 M18 11Q21 8 22 5",
-    starburst:"M14 1V19 M3 10H25 M6 3L22 17 M6 17L22 3",
+    mudmap:"M2 14C0 7 14 8 13 14C12 21 2 20 2 14Z M12 8Q16 3 24 5 M21 2L25 5L21 8",
     cartoon:"M7 3Q1 3 2 13Q2 17 7 17L8 20L13 16Q26 17 26 12L25 6Q24 2 7 3Z M9 9H10 M14 9H15 M19 9H20",
     atoms:"M11 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M12 8L7 4 M16 12L21 16 M16 8L21 4 M12 12L7 16 M3 3a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M21 3a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M3 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M21 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
     subway:"M1 15H4 M10 15H13L22 6 M4 15a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M20 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"

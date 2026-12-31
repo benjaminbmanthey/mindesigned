@@ -61,7 +61,7 @@ const assert=require('node:assert/strict');
     await page.locator('#themeCollection summary').click();
     assert.equal((await map.boundingBox()).x,pos.x);
     assert.equal(await page.locator('[data-theme=branching]').innerText(),'Branch');
-    await page.getByText('Starburst',{exact:true}).tap();
+    await page.getByText('Mud Map',{exact:true}).tap();
     await page.locator('#canvasColour').fill('#181a30');
     const background=()=>page.locator('#viewport').evaluate(el=>getComputedStyle(el).backgroundColor);
     assert.equal(await background(),'rgb(24, 26, 48)');
