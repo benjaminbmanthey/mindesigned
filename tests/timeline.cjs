@@ -56,6 +56,47 @@ const assert=require('node:assert/strict');
       assert.equal(e.top<boxes[0].top,! (i%2));
       if(i) assert.ok(e.x>boxes[i*4-3].x);
     }
+    const centre=async i=>{
+      const b=await node(i).boundingBox();
+      return {x:b.x+b.width/2,y:b.y+b.height/2};
+    };
+    async function reorder(from,to){
+      const a=await centre(from),b=await centre(to);
+      await page.mouse.move(a.x,a.y);await page.mouse.down();
+      await page.mouse.move(b.x,a.y,{steps:12});
+      await page.mouse.up();
+    }
+    const sequence=()=>at('[data-time=event]').evaluateAll(els=>els.sort((a,b)=>
+      a.getBoundingClientRect().x-b.getBoundingClientRect().x).map(el=>el.innerText));
+    const original=['Research','Design','Prototype','Testing','Launch'];
+    const moved=['Design','Prototype','Testing','Research','Launch'];
+    const session=await page.context().newCDPSession(page);
+    const start=await centre(1),end=await centre(13);
+    const touch=(type,x)=>session.send('Input.dispatchTouchEvent',{type,
+      touchPoints:x==null ? [] : [{x,y:start.y}]});
+    await touch('touchStart',start.x);
+    await touch('touchMove',end.x);
+    await page.waitForFunction(()=>document.querySelector('[data-time=event]').getBoundingClientRect().x>
+      document.querySelectorAll('[data-time=event]')[3].getBoundingClientRect().x);
+    assert.deepEqual(await sequence(),moved);
+    await touch('touchCancel');
+    await page.waitForFunction(()=>document.querySelector('[data-time=event]').getBoundingClientRect().x<
+      document.querySelectorAll('[data-time=event]')[1].getBoundingClientRect().x);
+    assert.deepEqual(await sequence(),original);
+    await reorder(1,13);
+    assert.deepEqual(await sequence(),moved);
+    assert.ok((await centre(2)).y>(await centre(1)).y);
+    const reordered=await download();
+    const expected=[5,9,13,1,17].map(i=>doc.nodeList[i].id);
+    assert.deepEqual(reordered.nodeList[0].children,expected);
+    assert.deepEqual(reordered.nodeList[0].sides.right.children,expected);
+    assert.deepEqual(reordered.edgeList,doc.edgeList);
+    await key('Control+z');assert.deepEqual(await sequence(),original);
+    await key('Control+y');assert.deepEqual(await sequence(),moved);
+    await page.getByText('Saved on this device',{exact:true}).waitFor();
+    await page.reload();await node(1).waitFor();
+    assert.deepEqual(await sequence(),moved);
+    await reorder(1,5);assert.deepEqual(await sequence(),original);
     await node(1).dblclick();assert.equal(await visible(),18);
     await page.getByText('Saved on this device',{exact:true}).waitFor();
     await page.reload();await node(1).waitFor();assert.equal(await visible(),18);
@@ -76,11 +117,20 @@ const assert=require('node:assert/strict');
     await open(result);
     const pinned=await node(2).evaluate(el=>[parseFloat(el.style.left),parseFloat(el.style.top)]);
     assert.deepEqual(pinned,[375,-245]);
+    const offset=(await centre(2)).x-(await centre(1)).x;
+    await node(1).dblclick();
+    await reorder(1,13);
+    assert.deepEqual(await sequence(),moved);
+    assert.equal(await visible(),18);
+    await node(1).dblclick();
+    assert.ok(Math.abs((await centre(2)).x-(await centre(1)).x-offset)<1);
+    assert.ok((await centre(2)).y>(await centre(1)).y);
+    await open(result);
     await menu();await click('#themeButton');await click('#themeCollection summary');
     await click('[data-theme=clarity]');await key('Escape');
     assert.deepEqual(await node(2).evaluate(el=>[parseFloat(el.style.left),parseFloat(el.style.top)]),pinned);
     assert.deepEqual(errors,[]);
     assert.equal(await at('#errorBanner').isVisible(),false);
-    console.log('Timeline lanes, bounds, folding, reload, preview, switching and document positions passed');
+    console.log('Timeline spacing, touch cancellation, reorder, undo, reload, folding, switching and pinned topics passed');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

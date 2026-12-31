@@ -497,6 +497,11 @@ path.link{
 #world.timeline .node[data-time=title]:not(.filled){color:white}
 #world.timeline .node:not(.imageBare):is(:not([data-shape]),[data-shape=""]){padding:5px 14px}
 #world.timeline .node[data-time=title]:not(.imageBare):is(:not([data-shape]),[data-shape=""]){padding:30px 22px}
+/* Folding must not change the column width and displace pinned topics. */
+#world.timeline .node.collapsed::after{
+  position:absolute;left:calc(100% + 4px);top:50%;transform:translateY(-50%);
+  color:var(--canvas-ink,#515866);pointer-events:none
+}
 #world.timeline .timeLink{stroke-linecap:round;stroke-linejoin:round;vector-effect:none}
 [data-preset=timeline] .fan{
   --one:#497ad4;--two:#82b93d;--three:#f58a00;--four:#00afd9;--round:12px;
@@ -1317,8 +1322,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(!parent || !visible(parent) || !parent.children.length) return false;
     e.preventDefault();
     e.stopPropagation();
-    wheelBranch={node:parent,time:now,x:e.clientX,y:e.clientY};
-    if(parent.collapsed!==(e.deltaY>0)) toggleCollapse(parent.id);
+    const recursive=continuing ? wheelBranch.recursive : parent===hovered;
+    wheelBranch={node:parent,time:now,x:e.clientX,y:e.clientY,recursive};
+    toggleCollapse(parent.id,e.deltaY>0,recursive);
     return true;
   }
   window.addEventListener("keyup",e=>{if(e.key==="Control") wheelBranch=null;});
@@ -2559,17 +2565,24 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
      Collapse / expand
   ========================= */
   const TAP_MOVE_PX = 10;
-  function toggleCollapse(id){
+  function toggleCollapse(id,collapsed,recursive=false){
     const n=nodes.get(id);
     if(!n || !n.children.length) return;
 
-    n.collapsed = !n.collapsed;
+    const fold=collapsed ?? !n.collapsed;
+    let changed=false;
+    for(const member of recursive ? subtreeIds(id) : [id]){
+      const branch=nodes.get(member);
+      if(!branch.children.length || branch.collapsed===fold) continue;
+      branch.collapsed=fold;
+      branch.el.classList.toggle("collapsed",fold);
+      changed=true;
+    }
+    if(!changed) return;
     if(n.collapsed){
-      n.el.classList.add("collapsed");
       hideSubtree(id);
       if(selectedId && !visible(nodes.get(selectedId))) selectNode(id);
     } else {
-      n.el.classList.remove("collapsed");
       showSubtree(id);
     }
     if(selectedId===id) positionAdd();
@@ -3461,6 +3474,59 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const pads=circles.map(el=>Math.ceil(parseFloat(getComputedStyle(el).width)*.22));
     circles.forEach((el,i)=>el.style.setProperty("--circle-pad",pads[i]+"px"));
   }
+  // Compare against the starting columns so a lane change cannot move the
+  // threshold back under a stationary pointer. Preview without editing the tree.
+  function beginEventDrag(root,moving){
+    const order=[...root.children];
+    const anchors=new Map(order.map(id=>{
+      const {x,y}=projected(nodes.get(id));
+      return [id,{x,y}];
+    }));
+    order.sort((a,b)=>anchors.get(a).x-anchors.get(b).x);
+    return {root,order,anchors,moving:order.filter(id=>moving.includes(id)),preview:null};
+  }
+  function previewEventDrag(state,id,x){
+    const {order,anchors,moving}=state;
+    const index=order.indexOf(id);
+    let slot=index;
+    while(slot+1<order.length && x>(anchors.get(order[slot]).x+anchors.get(order[slot+1]).x)/2) slot++;
+    while(slot>0 && x<(anchors.get(order[slot]).x+anchors.get(order[slot-1]).x)/2) slot--;
+    if(state.slot===slot) return;
+    state.slot=slot;
+    const next=order.filter(member=>!moving.includes(member));
+    if(slot!==index){
+      const offset=moving.indexOf(id);
+      next.splice(clamp(slot-offset,0,next.length),0,...moving);
+    }
+    const changed=slot!==index && next.some((id,i)=>id!==order[i]);
+    const preview=changed ? next : null;
+    if(state.preview===preview || (preview && state.preview?.every((id,i)=>id===preview[i]))) return;
+    state.preview=preview;
+    redraw();
+  }
+  function moveTopic(n,event,from,axisY){
+    const sign=(event.y-axisY)*(from.y-axisY)<0 ? -1 : 1;
+    return {x:clamp(event.x+n.x-from.x,-1e7,1e7),y:clamp(event.y+sign*(n.y-from.y),-1e7,1e7)};
+  }
+  function finishEventDrag(state){
+    const {root,preview,anchors}=state;
+    if(!preview) return;
+    root.children=preview;
+    const rank=new Map(preview.map((id,i)=>[id,i]));
+    for(const side of root.sides.values()) side.children.sort((a,b)=>rank.get(a)-rank.get(b));
+    for(const id of preview){
+      const event=nodes.get(id);
+      event.manual=false;
+      event.el.classList.remove("manual");
+      // Carry hand-placed topics too, even those hidden by a fold.
+      for(const member of subtreeIds(id)){
+        const n=nodes.get(member);
+        if(n.manual) Object.assign(n,moveTopic(n,event.branch,anchors.get(id),root.y));
+      }
+    }
+    redraw();
+    commitState();
+  }
   // Project the saved tree onto two lanes without changing its positions or ordering.
   function drawTimeline(){
     const root=[...nodes.values()].find(n=>n.isRoot);
@@ -3471,7 +3537,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const groups=[];
     root.el.dataset.time="title";
     const children=n=>n.collapsed ? [] : n.children.map(id=>nodes.get(id)).filter(visible);
-    children(root).forEach((event,i)=>{
+    const sorting=drag?.timeline;
+    const ordered=sorting?.preview?.map(id=>nodes.get(id)) || children(root);
+    ordered.forEach((event,i)=>{
       const group=[],stack=[[event,0]];
       while(stack.length){
         const [n,level]=stack.pop();
@@ -3501,17 +3569,20 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const event=group[0].n;
       const half=sizes.get(event.id).w/2;
       const column=Math.max(last+98,bounds[lane]+half+24);
-      const x=event.manual ? event.x : column;
+      const fixed=event.manual && !sorting?.preview;
+      const x=fixed ? event.x : column;
       last=Math.max(last,x);
       marks.push(x);
-      const sign=event.manual && event.y!==root.y ? Math.sign(event.y-root.y) : dir;
+      const sign=fixed && event.y!==root.y ? Math.sign(event.y-root.y) : dir;
       let cursor=root.y+sign*30;
       for(const {n,level} of group){
         const edge=incoming.get(n.id),style=lineStyle(edge);
         const size=sizes.get(n.id),parent=projected(nodes.get(n.parentId));
         const left=x-half+32*level;
-        const cx=n.manual ? n.x : level ? left+size.w/2 : x;
-        const cy=n.manual ? n.y : cursor+sign*size.h/2;
+        const pinned=level && n.manual && sorting?.preview ?
+          moveTopic(n,event.branch,sorting.anchors.get(event.id),root.y) : (level ? n.manual : fixed) && n;
+        const cx=pinned ? pinned.x : level ? left+size.w/2 : x;
+        const cy=pinned ? pinned.y : cursor+sign*size.h/2;
         const colour=style.colour || (level ? topics[i%topics.length] : axis);
         n.branch={x:cx,y:cy,tilt:0,angle:Math.atan2(cy-parent.y,cx-parent.x),colour};
         n.el.style.left=cx+"px";n.el.style.top=cy+"px";
@@ -5095,7 +5166,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
           const n=nodes.get(id);
           return {id,x:n.x,y:n.y,manual:n.manual,projected:n.branch};
         });
-        for(const id of drag.roots){
+        const root=nodes.get(node.parentId);
+        if(currentPresetKey==="timeline" && root.isRoot && root.children.length>1 &&
+           Math.abs(e.clientX-drag.startX)>=Math.abs(e.clientY-drag.startY)){
+          drag.timeline=beginEventDrag(root,drag.roots);
+        }else for(const id of drag.roots){
           const n=nodes.get(id);
           n.manual=true;
           n.el.classList.add("manual");
@@ -5109,6 +5184,10 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         x:drag.startNode.x+now.x-drag.origin.x,
         y:drag.startNode.y+now.y-drag.origin.y
       };
+      if(drag.timeline){
+        previewEventDrag(drag.timeline,node.id,goal.x);
+        return;
+      }
       const changeDistance=e.shiftKey && drag.roots.length>1;
       if(e.shiftKey && !changeDistance && parent){
         if(Math.abs(goal.x-parent.x)>=Math.abs(goal.y-parent.y)) goal.y=parent.y;
@@ -5171,7 +5250,13 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         else if(pressStart.single) selectNode(node.id);
       }
 
-      if(isEditMode && drag && drag.nodeId===node.id){
+      if(isEditMode && drag?.timeline && drag.nodeId===node.id){
+        const end=screenToWorld(e.clientX,e.clientY);
+        previewEventDrag(drag.timeline,node.id,drag.startNode.x+end.x-drag.origin.x);
+        const state=drag.timeline;
+        drag=null;
+        finishEventDrag(state);
+      }else if(isEditMode && drag && drag.nodeId===node.id){
         const wp = screenToWorld(e.clientX,e.clientY);
         const target = drag.roots.length===1 ? pickDropTarget(wp, drag.subtreeSet) : null;
 

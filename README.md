@@ -1,7 +1,7 @@
 # mindesigned
 ## Editor controls
 
-Hover over a parent or select one parent and hold Ctrl. Scroll down to collapse its branch and up to expand it. A hovered parent takes priority. Nested folds are preserved. In View mode use hover to explore without changing saved folds. Scroll without Ctrl to resize a selection.
+Hover over a parent or select one parent and hold Ctrl. Scroll down to collapse its branch and up to expand it. A hovered parent takes priority. Hovering applies the scroll direction to every branch beneath that node, including previously folded grandchildren. With the pointer away from the node, scrolling on a selection preserves nested folds. Double-clicking also preserves nested folds. In View mode use hover to explore without changing saved folds. Scroll without Ctrl to resize a selection.
 
 Drag a node in Edit mode to see dotted guides when its centre or edges line up with other visible nodes. Teal arrows mark matching gaps between three nodes in a row or column. The guides leave placement under your control and disappear when you release or cancel. Hold Shift to use the existing movement constraints.
 
@@ -15,7 +15,7 @@ With the preview running at http://127.0.0.1:8791/app/ and Playwright and Edge a
 
 ## Timeline and theme previews
 
-Choose **Theme → Themes → Timeline**. The main topic sits at the start of a horizontal arrow. Its children become events in sibling order, alternating above and below the line. Further descendants stack outwards and indent by level. Hand-placed nodes retain their positions. The layout is calculated for display and files store the theme key `timeline`.
+Choose **Theme → Themes → Timeline**. The main topic sits at the start of a horizontal arrow. Its children become events in sibling order, alternating above and below the line. Further descendants stack outwards and indent by level. Drag an event horizontally to reorder it. Other events move into place as you cross the halfway point between columns. Release to save the order or use Ctrl+Z to undo. Reordering returns events to the automatic lanes and carries their topics along, including folded and hand-placed topics. Start a drag vertically for free positioning. The layout is calculated for display and files store the theme key `timeline`.
 
 Hover over or focus a theme to enlarge its sample in the centre without applying it. Tap a choice to apply it while keeping the menu open. Tap the centre to collapse the picker. Run `node tests/timeline.cjs` and `node tests/collection.cjs` with the preview running.
 
