@@ -5,13 +5,19 @@ Hover over a parent or select one parent and hold Ctrl. Scroll down to collapse 
 
 Drag a node in Edit mode to see dotted guides when its centre or edges line up with other visible nodes. Teal arrows mark matching gaps between three nodes in a row or column. The guides leave placement under your control and disappear when you release or cancel. Hold Shift to use the existing movement constraints.
 
-Long-press an empty area of the map and choose **Theme**. Expand **Themes** to see eight circular choices. Tap a circle to apply a theme or the centre to collapse the collection. Wave is the new name for Clarity. Existing files keep the key `clarity`. Cartoon uses bold outlines and a colour for each main branch. Subway uses coloured routes and circular stops. Both keep existing node positions and respect custom styling. Dense routes can overlap, so drag nodes in Edit mode to adjust spacing.
+Long-press an empty area of the map and choose **Theme**. Expand **Themes** to see nine circular choices with miniature map previews. Tap a circle to apply a theme or the centre to collapse the collection. Wave is the new name for Clarity. Existing files keep the key `clarity`. Cartoon uses bold outlines and a colour for each main branch. Subway uses coloured routes and circular stops. Both keep existing node positions and respect custom styling. Dense routes can overlap, so drag nodes in Edit mode to adjust spacing.
 
 Each colour panel pairs hue on the left with lightness on the right. The circular swatch opens the device colour picker.
 
 In **View mode**, double-tap or double-click a branch label to fold or unfold it. Returning to Edit mode restores the previous folds. View mode folds stay out of undo history. Download or Ctrl+S captures the visible folds, zoom and position in the file, including in View mode. Older files without a saved view open fitted to the window, respecting their saved folds.
 
 With the preview running at http://127.0.0.1:8791/app/ and Playwright and Edge available, run `node tests/collection.cjs` and `node tests/shades.cjs` to check these controls.
+
+## Timeline and theme previews
+
+Choose **Theme → Themes → Timeline**. The main topic sits at the start of a horizontal arrow. Its children become events in sibling order, alternating above and below the line. Further descendants stack outwards and indent by level. Hand-placed nodes retain their positions. The layout is calculated for display and files store the theme key `timeline`.
+
+Hover over or focus a theme to enlarge its sample in the centre without applying it. Tap a choice to apply it while keeping the menu open. Tap the centre to collapse the picker. Run `node tests/timeline.cjs` and `node tests/collection.cjs` with the preview running.
 
 ## Mud Map
 

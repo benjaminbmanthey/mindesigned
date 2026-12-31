@@ -485,6 +485,25 @@ path.link{
 }
 [data-preset=mudmap] #mapTools.fan #fileActions button{font-size:16px}
 [data-preset=mudmap] .fan .stems{stroke-linecap:round}
+#world.timeline .node{
+  --node-border:var(--time-colour,#143673);--node-border-w:2.5px;
+  color:#515866;font:italic 600 17px/1.2 system-ui;
+}
+#world.timeline .node[data-time=event]{font-size:21px;--node-border-w:3px}
+#world.timeline .node[data-time=title]{
+  --node-bg:#4878d3;--node-border-w:4px;--node-radius:18px;
+  font:700 26px/1.15 system-ui
+}
+#world.timeline .node[data-time=title]:not(.filled){color:white}
+#world.timeline .node:not(.imageBare):is(:not([data-shape]),[data-shape=""]){padding:5px 14px}
+#world.timeline .node[data-time=title]:not(.imageBare):is(:not([data-shape]),[data-shape=""]){padding:30px 22px}
+#world.timeline .timeLink{stroke-linecap:round;stroke-linejoin:round;vector-effect:none}
+[data-preset=timeline] .fan{
+  --one:#497ad4;--two:#82b93d;--three:#f58a00;--four:#00afd9;--round:12px;
+  --panel-round:12px;--rim:2.5px;--hub:#4878d3;--outline:#143673;
+}
+[data-preset=timeline] .fan .menuGrip{border-radius:10px;color:white}
+[data-preset=timeline] .fan .categories button{font-style:italic}
 #world.starburst .node:not(.branchRoot){
   --node-border:var(--limb);
   --node-bg:color-mix(in srgb,var(--limb) 8%,white);
@@ -502,33 +521,34 @@ path.link{
 #themeName{float:right;font-weight:400;opacity:.76}
 #themeCollection[open] summary{
   position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1;
-  display:grid;place-content:center;gap:2px;width:76px;height:76px;box-sizing:border-box;
+  display:grid;place-content:center;gap:2px;width:90px;height:90px;box-sizing:border-box;
   border:1px solid #8885;border-radius:50%;background:var(--node-bg);text-align:center;
-  font-size:12px;box-shadow:0 2px 8px #0001;list-style:none
+  font:600 11px system-ui;box-shadow:0 2px 8px #0001;list-style:none
 }
 #themeCollection[open] summary::-webkit-details-marker{display:none}
 #themeCollection[open] #themeName{display:none}
-#themeCollection[open] summary::after{content:"⌃";font-size:16px;line-height:10px;opacity:.7}
+#themeCollection:not([open]) summary svg{display:none}
+#themeCollection[open] summary svg{width:62px;height:38px;pointer-events:none}
+[data-preset=presentation] #themeCollection svg{background:white;border-radius:6px}
 .themeGrid{position:relative;height:258px;isolation:isolate}
 #mapTools.fan #themeCollection button{
-  position:absolute;box-sizing:border-box;width:66px;height:66px;min-width:0;min-height:0;
+  position:absolute;box-sizing:border-box;width:59px;height:59px;min-width:0;min-height:0;
   left:calc(50% + var(--x));top:calc(50% + var(--y));transform:translate(-50%,-50%);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  border:3px solid var(--sample);border-radius:50%;background:var(--node-bg);color:var(--node-text);
-  padding:0;font:600 10.5px/1.1 system-ui;letter-spacing:-.2px
+  border:2px solid var(--sample);border-radius:50%;background:var(--node-bg);color:var(--node-text);
+  padding:0;font:600 10px/1.1 system-ui;letter-spacing:-.2px
 }
-#mapTools.fan #themeCollection button[data-theme=presentation]{font-size:9px}
+#mapTools.fan #themeCollection button[data-theme=presentation]{font-size:8.4px}
 #mapTools.fan #themeCollection button:hover{background:color-mix(in srgb,var(--sample) 10%,var(--node-bg))}
 #mapTools.fan #themeCollection button[aria-pressed=true]{
   background:color-mix(in srgb,var(--sample) 18%,var(--node-bg));
-  box-shadow:0 0 0 2px var(--node-bg),0 0 0 3px var(--sample)
+  box-shadow:0 0 0 1px var(--node-bg),0 0 0 2px var(--sample)
 }
-.themeGrid svg{width:27px;height:21px;fill:none;stroke:color-mix(in srgb,var(--sample) 80%,var(--node-text));
-  stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.themeGrid svg{width:35px;height:21px}
 .themeGrid::before{
   content:"";position:absolute;inset:0;pointer-events:none;
-  background:repeating-conic-gradient(from -0.75deg,#8886 0deg 1.5deg,transparent 1.5deg calc(360deg / 8));
-  mask:radial-gradient(circle,black 60px,transparent 61px)
+  background:repeating-conic-gradient(from -1deg,#8889 0deg 2deg,transparent 2deg 40deg);
+  mask:radial-gradient(circle,black 70px,transparent 71px)
 }
 [data-theme=clarity]{--sample:#3a98ce}
 [data-theme=structure]{--sample:#749085}
@@ -538,6 +558,7 @@ path.link{
 [data-theme=cartoon]{--sample:#ff9c09}
 [data-theme=subway]{--sample:#00ad83}
 [data-theme=atoms]{--sample:#5a77fa}
+[data-theme=timeline]{--sample:#4878d3}
 #mapTools .canvasColour{grid-column:1/-1}
 #mapTools .canvasColour{display:flex;gap:8px;align-items:center;justify-content:center;border-top:1px solid #8884;padding:4px 4px 0}
 #mapTools .canvasColour label{display:flex;gap:6px;align-items:center;font-size:13px}
@@ -964,6 +985,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         <button data-theme="cartoon">Cartoon</button>
         <button data-theme="subway">Subway</button>
         <button data-theme="atoms">Atoms</button>
+        <button data-theme="timeline">Timeline</button>
       </div>
     </details>
     <div class="canvasColour">
@@ -1116,6 +1138,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   };
   PRESETS.branching={...PRESETS.clarity,name:"Branch",
     css:{...PRESETS.clarity.css,"--node-text":"#282234","--link":"#e3243c"}};
+  PRESETS.timeline={...PRESETS.clarity,name:"Timeline",connectorStyle:"elbow",
+    css:{...PRESETS.clarity.css,"--node-radius":"10px","--link":"#801b85","--link-w":"2px","--shadow":"transparent"}};
   PRESETS.mudmap={...PRESETS.clarity,name:"Mud Map",
     css:{...PRESETS.clarity.css,"--node-text":"#241f21","--node-border":"#241f21",
       "--link":"#241f21","--link-w":"3px","--shadow":"transparent"}};
@@ -1169,6 +1193,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     world.classList.toggle("cartoon",key==="cartoon");
     world.classList.toggle("subway",key==="subway");
     world.classList.toggle("branching",key==="branching");
+    world.classList.toggle("timeline",key==="timeline");
     world.classList.toggle("atoms",key==="atoms");
     world.classList.toggle("mudmap",key==="mudmap");
     if(key==="mudmap" && !document.fonts.check('26px "Patrick Hand"')){
@@ -2637,7 +2662,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     child.addSide = parent.addSide;
 
     layoutAndSettleNow();
-    if(currentPresetKey==="mudmap" || currentPresetKey==="starburst" || currentPresetKey==="atoms"){
+    if(currentPresetKey==="timeline" || currentPresetKey==="mudmap" || currentPresetKey==="starburst" || currentPresetKey==="atoms"){
       const box=child.el.getBoundingClientRect();
       if(box.left<6 || box.right>innerWidth-6 || box.top<6 || box.bottom>innerHeight-6) recenter();
     }
@@ -3436,6 +3461,96 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const pads=circles.map(el=>Math.ceil(parseFloat(getComputedStyle(el).width)*.22));
     circles.forEach((el,i)=>el.style.setProperty("--circle-pad",pads[i]+"px"));
   }
+  // Project the saved tree onto two lanes without changing its positions or ordering.
+  function drawTimeline(){
+    const root=[...nodes.values()].find(n=>n.isRoot);
+    if(!root) return;
+    const events=["#497ad4","#89bf3f","#f58a00","#16833b","#00afd9"];
+    const topics=["#ed2367","#246836","#4325de","#20247e","#832180"];
+    const incoming=new Map(edges.map(e=>[e.child,e]));
+    const groups=[];
+    root.el.dataset.time="title";
+    const children=n=>n.collapsed ? [] : n.children.map(id=>nodes.get(id)).filter(visible);
+    children(root).forEach((event,i)=>{
+      const group=[],stack=[[event,0]];
+      while(stack.length){
+        const [n,level]=stack.pop();
+        n.el.dataset.time=level ? "topic" : "event";
+        n.el.style.setProperty("--time-colour",(level ? topics : events)[i%events.length]);
+        group.push({n,level});
+        for(const child of children(n).reverse()) stack.push([child,level+1]);
+      }
+      groups.push(group);
+    });
+    const sizes=new Map();
+    for(const n of nodes.values()) if(visible(n)) sizes.set(n.id,measure(n));
+    const axis=viewport.style.getPropertyValue("--canvas-ink")==="#ffffff" ? "#e5b2ff" : "#801b85";
+    const start=root.x+sizes.get(root.id).w/2;
+    let last=start;
+    const bounds=[start+30,start+30];
+    const marks=[];
+    function ink(tag,attrs){
+      const el=document.createElementNS(linksSvg.namespaceURI,tag);
+      for(const [name,value] of Object.entries(attrs)) el.setAttribute(name,value);
+      el.setAttribute("pointer-events","none");
+      linksSvg.append(el);
+      return el;
+    }
+    groups.forEach((group,i)=>{
+      const lane=i%2,dir=lane ? 1 : -1;
+      const event=group[0].n;
+      const half=sizes.get(event.id).w/2;
+      const column=Math.max(last+98,bounds[lane]+half+24);
+      const x=event.manual ? event.x : column;
+      last=Math.max(last,x);
+      marks.push(x);
+      const sign=event.manual && event.y!==root.y ? Math.sign(event.y-root.y) : dir;
+      let cursor=root.y+sign*30;
+      for(const {n,level} of group){
+        const edge=incoming.get(n.id),style=lineStyle(edge);
+        const size=sizes.get(n.id),parent=projected(nodes.get(n.parentId));
+        const left=x-half+32*level;
+        const cx=n.manual ? n.x : level ? left+size.w/2 : x;
+        const cy=n.manual ? n.y : cursor+sign*size.h/2;
+        const colour=style.colour || (level ? topics[i%topics.length] : axis);
+        n.branch={x:cx,y:cy,tilt:0,angle:Math.atan2(cy-parent.y,cx-parent.x),colour};
+        n.el.style.left=cx+"px";n.el.style.top=cy+"px";
+        bounds[lane]=Math.max(bounds[lane],cx+size.w/2);
+        cursor=root.y+sign*(Math.max(sign*(cy-root.y)+size.h/2,sign*(cursor-root.y))+(level ? 10 : 19));
+        const to={x:cx,y:cy-sign*size.h/2};
+        let d;
+        if(!level) d=`M ${cx} ${root.y} V ${to.y}`;
+        else{
+          const trunk=parent.x-sizes.get(parent.id).w/2+14;
+          const fromY=parent.y+sign*sizes.get(parent.id).h/2;
+          d=`M ${trunk} ${fromY} V ${cy} H ${cx-size.w/2}`;
+          if((n.manual && !style.route) || style.route==="straight" || style.route==="bezier"){
+            const a=n.branch.angle;
+            const from=pointOnPill(parent,a),end=pointOnPill(projected(n),a+Math.PI);
+            d=`M ${from.x} ${from.y} `+(style.route==="bezier" ?
+              `Q ${from.x} ${end.y} ` : "L ")+end.x+" "+end.y;
+          }
+        }
+        const path=document.createElementNS(linksSvg.namespaceURI,"path");
+        path.setAttribute("class","link timeLink");
+        path.id="edge-"+n.id;
+        path.setAttribute("d",d);
+        path.style.setProperty("--link",colour);
+        path.style.setProperty("--link-w",(style.width || (level ? 2 : 3))+"px");
+        if(style.pattern==="dashed") path.style.setProperty("--dash","9 6");
+        if(style.pattern==="dotted") path.style.setProperty("--dash","0.1 7");
+        appendConnector(path,edge,style);
+      }
+    });
+    if(marks.length){
+      const tip=last+46,y=root.y;
+      const rail=ink("path",{class:"timeRail",d:`M ${Math.min(start,...marks)} ${y} H ${tip}`,stroke:axis,"stroke-width":3});
+      linksSvg.prepend(rail);
+      ink("polygon",{points:`${tip-1},${y-6} ${tip+14},${y} ${tip-1},${y+6}`,fill:axis});
+      for(const cx of marks) ink("circle",{class:"timeMark",cx,cy:y,r:4.5,stroke:axis,"stroke-width":2.5,fill:"#e6a4cd"});
+    }
+    positionAdd();
+  }
   function drawBranches(){
     const atoms=currentPresetKey==="atoms";
     const mud=currentPresetKey==="mudmap";
@@ -3603,6 +3718,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       if(el.style.display!=="none" && ["oval","cloud"].includes(el.dataset.shape)) fitOutline(el);
     }
     linksSvg.innerHTML="";
+    if(currentPresetKey==="timeline"){drawTimeline();raiseArrows();return;}
     if(usesRadialLayout(currentPresetKey)){drawBranches();raiseArrows();return;}
 
     if(currentPresetKey==="cartoon" || currentPresetKey==="subway") colourRoutes();
@@ -5154,7 +5270,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const x=button.offsetLeft+button.offsetWidth/2,y=button.offsetTop+button.offsetHeight/2;
       const accent=getComputedStyle(button).getPropertyValue("--accent");
       const theme=currentPresetKey;
-      const ink=theme==="cartoon" ? "#090909" : theme==="atoms" ? "#999da1" : accent;
+      const ink=theme==="timeline" ? "#801b85" : theme==="cartoon" ? "#090909" : theme==="atoms" ? "#999da1" : accent;
       const weight=theme==="cartoon" ? 6 : theme==="subway" ? 5 : 2;
       const start="M"+middle+" 104 ";
       if(theme==="branching"){
@@ -5162,7 +5278,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         branch(start+`Q${x+dx} 96 ${x} ${y} Q${x-dx} 104 ${middle} 110 Z`,ink,1);
         stems.lastChild.setAttribute("fill",ink);
       }else{
-        const route=theme==="structure" ? `H${x} V${y}` :
+        const route=theme==="structure" || theme==="timeline" ? `H${x} V${y}` :
           theme==="subway" ? `H${x+Math.sign(middle-x)*16} L${x} 88 V${y}` :
           theme==="atoms" || theme==="starburst" ? `L${x} ${y}` :
           `Q${x} 104 ${x} ${y}`;
@@ -5374,36 +5490,78 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(value===canvasColour) return;
     canvasColour=value;
     paintCanvas();
-    if(currentPresetKey==="mudmap") redraw();
+    if(currentPresetKey==="mudmap" || currentPresetKey==="timeline") redraw();
     autosave();
   }
   document.getElementById("canvasColour").addEventListener("input",e=>setCanvasColour(e.target.value));
   const collection=document.getElementById("themeCollection");
-  const themeIcons={
-    clarity:"M2 15 C10 -9 18 29 26 5",
-    structure:"M4 10H13V4H25 M13 10V16H25",
-    presentation:"M3 2H25V15H3Z M14 15V20 M10 20H18 M8 11L12 7L16 10L21 6",
-    branching:"M3 18Q14 17 15 3 M11 14Q18 9 25 11 M8 16Q10 7 4 5 M18 11Q21 8 22 5",
-    mudmap:"M2 14C0 7 14 8 13 14C12 21 2 20 2 14Z M12 8Q16 3 24 5 M21 2L25 5L21 8",
-    cartoon:"M7 3Q1 3 2 13Q2 17 7 17L8 20L13 16Q26 17 26 12L25 6Q24 2 7 3Z M9 9H10 M14 9H15 M19 9H20",
-    atoms:"M11 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M12 8L7 4 M16 12L21 16 M16 8L21 4 M12 12L7 16 M3 3a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M21 3a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M3 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M21 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
-    subway:"M1 15H4 M10 15H13L22 6 M4 15a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M20 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"
-  };
+  // These small maps use fixed sample geometry, never the user's map or attachments.
+  function themePreview(key){
+    const svg=document.createElementNS(linksSvg.namespaceURI,"svg");
+    svg.setAttribute("viewBox","0 0 72 44");
+    svg.setAttribute("aria-hidden","true");
+    function mark(kind,attrs){
+      const mark=document.createElementNS(svg.namespaceURI,kind);
+      for(const [name,value] of Object.entries(attrs)) mark.setAttribute(name,value);
+      svg.append(mark);
+    }
+    const line=(d,stroke="#202638",width=2.5)=>mark("path",{d,stroke,"stroke-width":width,
+      fill:"none","stroke-linecap":"round","stroke-linejoin":"round"});
+    const box=(x,y,w,h,r,stroke,fill="white",width=2.5)=>mark("rect",
+      {x:x-w/2,y:y-h/2,width:w,height:h,rx:r,fill,stroke,"stroke-width":width});
+    const dot=(x,y,r,fill,stroke=fill)=>mark("circle",{cx:x,cy:y,r,fill,stroke,"stroke-width":2});
+    if(key==="timeline"){
+      line("M16 22H69M29 22V9M44 22V35M60 22V9","#801b85",3);
+      box(10,22,16,20,3,"#143673","#497ad4");
+      box(29,8,16,10,3,"#497ad4");box(44,36,16,10,3,"#82b93d");box(60,8,16,10,3,"#f58a00");
+    }else if(key==="subway"){
+      line("M3 31H28L46 13H69","#0086c7",5);line("M15 5V17L36 38H65","#139e66",5);
+      for(const [x,y,c] of [[9,31,"#0086c7"],[46,13,"#0086c7"],[15,11,"#139e66"],[55,38,"#139e66"]]) dot(x,y,4,"white",c);
+    }else if(key==="atoms"){
+      line("M10 6L19 13L36 23L54 12L65 7M9 37L36 23L56 36","#94989e");
+      dot(36,23,10,"#5b77fa");dot(19,13,7,"#ffbd00");dot(54,12,7,"#00c58b");
+      dot(9,37,4,"#affadd");dot(56,36,5,"#ffe1cd","#df9853");
+    }else if(key==="branching"){
+      line("M34 24Q17 15 4 19M19 18L12 5","#cb2875",3);
+      line("M35 23Q49 6 66 6M50 11Q57 16 68 15","#008ccc",3);
+      line("M34 23Q44 39 65 35M50 33L54 41","#059c62",3);
+      line("M34 23Q15 37 5 33","#e49100",3);box(34,23,18,12,6,"#202638");
+    }else if(key==="mudmap"){
+      line("M26 23Q42 22 44 11L39 14M44 11L46 16M25 24Q33 36 43 33L39 30M43 33L40 37");
+      for(const [cx,cy] of [[56,9],[56,34]]) mark("ellipse",{cx,cy,rx:11,ry:7,stroke:"#241f21","stroke-width":2.5,fill:"none"});
+      line("M4 19L6 27L11 18L14 26L20 20");
+    }else{
+      const dark=key==="presentation",ink=dark?"white":"#171c26",cartoon=key==="cartoon";
+      const fill=dark?"#151922":"white",r=key==="structure"?2:cartoon?4:9;
+      if(dark) box(36,22,72,44,7,fill,fill,0);
+      line(key==="structure"?"M19 22H36V10H51M36 22V34H51":"M20 22C43 22 30 10 51 10M20 22C43 22 30 34 51 34",ink,cartoon?5:2.5);
+      box(15,22,25,18,r,ink,cartoon?"#80d338":fill,cartoon?4:2.5);
+      box(57,10,21,12,r,ink,cartoon?"#ff9a04":fill,cartoon?4:2.5);
+      box(57,34,21,12,r,ink,cartoon?"#00b8e6":fill,cartoon?4:2.5);
+    }
+    return svg;
+  }
   const choices=collection.querySelectorAll("[data-theme]");
+  const hub=collection.querySelector("summary");
+  function showPreview(key){
+    hub.querySelector("svg")?.remove();
+    hub.prepend(themePreview(key));
+    hub.title=PRESETS[key].name;
+    hub.dataset.preview=key;
+  }
   choices.forEach((button,i)=>{
     const angle=i*2*Math.PI/choices.length;
-    button.style.setProperty("--x",Math.sin(angle)*92+"px");
-    button.style.setProperty("--y",-Math.cos(angle)*92+"px");
-    const svg=document.createElementNS(linksSvg.namespaceURI,"svg");
-    svg.setAttribute("aria-hidden","true");
-    svg.setAttribute("viewBox","0 0 28 21");
-    const path=document.createElementNS(svg.namespaceURI,"path");
-    path.setAttribute("d",themeIcons[button.dataset.theme]);
-    svg.append(path);
-    button.prepend(svg);
+    button.style.setProperty("--x",Math.sin(angle)*94+"px");
+    button.style.setProperty("--y",-Math.cos(angle)*94+"px");
+    button.prepend(themePreview(button.dataset.theme));
+    button.addEventListener("pointerenter",()=>showPreview(button.dataset.theme));
+    button.addEventListener("focus",()=>showPreview(button.dataset.theme));
+    button.addEventListener("pointerleave",()=>showPreview(currentPresetKey));
+    button.addEventListener("blur",()=>showPreview(currentPresetKey));
   });
   collection.addEventListener("toggle",()=>constrainMenus());
   function refreshMapTools(){
+    showPreview(currentPresetKey);
     document.getElementById("themeName").textContent=PRESETS[currentPresetKey].name;
     const toggle=mapTools.querySelector("#toggleMode");
     toggle.textContent=isEditMode ? "View mode" : "Edit mode";
@@ -5427,7 +5585,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const button=e.target.closest("button");
     if(!button) return;
     if(button.dataset.theme){
-      const fit=usesRadialLayout(currentPresetKey) || usesRadialLayout(button.dataset.theme);
+      const fit=[currentPresetKey,button.dataset.theme].some(key=>key==="timeline" || usesRadialLayout(key));
       applyPreset(button.dataset.theme);
       if(fit) recenter();
       autosave();
