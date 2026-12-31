@@ -1,7 +1,9 @@
+import {landing} from './landing.mjs';
 import {cp, mkdir, writeFile} from 'node:fs/promises';
 
 await mkdir('dist/app',{recursive:true});
-for(const path of ['index.html','app/index.html','assets']){
+await writeFile('dist/index.html',landing);
+for(const path of ['app/index.html','assets']){
   await cp(path,'dist/'+path,{recursive:true});
 }
 await writeFile('dist/_routes.json',JSON.stringify({version:1,include:['/api/account','/api/maps'],exclude:[]}));

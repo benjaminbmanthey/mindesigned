@@ -37,7 +37,7 @@ Choose **Design → Style → Mud Map** to arrange branches around a handwritten
 
 Serve `assets/PatrickHand-Regular.ttf` alongside the editor. The bundled Patrick Hand typeface is licensed under the SIL Open Font License in `assets/PatrickHand-OFL.txt`. Run `node tests/mudmap.cjs` to check the sample layout, folding and file compatibility.
 
-Run `node tests/landing-preview.mjs` for the isolated landing study at http://127.0.0.1:8798/ and local editor at /app/. Drag a topic to move its branch a short distance, or tap to fold it. Older Presentation maps still render in the editor. The preview runs the same editor code with a sample map and no storage in a sandboxed frame. Restart it after editor changes. The production landing page is independent.
+Run `node tests/landing-preview.mjs` for the landing page at http://127.0.0.1:8798/ and local editor at /app/. Drag a topic to move its branch a short distance, or tap to fold it. Older Presentation maps still render in the editor. The preview runs the same editor code with a sample map and no storage in a sandboxed frame. Restart it after editor changes. Run `node build.mjs` to build the same sandboxed sample into `dist/index.html` for production.
 
 ## Glow and saved views
 
