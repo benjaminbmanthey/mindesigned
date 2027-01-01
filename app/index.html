@@ -905,7 +905,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   display:flex;align-items:stretch;justify-content:center;flex-wrap:wrap;gap:11px 10px;
   width:100%;min-width:0;padding:6px;isolation:isolate;border:none;box-shadow:none;background:transparent
 }
-#textTools #typeStyles.topicMenu > .row,#textTools #insertPanel.topicMenu > .row,#insertPanel.topicMenu #imageOptions:not([hidden]),
+#textTools #typeStyles.topicMenu > .row,#insertPanel.topicMenu #imageOptions:not([hidden]),
 #textTools #insertPanel.topicMenu #imageOptions .row{display:contents}
 .topicMenu .subtree{position:absolute;inset:0;pointer-events:none;z-index:-1}
 :is(#mapTools,#textTools,#lineTools,#shapeTools).fan :is(#fileActions,#insertPanel,#routeChoices,#strokeChoices,#shapeChoices,#borderChoices,#typeStyles).topicMenu button.topicAction{
@@ -933,8 +933,25 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
 #textTools.fan #typeStyles button.topicAction:is([data-cmd=removeFormat],#protectBranch,#formatBrush){
   --tile-width:calc(50% - 5px);font-size:12px;flex-direction:row
 }
-#textTools #insertPanel :is(#pickLink,#copyContent){margin-left:3%}
-#textTools #insertPanel :is(#unlink,#pasteContent){margin-right:3%}
+/* Insert grows as one arc from its category, inheriting its selected colour. */
+#textTools.fan > #insertPanel.topicMenu:not([hidden]){
+  flex-direction:column;flex-wrap:nowrap;max-width:none;padding:0;gap:5px;pointer-events:none
+}
+#insertPanel .insertArc{position:relative;flex:none;width:100%}
+#textTools #insertPanel .insertArc > .row{display:contents}
+#textTools.fan #insertPanel.topicMenu .insertArc button.topicAction{
+  position:absolute;margin:0;padding:0;min-height:0;width:var(--arc-size);height:var(--arc-size);
+  border-color:var(--arc-rim);background:var(--arc-fill);color:var(--arc-text);font-size:0;
+  gap:0;pointer-events:auto;transform:translate(-50%,-50%)
+}
+#textTools.fan #insertPanel .insertArc button svg{width:20px;height:20px;flex-shrink:0}
+#textTools.fan #insertPanel .insertArc button:is(:hover,:focus-visible){filter:brightness(.95);box-shadow:0 0 0 2px var(--node-bg),0 0 0 3px var(--arc-rim)}
+#insertPanel .insertArc>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#insertPanel #insertCaption{position:absolute;left:50%;transform:translateX(-50%);z-index:1;
+  font:600 12px/1.3 system-ui;white-space:nowrap;border-radius:15px;padding:4px 9px;
+  color:var(--node-text);background:var(--node-bg);box-shadow:0 1px 8px #0002}
+#insertCaption:empty{display:none}
+#textTools #insertPanel.topicMenu :is(#linkRow,#insertStatus){pointer-events:auto;flex:none}
 #lineTools .topicMenu,#shapeTools .topicMenu{--tile-height:44px}
 #lineTools #strokeChoices .divider{display:none}
 #lineTools #strokeChoices .fineStroke{background:var(--node-bg);border-radius:14px;padding:4px 8px}
@@ -1019,7 +1036,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     <button data-icon="style" id="styleButton" aria-controls="typeStyles" aria-expanded="false">Style</button>
     <button data-icon="font" id="moreTools" aria-controls="textMore" aria-expanded="false">Font</button>
     <button data-icon="colour" id="colourButton" aria-controls="textColours" aria-expanded="false">Colour</button>
-    <button data-icon="insert" id="insertButton" aria-controls="insertPanel" aria-expanded="false">Media</button>
+    <button data-icon="insert" id="insertButton" aria-controls="insertPanel" aria-expanded="false">Insert</button>
     <button id="branchButton" data-icon="theme" aria-controls="branchPanel" aria-expanded="false">Design</button>
   </section>
   <div id="branchPanel" class="options" hidden>
@@ -1075,6 +1092,9 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     </div>
   </div>
   <div id="insertPanel" class="options" hidden>
+    <div class="insertArc">
+    <svg class="arcLine" aria-hidden="true" fill="none"><path/></svg>
+    <span id="insertCaption" aria-hidden="true"></span>
     <div class="row">
       <button id="pickImage">Image…</button>
       <button id="pickVideo">Video…</button>
@@ -1091,6 +1111,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
         <button id="borderToggle" aria-label="Image border" aria-pressed="true">Border on</button>
         <button id="removeImage">Remove image</button>
       </div>
+    </div>
     </div>
     <input id="modelFile" type="file" accept=".stl,.obj" hidden>
     <input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime" hidden>
@@ -6118,7 +6139,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   let editing=null;
   function placeTools(){
     if(!editing) return;
-    const r=editing.field.getBoundingClientRect();
+    const r=(editing.image && !insertPanel.hidden ? editing.node.el : editing.field).getBoundingClientRect();
     const top=window.visualViewport?.offsetTop || 0;
     const y=r.top-tools.offsetHeight-28;
     placeMenu(tools,(r.left+r.right-tools.offsetWidth)/2,y>=top+6 ? y : r.bottom+28);
@@ -6872,6 +6893,48 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     svg.append(path);
     button.prepend(svg);
   }
+  const insertArc=insertPanel.querySelector(".insertArc");
+  const insertCaption=document.getElementById("insertCaption");
+  function layoutInsert(button,down,anchor,ink,weight){
+    const parent=getComputedStyle(button);
+    insertPanel.style.setProperty("--arc-fill",parent.backgroundColor);
+    insertPanel.style.setProperty("--arc-rim",parent.borderBottomColor);
+    insertPanel.style.setProperty("--arc-text",parent.color);
+    insertPanel.style.flexDirection=down ? "column" : "column-reverse";
+    const items=[...insertArc.querySelectorAll("button")].filter(b=>!b.closest("[hidden]"));
+    const half=(items.length-1)/2;
+    const width=insertArc.clientWidth,mid=width/2;
+    const size=Math.min(44,Math.floor((width-12)/7.75));
+    insertArc.style.setProperty("--arc-size",size+"px");
+    const radius=mid-size/2-7;
+    const step=Math.PI/8;
+    const rise=radius*(1-Math.cos(half*step));
+    const height=Math.ceil(rise+size+14);
+    const cy=down ? height-size/2-7-radius : radius+size/2+7;
+    insertArc.style.height=height+"px";
+    insertCaption.style.top=(down ? 6 : height-29)+"px";
+    const sign=down ? 1 : -1;
+    const points=items.map((b,i)=>{
+      const angle=(i-half)*step;
+      const x=mid+Math.sin(angle)*radius,y=cy+sign*Math.cos(angle)*radius;
+      b.style.left=x+"px";b.style.top=y+"px";
+      return [x,y];
+    });
+    const path=insertArc.querySelector("svg.arcLine path");
+    const end=points[half],base=down ? 0 : height;
+    const bend=(base+end[1])/2;
+    path.setAttribute("d","M"+points[0]+" A"+radius+" "+radius+" 0 0 "+(down?0:1)+" "+points.at(-1)+
+      " M"+anchor+" "+base+" C"+anchor+" "+bend+" "+mid+" "+bend+" "+end);
+    path.setAttribute("stroke",ink);
+    path.setAttribute("stroke-width",Math.max(1.5,weight*.57));
+    insertCaption.textContent="";
+  }
+  for(const b of insertArc.querySelectorAll("button")){
+    const hint=()=>{insertCaption.textContent=b.textContent.replace("…","")};
+    b.addEventListener("pointerenter",hint);
+    b.addEventListener("focus",hint);
+    for(const event of ["pointerleave","blur"])b.addEventListener(event,()=>{insertCaption.textContent=""});
+  }
   function branchOptions(panel,theme,down,x,ink,weight){
     let tree=panel.querySelector(".subtree");
     if(!tree){
@@ -6920,7 +6983,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     for(const button of panel.querySelectorAll("button:not(#addLink)")){
       const tone=button.id==="cloudButton" ? 1 : i++%4;
       button.dataset.tone=tone+1;
-      button.style.setProperty("--accent","var(--"+["one","two","three","four"][tone]+")");
+      button.style.setProperty("--accent",id==="insertPanel" ? "var(--four)" : "var(--"+["one","two","three","four"][tone]+")");
       button.classList.add("topicAction");
       if(id==="insertPanel" || id==="fileActions")setCategoryIcon(button,button.id==="pickImage"?"insert":button.id);
     }
@@ -6972,13 +7035,24 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       const above=bar.offsetTop-viewTop;
       const below=height-above-bar.offsetHeight;
       // Keep a tall font list on the same side as the categories when possible.
-      const limit=bar===tools && (!fontPanel.hidden || panel.classList.contains("topicMenu")) && above>=168 ? above-18 : space;
+      const limit=bar===tools && panel!==insertPanel && (!fontPanel.hidden || panel.classList.contains("topicMenu")) && above>=168 ? above-18 : space;
       panel.style.maxHeight=Math.max(48,limit)+"px";
       if(bar===tools) panel.style.setProperty("--list-room",Math.max(54,limit-90)+"px");
-      const h=panel.offsetHeight,w=panel.offsetWidth;
-      const left=clamp(x-w/2,0,width-w);
+      const arc=panel===insertPanel;
+      const view=window.visualViewport;
+      const minLeft=(view?.offsetLeft || 0)+6-bar.offsetLeft;
+      const available=(view?.width || innerWidth)-12;
+      if(arc)panel.style.width=Math.min(364,available)+"px";
+      const w=panel.offsetWidth;
+      const left=arc ? clamp(x-w/2,minLeft,minLeft+available-w) : clamp(x-w/2,0,width-w);
+      if(arc)layoutInsert(button,false,x-left,ink,weight);
+      const h=panel.offsetHeight;
       const down=panel.classList.contains("topicMenu") && bar===tools && editing && !movedMenus.has(bar) ?
         bar.offsetTop>=editing.field.getBoundingClientRect().bottom : above<h+18 && below>above;
+      if(arc){
+        if(down)layoutInsert(button,true,x-left,ink,weight);
+        panel.style.pointerEvents=panel.scrollHeight>h ? "auto" : "none";
+      }
       const top=down ? bar.offsetHeight+12 : -h-12;
       const shift=down ? Math.min(0,below-h-18) : Math.max(0,h+18-above);
       if(shift) bar.style.top=bar.offsetTop+shift+"px";
@@ -6986,12 +7060,12 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       panel.style.top=top+"px";
       bar.style.setProperty("--active",accent);
       const endX=clamp(x,left+20,left+w-20),endY=down ? top+1 : top+h-1;
-      if(panel.classList.contains("topicMenu"))branchOptions(panel,theme,down,endX-left,ink,weight);
+      if(!arc && panel.classList.contains("topicMenu"))branchOptions(panel,theme,down,endX-left,ink,weight);
       if(theme==="mudmap"){
         const dy=down ? -1 : 1;
         const tip=endY+dy*4;
         branch(`M${x} ${y} Q${endX+6} ${tip+dy*22} ${endX} ${tip} m-3 ${dy*7} l3 ${-dy*7} l6 ${dy*5}`,ink,weight);
-      }else branch("M"+x+" "+y+" L"+endX+" "+endY,ink,weight);
+      }else branch("M"+x+" "+y+" L"+endX+" "+endY,ink,arc ? Math.max(1.5,weight*.57) : weight);
     }
   }
 

@@ -47,7 +47,7 @@ The optional file field `view` stores scale and panX/panY in CSS pixels relative
 
 ## Video nodes
 
-Long-press or right-click a node, choose **Media → Video**, select a local clip and tap away to finish. Each node holds one image, video or 3D model plus an optional caption. Choosing another attachment replaces the current one. Use the top-right button to enlarge the player and × or Escape to return. Drag the top-left grip to move the node or hold it to edit. Folding a branch pauses hidden clips.
+Long-press or right-click a node, choose **Insert → Video**, select a local clip and tap away to finish. Each node holds one image, video or 3D model plus an optional caption. Choosing another attachment replaces the current one. Use the top-right button to enlarge the player and × or Escape to return. Drag the top-left grip to move the node or hold it to edit. Folding a branch pauses hidden clips.
 
 MP4, WebM and MOV clips must be playable by your browser and no larger than 40 MiB each. Downloads retain the 64 MiB total limit including base64 encoding. Clips are embedded in the map. Maps with video and no 3D models use format version 2, with the existing node image field carrying a video Blob locally or a video data URL in downloaded files. Maps with 3D models use version 3. Text and image maps still use version 1. Playback position is temporary.
 
@@ -101,13 +101,15 @@ Click a connector and choose **Stroke**. Drag the slider or enter a width from 0
 
 ## 3D models
 
-Right-click or long-press a node, choose **Media → 3D**, select a local OBJ or STL file and click away. Tap its thumbnail to open the viewer. Drag to rotate, use the wheel or pinch to zoom, and use Reset to restore the initial view. Escape closes the viewer.
+Right-click or long-press a node, choose **Insert → 3D**, select a local OBJ or STL file and click away. Tap its thumbnail to open the viewer. Drag to rotate, use the wheel or pinch to zoom, and use Reset to restore the initial view. Escape closes the viewer.
 
 The viewer requires WebGL 2. It renders geometry with a single shaded material. OBJ textures and external material files are ignored. Triangulate concave faces before export. ASCII and binary STL are supported. Each model is limited to 40 MiB and 800,000 triangles. Embedded files count towards the 8 MiB cloud and 64 MiB download limits after base64 encoding. Run `node tests/models.cjs` to test the viewer and file round trip.
 
 ## Node clipboard and menu preview
 
-Run `node tests/semantic-preview.mjs` and visit /menus/ for the temporary Cartoon sample, or /app/ for the local editor. Copy one selected node with Ctrl/Cmd+C. Paste into a single selected node with Ctrl/Cmd+V to replace its label, image or both. Other content stays in place. While editing, pasted plain text replaces the selection or inserts at the caret. Media → Copy copies the entire draft including an attached picture. Media → Paste may ask for browser clipboard access. PNG, JPEG and WebP images up to 10 MB are supported. Images copied out are provided as PNG. Use an actual copied image, not an image URL. Undo a committed paste with Ctrl/Cmd+Z.
+Insert options follow the active button colour and open in an arc. Hover or focus an icon for its label.
+
+Run `node tests/semantic-preview.mjs` and visit /menus/ for the temporary Cartoon sample, or /app/ for the local editor. Copy one selected node with Ctrl/Cmd+C. Paste into a single selected node with Ctrl/Cmd+V to replace its label, image or both. Other content stays in place. While editing, pasted plain text replaces the selection or inserts at the caret. Insert → Copy copies the entire draft including an attached picture. Insert → Paste may ask for browser clipboard access. PNG, JPEG and WebP images up to 10 MB are supported. Images copied out are provided as PNG. Use an actual copied image, not an image URL. Undo a committed paste with Ctrl/Cmd+Z.
 
 Test with `node tests/clipboard.cjs http://127.0.0.1:8804/app/` and `node tests/menu-themes.cjs http://127.0.0.1:8804/app/`. Run `node tests/semantic-preview.mjs MenuPreview.html --menus` to make an offline sample.
 

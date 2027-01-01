@@ -41,6 +41,6 @@ const assert=require('node:assert/strict');
     assert.equal(await p.locator('#pickImage').evaluate(el=>getComputedStyle(el).borderTopWidth),'4px');
     assert.deepEqual(errors,[]);
     assert.equal(await p.isVisible('#errorBanner'),false);
-    console.log('Eight distinct themes, live switching, four menu styles and long-press Media passed');
+    console.log('Eight distinct themes, live switching, four menu styles and long-press Insert passed');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

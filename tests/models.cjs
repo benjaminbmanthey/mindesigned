@@ -18,7 +18,7 @@ const assert=require('node:assert/strict');
       await page.waitForFunction(()=>document.querySelector('#modelViewer canvas').width>350);
     };
     const file=(name,buffer)=>at('#modelFile').setInputFiles({name,buffer,mimeType:'application/octet-stream'});
-    const edit=async()=>{await node.click({button:'right'});await page.getByRole('button',{name:'Media',exact:true}).click();};
+    const edit=async()=>{await node.click({button:'right'});await page.getByRole('button',{name:'Insert',exact:true}).click();};
     const obj=Buffer.from(['v -1 0 -1','v 1 0 -1','v 1 0 1','v -1 0 1','v 0 1.8 0',
       'f 1 2 3 4','f 1 2 5','f 2 3 5','f 3 4 5','f -2 -5 -1'].join('\n'));
     await at('.node').first().click();await click('#addBtn');await edit();
