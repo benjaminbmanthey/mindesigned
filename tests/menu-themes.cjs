@@ -38,7 +38,7 @@ const assert=require('node:assert/strict');
     await p.keyboard.press('Escape');
     await p.locator('.node').first().click({delay:620});
     await p.click('#insertButton');
-    assert.equal(await p.locator('#insertPanel').evaluate(el=>getComputedStyle(el).borderTopWidth),'4px');
+    assert.equal(await p.locator('#pickImage').evaluate(el=>getComputedStyle(el).borderTopWidth),'4px');
     assert.deepEqual(errors,[]);
     assert.equal(await p.isVisible('#errorBanner'),false);
     console.log('Eight distinct themes, live switching, four menu styles and long-press Media passed');

@@ -105,23 +105,54 @@ padding:11px clamp(7px,2.5vw,18px);border-radius:23px;cursor:pointer}
 #sampleZoom button:hover,#sampleZoom button:focus-visible{background:#a2f7ed;color:#102534}
 </style>`;
 const port=Number(process.env.PREVIEW_PORT||8804);
-function samplePage(editor,presentation=false){
+// Disposable editing example. Does not open a local library or cloud account.
+function menuSample(){
+  const doc=blankDocument(),root=doc.nodeList[0];
+  doc.theme="cartoon";
+  doc.background="#dce2dd";
+  root.text="Life Org.";
+  root.fill="#ffde11";
+  root.sizeScale=1.45;
+  const narrow=innerWidth<540;
+  for(const [i,text] of ["Home","Work","Play","Money"].entries()){
+    const x=(i%2===0 ? 1 : -1)*(narrow ? 145 : 235);
+    const y=i<2 ? (narrow ? 20 : -90) : 125;
+    const side=x>0 ? "right" : "left";
+    const id=String(++doc.nextId);
+    const node={...structuredClone(blankDocument().nodeList[0]),id,text,isRoot:false,parentId:root.id,manual:true,x,y,addSide:side};
+    doc.nodeList.push(node);
+    doc.edgeList.push({parent:root.id,child:id,side,line:{}});
+    root.children.push(id);root.sides[side].children.push(id);
+  }
+  installDocument(doc);
+  setEditMode(true);
+  scale=narrow ? .82 : 1;
+  panX=0;panY=Math.min(145,innerHeight*.18);
+  applyTransform();
+  // Enable editor gestures and undo without writing the sample to the user's library.
+  autosave=()=>{};
+  ready=true;
+  startRename(nodes.get(root.id));
+  document.getElementById("insertButton").click();
+}
+
+function samplePage(editor,presentation=false,menus=false){
   if(presentation)editor=editor.replace('</body>',`<button id="demoTour" style="position:fixed;left:14px;bottom:16px;padding:12px 20px;background:#10343e;border:1px solid #96f7e5;color:white;border-radius:28px;cursor:pointer">▶ Presentation</button></body>`)
     .replace('</style>','body:has(#tourStage[open],#tourPlan[open]) #demoTour{display:none}</style>');
   const start=editor.indexOf('  async function init(){'),end=editor.indexOf('  window.addEventListener("load", async () =>',start);
   if(start<0 || end<0)throw Error('Check editor startup');
-  return editor.slice(0,start).replace('</head>',css+'</head>')+sample.toString().replace('function sample','function init')+'\n'+editor.slice(end);
+  return editor.slice(0,start).replace('</head>',css+'</head>')+(menus?menuSample:sample).toString().replace(/function (sample|menuSample)\(/,'function init(')+'\n'+editor.slice(end);
 }
-if(process.argv[2])writeFileSync(process.argv[2],samplePage(readFileSync('app/index.html','utf8'),process.argv.includes('--presentation')));
+if(process.argv[2])writeFileSync(process.argv[2],samplePage(readFileSync('app/index.html','utf8'),process.argv.includes('--presentation'),process.argv.includes('--menus')));
 else createServer((req,res)=>{
   const file=new URL(req.url,'http://127.0.0.1').pathname;
   if(file==='/api/account'||file==='/favicon.ico'){res.writeHead(204);return res.end()}
   if(file==='/assets/PatrickHand-Regular.ttf'){
     res.writeHead(200,{'Content-Type':'font/ttf'});return res.end(readFileSync('assets/PatrickHand-Regular.ttf'));
   }
-  if(!['/','/app/','/presentation/'].includes(file)){res.writeHead(404);return res.end()}
+  if(!['/','/app/','/presentation/','/menus/'].includes(file)){res.writeHead(404);return res.end()}
   const editor=readFileSync('app/index.html','utf8');
-  const demo=samplePage(editor,file==='/presentation/');
+  const demo=samplePage(editor,file==='/presentation/',file==='/menus/');
   res.writeHead(200,{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store'});
   res.end(file==='/app/' ? editor : demo);
 }).listen(port,'127.0.0.1',()=>console.log('http://127.0.0.1:'+port+'/'));

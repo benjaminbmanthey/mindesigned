@@ -105,6 +105,12 @@ Right-click or long-press a node, choose **Media → 3D**, select a local OBJ or
 
 The viewer requires WebGL 2. It renders geometry with a single shaded material. OBJ textures and external material files are ignored. Triangulate concave faces before export. ASCII and binary STL are supported. Each model is limited to 40 MiB and 800,000 triangles. Embedded files count towards the 8 MiB cloud and 64 MiB download limits after base64 encoding. Run `node tests/models.cjs` to test the viewer and file round trip.
 
+## Node clipboard and menu preview
+
+Run `node tests/semantic-preview.mjs` and visit /menus/ for the temporary Cartoon sample, or /app/ for the local editor. Copy one selected node with Ctrl/Cmd+C. Paste into a single selected node with Ctrl/Cmd+V to replace its label, image or both. Other content stays in place. While editing, pasted plain text replaces the selection or inserts at the caret. Media → Copy copies the entire draft including an attached picture. Media → Paste may ask for browser clipboard access. PNG, JPEG and WebP images up to 10 MB are supported. Images copied out are provided as PNG. Use an actual copied image, not an image URL. Undo a committed paste with Ctrl/Cmd+Z.
+
+Test with `node tests/clipboard.cjs http://127.0.0.1:8804/app/` and `node tests/menu-themes.cjs http://127.0.0.1:8804/app/`. Run `node tests/semantic-preview.mjs MenuPreview.html --menus` to make an offline sample.
+
 ## Presentation preview
 
 Run `node tests/semantic-preview.mjs` and open http://127.0.0.1:8804/presentation/ for the sample or /app/ for the editor. Choose **Design → Style → Presentation**. The existing visual style stays in place. Automatic visits the centre, each main topic and the open sub-branches in tree order. Custom starts with that list. Move or remove stops, or clear it and tap topics in order. Folded descendants are skipped. Play previews the draft. Use arrows, Space or swipes to advance, Home for an overview and Escape to return to the planner. Done applies a plan in Edit mode. Closing with × discards the draft.

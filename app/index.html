@@ -872,6 +872,47 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
 #tourPlan::backdrop{background:#081b3020}
 #tourPlan[open]{bottom:auto;left:auto;margin:0;max-width:none}
 @media(max-width:640px){#tourPlan[open]{bottom:8px;left:8px;top:auto}}
+/* Action groups are smaller topic trees, using the parent fan's palette and outline. */
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan > :is(#fileActions,#insertPanel,#routeChoices,#strokeChoices,#shapeChoices,#borderChoices,#typeStyles).topicMenu:not([hidden]){
+  display:flex;align-items:stretch;justify-content:center;flex-wrap:wrap;gap:11px 10px;
+  width:100%;min-width:0;padding:6px;isolation:isolate;border:none;box-shadow:none;background:transparent
+}
+#textTools #typeStyles.topicMenu > .row,#textTools #insertPanel.topicMenu > .row,#insertPanel.topicMenu #imageOptions:not([hidden]),
+#textTools #insertPanel.topicMenu #imageOptions .row{display:contents}
+.topicMenu .subtree{position:absolute;inset:0;pointer-events:none;z-index:-1}
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan :is(#fileActions,#insertPanel,#routeChoices,#strokeChoices,#shapeChoices,#borderChoices,#typeStyles).topicMenu button.topicAction{
+  --accent:var(--one);box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+  flex:0 0 var(--tile-width,calc((100% - 20px)/3));flex-direction:column;gap:3px;min-height:var(--tile-height,53px);min-width:0;
+  padding:5px 2px;white-space:normal;text-align:center;letter-spacing:-.1px;
+  border:var(--rim) solid var(--ink,var(--accent));border-radius:var(--round,50%);
+  color:var(--node-text);background:color-mix(in srgb,var(--accent) var(--wash,0%),var(--node-bg));
+  font:600 11px/1.12 system-ui;box-shadow:0 2px 5px #17223520;touch-action:manipulation
+}
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan .topicMenu button.topicAction[hidden]{display:none!important}
+.fan .topicAction svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=cartoon] .topicMenu button.topicAction[data-tone="2"],
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=cartoon] .topicMenu button.topicAction[data-tone="4"]{--round:14% 31% 17% 25% / 28% 16% 30% 18%}
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=atoms] .topicMenu button.topicAction{box-shadow:inset 0 0 9px var(--accent),0 0 7px color-mix(in srgb,var(--accent) 55%,transparent)}
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=branching] .topicMenu button.topicAction{border-width:0 0 4px}
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=mudmap] .topicMenu button.topicAction{font:15px/1 var(--hand);border-radius:46% 54% 44% 56%;box-shadow:-2px 2px var(--node-border)}
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=timeline] .topicMenu button.topicAction{font-style:italic}
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan .topicMenu button.topicAction:hover{filter:brightness(.93);transform:translateY(-1px)}
+#textTools #insertPanel.topicMenu :is(#linkRow,#insertStatus:not(:empty)){box-sizing:border-box;width:100%;padding:6px;border-radius:12px;background:var(--node-bg);border:var(--rim) solid var(--outline)}
+#textTools #insertStatus:empty{display:none}
+#lineTools #routeChoices{--tile-width:calc((100% - 30px)/4)}
+#textTools #typeStyles{--tile-width:calc((100% - 50px)/6);--tile-height:40px}
+#textTools.fan #typeStyles button.topicAction[data-cmd]{font-size:15px;padding:2px}
+#textTools.fan #typeStyles button.topicAction:is([data-cmd=removeFormat],#protectBranch,#formatBrush){
+  --tile-width:calc(50% - 5px);font-size:12px;flex-direction:row
+}
+#textTools #insertPanel :is(#pickLink,#copyContent){margin-left:3%}
+#textTools #insertPanel :is(#unlink,#pasteContent){margin-right:3%}
+#lineTools .topicMenu,#shapeTools .topicMenu{--tile-height:44px}
+#lineTools #strokeChoices .divider{display:none}
+#lineTools #strokeChoices .fineStroke{background:var(--node-bg);border-radius:14px;padding:4px 8px}
+:is(#mapTools,#lineTools,#shapeTools,#textTools).fan .topicMenu button.topicAction[aria-pressed=true]{
+  outline:2px solid var(--node-text);outline-offset:2px
+}
 </style>
 </head>
 <body>
@@ -1014,6 +1055,8 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     <div class="row">
       <button id="pickLink">Hyperlink</button>
       <button data-cmd="unlink" id="unlink">Unlink</button>
+      <button id="copyContent" title="Copy node text and image">Copy</button>
+      <button id="pasteContent" title="Paste text or an image">Paste</button>
     </div>
     <div id="imageOptions" hidden>
       <div class="row">
@@ -5570,6 +5613,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     document.getElementById("imageOptions").hidden=!image;
     borderToggle.setAttribute("aria-pressed",String(!image?.bare));
     borderToggle.textContent=image?.bare ? "Border off" : "Border on";
+    for(const b of [removeImage,borderToggle])setCategoryIcon(b,b.id);
   }
   const viewer=document.getElementById("imageViewer");
   const largeImage=viewer.querySelector("img");
@@ -5668,26 +5712,122 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     redraw();
     placeTools();
   }
+  async function imageAttachment(file,bare){
+    if(!imageTypes.includes(file.type) || file.size>10*MiB) throw Error();
+    const bitmap=await createImageBitmap(file);
+    const {width,height}=bitmap;
+    bitmap.close();
+    const ratio=Math.min(1,200/width,145/height);
+    return {src:rememberImage(file),name:(file.name || "Clipboard image").slice(0,1024),bare,
+      width:Math.max(1,Math.round(width*ratio)),height:Math.max(1,Math.round(height*ratio))};
+  }
+  const invalidImage="Choose a valid PNG, JPEG or WebP up to 10 MB.";
   imageFile.addEventListener("change",async()=>{
-    const file=imageFile.files[0], session=editing;
+    const file=imageFile.files[0],session=editing;
     imageFile.value="";
-    if(!file || !session) return;
+    if(!file || !session)return;
     try{
-      if(!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size>10*1024*1024) throw Error();
-      const bitmap=await createImageBitmap(file);
-      const {width,height}=bitmap;
-      bitmap.close();
-      if(editing!==session) return;
-      const ratio=Math.min(1,200/width,145/height);
-      draftImage({src:rememberImage(file),name:file.name,bare:!!session.image?.bare,
-        width:Math.max(1,Math.round(width*ratio)),height:Math.max(1,Math.round(height*ratio))});
+      const image=await imageAttachment(file,!!session.image?.bare);
+      if(editing!==session){forgetImage(image.src);return}
+      draftImage(image);
     }catch{
-      if(editing===session){
-        statusText.textContent="Choose a valid PNG, JPEG or WebP up to 10 MB.";
-        placeTools();
-      }
+      if(editing===session){statusText.textContent=invalidImage;placeTools()}
     }
   });
+
+  // Read only explicit clipboard actions. Never insert clipboard HTML or fetch remote URLs.
+  function clipboardNode(){
+    if(!isEditMode || activeMap?.role==="viewer" || !mapTools.hidden || plan.open || stage.open || drag || shapeEdit || lineEdit ||
+       document.querySelector("dialog[open],.clipPlayer[popover]"))return;
+    const n=editing?.node || (selectedIds.size===1 && nodes.get(selectedId));
+    if(visible(n) && !n.sealed && !n.el.inert)return n;
+  }
+  async function pngBlob(blob){
+    if(blob.type==="image/png")return blob;
+    const bitmap=await createImageBitmap(blob);
+    const canvas=document.createElement("canvas");
+    canvas.width=bitmap.width;canvas.height=bitmap.height;
+    canvas.getContext("2d").drawImage(bitmap,0,0);
+    bitmap.close();
+    return new Promise((resolve,reject)=>canvas.toBlob(b=>b ? resolve(b) : reject(Error()),"image/png"));
+  }
+  async function copyNodeContent(node,event){
+    const text=editing ? readLabel(editing.field).text : node.placeholder ? "" : node.text;
+    const file=media.get((editing ? editing.image : node.image)?.src);
+    const image=imageTypes.includes(file?.type);
+    if(!image && !text)return;
+    event?.preventDefault();
+    try{
+      if(image){
+        const data={"image/png":pngBlob(file)};
+        if(text)data["text/plain"]=new Blob([text],{type:"text/plain"});
+        await navigator.clipboard.write([new ClipboardItem(data)]);
+      }else if(event)event.clipboardData.setData("text/plain",text);
+      else await navigator.clipboard.writeText(text);
+      if(!event)status("Copied");
+    }catch{status("Could not copy. Check clipboard access.",true)}
+  }
+  let pasteRequest=0;
+  async function pasteContent(node,text,file,session=editing){
+    const request=++pasteRequest;
+    text=text.replace(/\r\n?/g,"\n").replaceAll("\0","");
+    let image;
+    if(file){
+      try{image=await imageAttachment(file,!!(session ? session.image : node.image)?.bare)}
+      catch{status(invalidImage,true);return}
+    }
+    if(session!==editing || clipboardNode()!==node || request!==pasteRequest){
+      if(image)forgetImage(image.src);
+      return;
+    }
+    if(!text && !image)return;
+    if(session){
+      focusDraft();
+      if(image)draftImage(image);
+      if(text)format("insertText",text);
+      return;
+    }
+    if(text){
+      const style={...node.marks?.[0]?.style};
+      delete style.href;
+      node.text=text;
+      node.placeholder=false;
+      node.marks=Object.keys(style).length ? [{from:0,to:text.length,style}] : [];
+    }
+    if(image){
+      node.image=image;
+      if(node.placeholder)node.text="";
+    }
+    renderLabel(node.el,node);
+    layoutAndSettleNow();
+    commitState();
+  }
+  document.addEventListener("copy",e=>{
+    if(editing || e.target.closest("input,textarea,[contenteditable]") || !getSelection().isCollapsed)return;
+    const node=clipboardNode();
+    if(node)copyNodeContent(node,e);
+  });
+  document.addEventListener("paste",e=>{
+    if(e.target.closest("input,textarea") || (editing && !editing.field.contains(e.target)))return;
+    const node=clipboardNode();
+    if(!node)return;
+    e.preventDefault();
+    const data=e.clipboardData;
+    const file=Array.from(data.files).find(f=>f.type.startsWith("image/"));
+    pasteContent(node,data.getData("text/plain"),file);
+  });
+  async function pasteFromMenu(){
+    const session=editing;
+    try{
+      const [item]=await navigator.clipboard.read();
+      const type=item.types.find(t=>imageTypes.includes(t));
+      const file=type && await item.getType(type);
+      const text=item.types.includes("text/plain") ? await (await item.getType("text/plain")).text() : "";
+      if(!text && !file)throw Error();
+      if(session===editing)await pasteContent(session.node,text,file,session);
+    }catch{status("Use Ctrl/Cmd+V or your device’s Paste command.",true)}
+  }
+
 
   function readLabel(field){
     let raw="";
@@ -5962,6 +6102,8 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     else if(button.id==="pickModel") modelFile.click();
     else if(button.id==="pickVideo") videoFile.click();
     else if(button.id==="pickImage") imageFile.click();
+    else if(button.id==="copyContent") copyNodeContent(editing.node);
+    else if(button.id==="pasteContent") pasteFromMenu();
     else if(button===removeImage) draftImage(null);
     else if(button===borderToggle && editing.image){
       editing.image={...editing.image,bare:!editing.image.bare};
@@ -6067,11 +6209,6 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       const item=(focus?.nodeType===1 ? focus : focus?.parentElement)?.closest("li");
       return item && field.contains(item) && item.textContent.trim();
     }
-    field.addEventListener("paste",e=>{
-      e.preventDefault();
-      const text=e.clipboardData.getData("text/plain");
-      format("insertText",field.querySelector("ul") ? text.replace(/\r\n?/g,"\n") : text.replace(/[\r\n]+/g," "));
-    });
     field.addEventListener("drop",e=>e.preventDefault());
     field.addEventListener("beforeinput",e=>{
       if(["insertParagraph","insertLineBreak"].includes(e.inputType) && !e.isComposing){
@@ -6532,6 +6669,24 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
 
   // All four menus share one disclosure model. Only the active group is exposed.
   const menuIcons={
+    newMap:"M4 4h16v16H4zM12 8v8M8 12h8",
+    openMap:"M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8Z",
+    cloudButton:"M6 18a5 5 0 0 1 0-10 6 6 0 0 1 12 2 4 4 0 0 1 0 8H6",
+    saveMap:"M4 3h13l4 4v14H4ZM8 3v6h8V3M8 21v-7h9v7",
+    saveAs:"M12 21H4V3h13l4 4v3M8 3v6h8V3M14 18l6-6 2 2-6 6-3 1Z",
+    downloadMap:"M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+    accountButton:"M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 6 0 0 1 16 0",
+    shareMap:"M8 11l8-5M8 13l8 5M8 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM22 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM22 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
+    recoverMap:"M3 5v6h6M3 11a9 9 0 1 1 2 7M12 7v5l4 2",
+    pickVideo:"M2 5h13v14H2zM15 10l7-4v12l-7-4",
+    pickModel:"M12 2l9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5M12 12v10",
+    pickLink:"M10 13a5 5 0 0 1 1-6l3-3a5 5 0 0 1 7 7l-3 3M14 11a5 5 0 0 1-1 6l-3 3a5 5 0 0 1-7-7l3-3",
+    unlink:"M3 3l18 18M11 7l3-3a5 5 0 0 1 7 7l-2 2M13 17l-3 3a5 5 0 0 1-7-7l2-2",
+    copyContent:"M9 9h12v12H9zM5 15H3V3h12v2",
+    pasteContent:"M8 5H4v16h16V5h-4M8 3h8v5H8zM8 13h8M8 17h5",
+    removeImage:"M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7",
+    borderToggle:"M3 4h18v16H3zM7 8h10v8H7z",
+
     shape:"M3 4h12v12H3z M10 16a6 6 0 1 0 5-6",
     border:"M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM7 8h10v8H7z",
     colour:"M12 3C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-12z M9 15q0 2 2 3",
@@ -6554,6 +6709,59 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     path.setAttribute("d",menuIcons[key]);
     svg.append(path);
     button.prepend(svg);
+  }
+  function branchOptions(panel,theme,down,x,ink,weight){
+    let tree=panel.querySelector(".subtree");
+    if(!tree){
+      tree=document.createElementNS(linksSvg.namespaceURI,"svg");
+      tree.setAttribute("class","subtree");
+      tree.setAttribute("aria-hidden","true");
+      panel.prepend(tree);
+    }
+    tree.replaceChildren();
+    tree.style.width=panel.clientWidth+"px";
+    tree.style.height="0px";
+    const rows=new Map();
+    for(const b of panel.querySelectorAll(".topicAction")){
+      if(!b.offsetWidth)continue;
+      const y=b.offsetTop;
+      if(!rows.has(y))rows.set(y,[]);
+      rows.get(y).push([b.offsetLeft+b.offsetWidth/2,y+b.offsetHeight/2]);
+    }
+    tree.style.height=panel.scrollHeight+"px";
+    const line=(p,q)=>{
+      const path=document.createElementNS(tree.namespaceURI,"path");
+      const [a,b]=p,[c,d]=q;
+      const route=theme==="timeline" || theme==="structure" ? " V"+((b+d)/2)+" H"+c+" V"+d :
+        " C"+a+" "+((b+d)/2)+" "+c+" "+((b+d)/2)+" "+c+" "+d;
+      path.setAttribute("d","M"+a+" "+b+route);
+      path.setAttribute("stroke",ink);
+      path.setAttribute("stroke-width",Math.max(2,weight*.72));
+      path.setAttribute("fill","none");
+      tree.append(path);
+    };
+    const bands=[...rows.values()];
+    if(!down)bands.reverse();
+    let prev=[x,down ? 0 : panel.scrollHeight];
+    for(const row of bands){
+      const mid=[panel.clientWidth/2,row[0][1]];
+      const nearest=row.reduce((a,b)=>Math.abs(a[0]-prev[0])<=Math.abs(b[0]-prev[0]) ? a : b);
+      line(prev,prev[0]===panel.clientWidth/2 ? mid : nearest);
+      line(row[0],row[row.length-1]);
+      prev=mid;
+    }
+  }
+  for(const id of ["fileActions","insertPanel","typeStyles","shapeChoices","borderChoices","routeChoices","strokeChoices"]){
+    const panel=document.getElementById(id);
+    panel.classList.add("topicMenu");
+    let i=0;
+    for(const button of panel.querySelectorAll("button:not(#addLink)")){
+      const tone=button.id==="cloudButton" ? 1 : i++%4;
+      button.dataset.tone=tone+1;
+      button.style.setProperty("--accent","var(--"+["one","two","three","four"][tone]+")");
+      button.classList.add("topicAction");
+      if(id==="insertPanel" || id==="fileActions")setCategoryIcon(button,button.id==="pickImage"?"insert":button.id);
+    }
   }
   function revealGroup(bar,panel){
     for(const button of bar.querySelectorAll(".categories [aria-controls]")){
@@ -6602,12 +6810,13 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       const above=bar.offsetTop-viewTop;
       const below=height-above-bar.offsetHeight;
       // Keep a tall font list on the same side as the categories when possible.
-      const limit=bar===tools && !fontPanel.hidden && above>=168 ? above-18 : space;
+      const limit=bar===tools && (!fontPanel.hidden || panel.classList.contains("topicMenu")) && above>=168 ? above-18 : space;
       panel.style.maxHeight=Math.max(48,limit)+"px";
       if(bar===tools) panel.style.setProperty("--list-room",Math.max(54,limit-90)+"px");
       const h=panel.offsetHeight,w=panel.offsetWidth;
       const left=clamp(x-w/2,0,width-w);
-      const down=above<h+18 && below>above;
+      const down=panel.classList.contains("topicMenu") && bar===tools && editing && !movedMenus.has(bar) ?
+        bar.offsetTop>=editing.field.getBoundingClientRect().bottom : above<h+18 && below>above;
       const top=down ? bar.offsetHeight+12 : -h-12;
       const shift=down ? Math.min(0,below-h-18) : Math.max(0,h+18-above);
       if(shift) bar.style.top=bar.offsetTop+shift+"px";
@@ -6615,6 +6824,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       panel.style.top=top+"px";
       bar.style.setProperty("--active",accent);
       const endX=clamp(x,left+20,left+w-20),endY=down ? top+1 : top+h-1;
+      if(panel.classList.contains("topicMenu"))branchOptions(panel,theme,down,endX-left,ink,weight);
       if(theme==="mudmap"){
         const dy=down ? -1 : 1;
         const tip=endY+dy*4;
