@@ -53,7 +53,7 @@ footer{padding:14px 0;font-size:12px}.motion{gap:6px}.hint{display:none}footer .
 <p style="text-wrap:balance">Show ideas in a mind map to explore, track and share</p>
 <a class="enter" href="/app/">Start mapping <svg viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 10H24M16 2l8 8-8 8"/></svg></a>
 <small class="sub">No sign-in needed to start.</small></article>
-<figure aria-label="Interactive weekend away mind map">
+<figure aria-label="Interactive mind map of work, home, play and money">
 <iframe title="Interactive sample mind map" sandbox="allow-scripts" scrolling="no"></iframe>
 <div class="switch" role="group" aria-label="Preview a map theme">
 <button aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h4l7-10h3"/><circle cx="3" cy="17" r="2"/><circle cx="21" cy="7" r="2"/></svg>Subway</button>
@@ -61,23 +61,31 @@ footer{padding:14px 0;font-size:12px}.motion{gap:6px}.hint{display:none}footer .
 <button aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4L19 8V16L12 20L5 16V8Z M12 0V3 M12 21V24 M1 5L4 7 M20 17L23 19 M1 19L4 17 M20 7L23 5"/></svg>Glow</button>
 </div></figure></main>
 <footer><button class="motion"><i id="orb"><img id="gif" style="display:block;width:100%" alt="" src="/assets/hero.gif"><canvas width="480" height="270" hidden></canvas></i><span></span><strong style="font-weight:400">Pause animation</strong></button>
-<div class="hint"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round"><path d="M8 8L13 22L15 15L22 13ZM5 5L2 2M3 10H0M10 3V0M14 6L17 3M6 14L3 17"/></svg>Drag a topic or tap a branch to fold or expand it.</div>
+<div class="hint"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round"><path d="M8 8L13 22L15 15L22 13ZM5 5L2 2M3 10H0M10 3V0M14 6L17 3M6 14L3 17"/></svg>Tap to take over. Drag a topic or tap a branch to fold it.</div>
 <button class="guide">How it works</button></footer></div>
 <dialog><form method="dialog"><button aria-label="Close">×</button></form><h2>How it works</h2>
-<ol><li>Drag a topic in the sample map. Tap a main branch to fold it, or switch themes to see the same plan in a different style.</li><li>Open the editor. Select a node and tap <b>+</b> to grow a branch. Long-press or right-click a node to edit it.</li><li>Long-press the background for <b>Files</b>. Download a copy, or sign in to save and invite collaborators.</li></ol>
+<ol><li>Tap the map to take over. Drag a topic, tap a main branch to fold it, or choose another style. Play animation restarts the demo.</li><li>Open the editor. Select a node and tap <b>+</b> to grow a branch. Long-press or right-click a node to edit it.</li><li>Long-press the background for <b>Files</b>. Download a copy, or sign in to save and invite collaborators.</li></ol>
 <a class="enter" href="/app/">Open editor ↗</a></dialog>
 <script>
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const themes=["subway","cartoon","atoms"],frameMap=$("iframe");
 frameMap.srcdoc=new TextDecoder().decode(Uint8Array.from(atob("EDITORBASE"),c=>c.charCodeAt(0)));
-frameMap.onload=()=>frameMap.contentWindow.postMessage($("figure").dataset.theme,"*");
+
 const menu=all(".switch button");
 function switchTheme(i){
   menu.forEach((b,j)=>b.setAttribute("aria-pressed",i===j));
   $("figure").dataset.theme=themes[i];
-  frameMap.contentWindow.postMessage(themes[i],"*")
 }
-menu.forEach((b,i)=>b.onclick=()=>switchTheme(i));
+menu.forEach((b,i)=>b.onclick=()=>{
+  paused=true;motion();
+  switchTheme(i);
+  frameMap.contentWindow.postMessage(themes[i],"*");
+});
+window.addEventListener("message",e=>{
+  if(e.source!==frameMap.contentWindow)return;
+  if(e.data==="map-manual"){paused=true;motion()}
+  else if(!paused && themes.includes(e.data))switchTheme(themes.indexOf(e.data));
+});
 switchTheme(2);
 all('.guide').forEach(b=>b.onclick=()=>$('dialog').showModal());
 let paused=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -88,5 +96,9 @@ frame.hidden=!paused;img.hidden=paused;
 $('.motion strong').textContent=paused?'Play animation':'Pause animation';
 $('.motion span').innerHTML='<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="'+(paused?'M4 2L14 8L4 14Z':'M4 2h2.5v12H4zM10 2h2.5v12H10z')+'"/></svg>'
 }
-img.onload=motion;motion();$('.motion').onclick=()=>{paused=!paused;motion()};
+img.onload=motion;motion();$('.motion').onclick=()=>{
+  paused=!paused;
+  motion();
+  frameMap.contentWindow.postMessage(paused?"map-pause":"map-play","*");
+};
 </script></body></html>

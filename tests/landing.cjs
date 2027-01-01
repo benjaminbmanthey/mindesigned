@@ -35,10 +35,46 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     }
     assert.equal(await n.count(),13);
   }
-  await p.locator('.motion').click();
   assert(await p.locator('#gif').isHidden());
+  await p.getByRole('button',{name:'Play animation'}).click();
+  await p.getByRole('button',{name:'Pause animation'}).click();
+  await p.getByRole('button',{name:'Play animation'}).waitFor();
+  assert.equal(await n.evaluateAll(els=>els.filter(el=>getComputedStyle(el).opacity==='1').length),13);
   assert.deepEqual(errors,[]);
   await p.close();
  }
+ const loop=await browser.newPage({viewport:{width:1100,height:730},reducedMotion:'no-preference'});
+ const url=process.argv[2]||'http://127.0.0.1:8798/';
+ const demo=loop.frameLocator('iframe');
+ const topics=demo.locator('.node');
+ const count=()=>topics.evaluateAll(els=>els.filter(n=>Number(getComputedStyle(n).opacity)>.8).length);
+ await loop.goto(url);
+ await topics.first().waitFor();
+ let completed=0;
+ for(const key of ['atoms','subway','cartoon','atoms']){
+   await loop.locator('figure[data-theme='+key+']').waitFor({timeout:12000});
+   await loop.waitForTimeout(1100);
+   const early=await count();
+   assert(early>0 && early<13,key+' starts with only the first topics');
+   if(completed===3)break;
+   await loop.waitForTimeout(5700);
+   assert.equal(await count(),13);
+   completed++;
+ }
+ await demo.getByText('My Mind',{exact:true}).click();
+ assert.equal(await count(),13);
+ await loop.getByRole('button',{name:'Play animation'}).waitFor();
+ await loop.getByRole('button',{name:'Subway'}).click();
+ await demo.locator('.station').first().waitFor();
+ assert.equal(await count(),13);
+ await loop.close();
+ const quiet=await browser.newPage({reducedMotion:'reduce'});
+ await quiet.goto(url);
+ const still=quiet.frameLocator('iframe').locator('.node');
+ await still.first().waitFor();
+ assert.equal(await still.evaluateAll(els=>els.filter(n=>getComputedStyle(n).opacity==='1').length),13);
+ await quiet.getByRole('button',{name:'Play animation'}).waitFor();
+ await quiet.close();
+ console.log('Glowing map, Subway and Cartoon loop, click takeover and reduced motion passed');
  }finally{await browser.close()}
 })();

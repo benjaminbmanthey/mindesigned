@@ -29,6 +29,7 @@ function demoInit(){
     let drag=null,moved=false;
     window.addEventListener("pointerdown",e=>{
       if(!e.isPrimary || e.button!==0)return;
+      takeOver();
       moved=false;
       const n=[...nodes.values()].find(n=>n.el.contains(e.target));
       if(!n || n.isRoot)return;
@@ -63,7 +64,7 @@ function demoInit(){
     window.addEventListener("click",e=>{
       if(moved && e.detail){e.stopImmediatePropagation();e.preventDefault()}
     },true);
-    function showDemo(key){
+    function showDemo(key,keepFolds=false){
       drag=null;
       const slim=innerWidth/innerHeight<1.3;
       branches.forEach((_,i)=>{
@@ -71,7 +72,7 @@ function demoInit(){
         const coords=slim ? [[134,115],[215,229],[71,229]] : [[191,98],[357,150],[357,46]];
         coords.forEach(([x,y],j)=>Object.assign(demo.nodeList[1+3*i+j],{x:s*x,y:v*y}));
       });
-      for(const n of demo.nodeList) n.collapsed=false;
+      for(const n of demo.nodeList)n.collapsed=keepFolds && !!nodes.get(n.id)?.collapsed;
       demo.theme=key;
       if(key==="subway") demo.background="#000000";else delete demo.background;
       validateDocument(demo);
@@ -82,7 +83,7 @@ function demoInit(){
         n.el.style.touchAction="none";
         if(!n.children.length)continue;
         n.el.setAttribute("role","button");n.el.tabIndex=0;
-        n.el.setAttribute("aria-expanded","true");
+        n.el.setAttribute("aria-expanded",String(!n.collapsed));
         const fold=()=>{toggleCollapse(n.id);n.el.setAttribute("aria-expanded",String(!n.collapsed))};
         n.el.onclick=fold;
         n.el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fold()}};
@@ -97,9 +98,83 @@ function demoInit(){
     for(const type of ["pointerdown","pointerup","pointermove","dblclick","contextmenu","wheel"]){
       window.addEventListener(type,e=>{e.stopImmediatePropagation();if(type==="contextmenu") e.preventDefault()},true);
     }
-    window.addEventListener("message",e=>{if(e.source===parent && ["subway","cartoon","atoms"].includes(e.data))showDemo(e.data)});
-    window.addEventListener("resize",()=>requestAnimationFrame(()=>showDemo(demo.theme)));
-    showDemo("atoms");
+    // The sandbox owns playback. Cancelling reveals the full existing DOM,
+    // so even a pointerdown halfway through a stroke can start a real drag.
+    const styles=["atoms","subway","cartoon"];
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+    let playing=false;
+    const effects=new Set();
+    function cancelScene(){
+      for(const effect of effects)effect.cancel();
+      effects.clear();
+    }
+    function takeOver(){
+      if(!playing)return;
+      playing=false;
+      cancelScene();
+      parent.postMessage("map-manual","*");
+    }
+    function animate(el,frames,delay,duration,easing="ease-out",fill="backwards"){
+      const effect=el.animate(frames,{delay,duration,easing,fill});
+      effects.add(effect);
+      if(document.hidden)effect.pause();
+      return effect;
+    }
+    function build(key){
+      cancelScene();
+      showDemo(key);
+      parent.postMessage(key,"*");
+      animate(viewport,{opacity:[0,1]},0,560,"ease-in-out");
+      animate(nodes.get(root.id).el,{opacity:[0,1],scale:[.86,1]},80,540);
+      // Grow one main idea, then its two details, clockwise from Work.
+      for(const [i,entry] of demo.nodeList.slice(1).entries()){
+        const n=nodes.get(entry.id);
+        const start=510+Math.floor(i/3)*1520+[0,555,935][i%3];
+        const line=document.getElementById("edge-"+n.id);
+        const duration=i%3===0 ? 460 : 370;
+        if(line){
+          const length=(line.getTotalLength()+2)+"px";
+          animate(line,{strokeDasharray:["0px "+length,length+" "+length],opacity:[0,1,1]},start,duration,"ease-in-out");
+          const dot=line.previousElementSibling;
+          if(dot?.classList.contains("glowDot"))animate(dot,{opacity:[0,1]},start+duration*.6,190);
+        }
+        animate(n.el,{opacity:[0,1]},start+duration*.64,350);
+      }
+      const fade=animate(viewport,{opacity:[1,0]},9100,650,"ease-in-out","forwards");
+      fade.onfinish=()=>{
+        if(playing && effects.has(fade))build(styles[(styles.indexOf(key)+1)%styles.length]);
+      };
+    }
+    document.addEventListener("visibilitychange",()=>{
+      for(const effect of effects){
+        if(effect.playState==="finished")continue;
+        if(document.hidden)effect.pause();else effect.play();
+      }
+    });
+    reduced.addEventListener("change",()=>{if(reduced.matches)takeOver()});
+    window.addEventListener("focusin",takeOver,true);
+    window.addEventListener("message",e=>{
+      if(e.source!==parent)return;
+      if(styles.includes(e.data)){
+        takeOver();
+        showDemo(e.data);
+      }else if(e.data==="map-pause")takeOver();
+      else if(e.data==="map-play" && !playing){
+        playing=true;
+        build(demo.theme);
+      }
+    });
+    let resizeFrame;
+    window.addEventListener("resize",()=>{
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame=requestAnimationFrame(()=>{
+        if(playing)build(demo.theme);
+        else showDemo(demo.theme,true);
+      });
+    });
+    document.documentElement.style.backgroundColor=document.body.style.backgroundColor="#000";
+    playing=!reduced.matches;
+    if(playing)build(styles[0]);else showDemo(styles[0]);
 }
 
 // Replace the editor startup in memory. No access to account APIs or saved maps.
