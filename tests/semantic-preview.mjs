@@ -111,6 +111,32 @@ const port=Number(process.env.PREVIEW_PORT||8804);
 // Disposable editing example. Does not open a local library or cloud account.
 function menuSample(){
   const doc=blankDocument(),root=doc.nodeList[0];
+  const options=new URLSearchParams(location.search);
+  if(options.has("subway")){
+    doc.theme="subway";
+    if(options.has("dark"))doc.background="#0a1724";
+    root.text="Applications";
+    function stop(parent,text,x,y){
+      const id=String(++doc.nextId),side=x<parent.x?"left":"right";
+      const node={...structuredClone(blankDocument().nodeList[0]),id,text,isRoot:false,parentId:parent.id,manual:true,x,y,addSide:side};
+      doc.nodeList.push(node);
+      doc.edgeList.push({parent:parent.id,child:id,side,line:{}});
+      parent.children.push(id);
+      parent.sides[side].children.push(id);
+      return node;
+    }
+    stop(root,"Research",150,-130);
+    stop(root,"Writing",155,155);
+    const learning=stop(root,"Self-paced learning",-165,85);
+    stop(learning,"Flashcards",-280,120);
+    stop(learning,"Visuals / videos\nExplanations",-165,235);
+    stop(root,"Planning",-150,-135);
+    installDocument(doc);
+    autosave=()=>{};
+    ready=true;
+    recenter();
+    return;
+  }
   doc.theme="cartoon";
   doc.background="#dce2dd";
   root.text="Life Org.";

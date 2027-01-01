@@ -408,6 +408,14 @@ path.link{
   font-size:14px;border:0;border-bottom:22px solid transparent;
   padding:3px 6px;background-clip:padding-box;border-radius:5px;
 }
+/* Keep routes visible between letters, including across multiline labels. */
+#world [data-look=subway].node.station:not(.filled){
+  background-color:transparent;
+  color:var(--canvas-ink,var(--node-text));
+  --halo:color-mix(in srgb,var(--map-surface) 78%,transparent);
+  text-shadow:-.8px 0 1px var(--halo),.8px 0 1px var(--halo),
+    0 -.8px 1px var(--halo),0 .8px 1px var(--halo)
+}
 #world [data-look=subway].station::before{
   content:"";position:absolute;left:50%;bottom:-11px;transform:translate(-50%,50%);
   width:11px;height:11px;border:3px solid var(--node-border);border-radius:50%;background:white

@@ -58,6 +58,9 @@ const assert=require('node:assert/strict');
     assert.deepEqual(await at('.inkFace path').evaluateAll(paths=>paths.map(p=>p.getAttribute('d'))),outlines);
     await theme('subway');
     assert.equal(await at('.station').count(),5);
+    assert(await at('.station').evaluateAll(stops=>stops.every(el=>
+      getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)' &&
+      getComputedStyle(el,'::before').backgroundColor==='rgb(255, 255, 255)')));
     await shot('subway');
     await click('#toggleMode');await close();
     await node(1).dblclick();
