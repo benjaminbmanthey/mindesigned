@@ -837,18 +837,17 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 #mapTools.fan #themeCollection #presentationButton{--sample:#158a86;font-size:8px}
 #mapTools .themeGrid::before{background:repeating-conic-gradient(from -1deg,#8889 0deg 2deg,transparent 2deg 40deg)}
 #tourPlan,#tourStage{font:14px system-ui;color:#172432;box-sizing:border-box;border:none}
-#tourPlan[open]{position:fixed;inset:16px 16px auto auto;margin:0;display:flex;flex-direction:column;
+#tourSheet{position:fixed;inset:16px 16px auto auto;margin:0;display:flex;flex-direction:column;
   width:min(332px,calc(100vw - 32px));max-height:calc(100dvh - 32px);background:#fbfcfd;border-radius:22px;
-  padding:16px;box-shadow:0 12px 60px #00193235;border:1px solid #1024351c;z-index:110;gap:12px}
-#tourPlan header,#tourPlan footer,#tourModes,#tourPick,#tourDock,#tourStops>div{display:flex;align-items:center;gap:4px}
+  padding:16px;box-shadow:0 12px 60px #00193235;border:1px solid #1024351c;z-index:110;gap:12px;box-sizing:border-box}
+#tourPlan header,#tourPlan footer,#tourPick,#tourDock,#tourStops>div{display:flex;align-items:center;gap:4px}
 #tourPlan header{justify-content:space-between;font-size:18px}
 #tourPlan button,#tourDock button,#tourAdd{font:inherit;color:inherit;border:none;background:none;cursor:pointer;
   min-height:34px;min-width:32px;border-radius:12px;touch-action:manipulation}
 #tourPlan button:hover{background:#dfeaec}
 #tourPlan button:disabled,#tourStage button:disabled{opacity:.3;cursor:default}
-#tourModes,#tourAdd{background:#e8eef1;border-radius:13px;padding:3px}
-#tourModes button,#tourAdd,#tourPlan footer button{flex:1}
-#tourModes button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #14334b20;font-weight:600}
+#tourAdd{background:#e8eef1;border-radius:13px;padding:3px}
+#tourAdd,#tourPlan footer button{flex:1}
 #tourHint{margin:0;color:#486172;font-size:13px;line-height:1.5}
 #tourStops{overflow:auto;overscroll-behavior:contain;min-height:42px}
 #tourStops>div{border-bottom:1px solid #dae4e8;padding:4px 0}
@@ -866,12 +865,41 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 #tourPosition{max-width:min(39vw,290px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:13px;padding:0 5px}
 body:has(#tourStage[open]) #viewport>:not(#world),body:has(#tourPlan[open]) #viewport>:not(#world){visibility:hidden}
 @media(max-width:640px){
-  #tourPlan[open]{inset:auto 8px 8px;width:calc(100vw - 16px);max-height:60dvh;gap:7px;padding:12px}
+  #tourSheet{inset:auto 8px 8px;width:calc(100vw - 16px);max-height:60dvh;gap:7px;padding:12px}
 }
 body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
-#tourPlan::backdrop{background:#081b3020}
-#tourPlan[open]{bottom:auto;left:auto;margin:0;max-width:none}
-@media(max-width:640px){#tourPlan[open]{bottom:8px;left:8px;top:auto}}
+
+
+#tourPlan[open]{position:fixed;inset:0;width:100%;height:100%;margin:0;max-width:none;max-height:none;
+  padding:0;overflow:hidden;background:transparent;box-shadow:none;user-select:none}
+#tourSurface{position:absolute;inset:0;touch-action:none}
+#tourStops{min-height:116px;position:relative;padding:3px 5px;border:1px dashed #afc6cc;border-radius:14px;scrollbar-width:thin}
+#tourStops:empty{background:radial-gradient(#dbe7ea 1px,transparent 1px) center/13px 13px}
+#tourStops:empty::before{content:"Drop topics here";color:#47626b;position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);font-weight:500;white-space:nowrap;padding:7px 12px;background:#fbfcfd}
+#tourStops:not(:empty){border-color:transparent}
+#tourStops>div{cursor:grab;position:relative;touch-action:none}
+@media(pointer:coarse){
+  #tourStops:not(:empty){padding-right:22px}
+  #tourStops:not(:empty){scrollbar-color:#bcd2d6 transparent}
+}
+#tourStops>div:last-child{border-bottom-color:transparent}
+#tourStops>div:hover{background:#ecf5f5;border-radius:10px}
+#tourStops>div::before{content:"";width:12px;height:17px;margin-left:4px;
+  background:radial-gradient(#839ba0 1.3px,transparent 1.6px) 0 0/6px 6px}
+#tourStops button:first-of-type{touch-action:none;cursor:grab}
+#tourStops button:last-of-type{touch-action:pan-y}
+#tourStops>div.moving{opacity:.35}
+#tourStops.over{background-color:#e7f7f5;border-color:#208679}
+#tourStops .dropBefore{box-shadow:inset 0 3px #138476}
+#tourStops .dropAfter{box-shadow:inset 0 -3px #138476}
+#tourGhost{position:fixed;z-index:120;pointer-events:none;max-width:210px;white-space:nowrap;text-overflow:ellipsis;
+  overflow:hidden;background:#10343e;color:white;padding:9px 15px;border-radius:18px;box-shadow:0 6px 20px #00263445}
+#tourPlan.dragging{cursor:grabbing}
+#tourPlan.dragging *{cursor:grabbing!important}
+#tourPlan::backdrop{background:#081b3014}
+@media(max-height:540px){#tourSheet{max-height:calc(100dvh - 16px);overflow:auto;gap:5px;padding:9px}
+  #tourStops{min-height:64px}#tourHint{font-size:12px}}
 /* Action groups are smaller topic trees, using the parent fan's palette and outline. */
 :is(#mapTools,#textTools,#lineTools,#shapeTools).fan > :is(#fileActions,#insertPanel,#routeChoices,#strokeChoices,#shapeChoices,#borderChoices,#typeStyles).topicMenu:not([hidden]){
   display:flex;align-items:stretch;justify-content:center;flex-wrap:wrap;gap:11px 10px;
@@ -1172,12 +1200,15 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   </footer>
 </dialog>
 <dialog id="tourPlan" aria-labelledby="planHeading">
+  <div id="tourSurface" aria-hidden="true"></div>
+  <div id="tourSheet">
   <header><strong id="planHeading">Presentation</strong><button id="tourClose" aria-label="Cancel changes">×</button></header>
-  <div id="tourModes"><button id="tourAuto">Automatic</button><button id="tourCustom">Custom</button></div>
   <p id="tourHint"></p>
-  <div id="tourStops"></div>
+  <div id="tourStops" aria-label="Presentation order"></div>
   <div id="tourPick"><select id="tourAdd" aria-label="Add topic"></select><button id="tourClear">Clear</button></div>
   <footer><button id="tourDone">Done</button><button id="tourPlay">▶ Play</button></footer>
+  </div>
+  <div id="tourGhost" hidden></div>
 </dialog>
 <dialog id="tourStage" aria-label="Presentation">
   <div id="tourDock">
@@ -1494,10 +1525,10 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     revealed.clear();
     redraw();
   }
-  // Presentation plans store topic IDs only. Automatic order always follows the current tree.
+  // Presentation plans store topic IDs only. Dragging a stop never moves a topic in the map.
   const plan=document.getElementById("tourPlan"),stage=document.getElementById("tourStage");
   const control=name=>document.getElementById("tour"+name);
-  let savedTour=null,draftTour=null,customDraft=null,show=null;
+  let savedTour=null,draftTour=[],show=null;
   function topicName(n){
     return n.text.trim().replace(/\s+/g," ").slice(0,90) || n.image?.name || "Untitled topic";
   }
@@ -1511,30 +1542,121 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     }
     return out;
   }
-  function automaticTour(){
-    const topics=topicOrder();
-    // Short, one-level maps still need an individual stop for each main topic.
-    return topics.filter(n=>n.isRoot || n.parentId===topics[0].id ||
-      (!n.collapsed && n.children.length)).map(n=>n.id);
+  const sheet=control("Sheet"),stops=control("Stops"),ghost=control("Ghost");
+  let lift=null;
+  function placeStop(id,slot){
+    if(!nodes.has(id))return;
+    const ids=draftTour.slice(),old=ids.indexOf(id);
+    if(old!==-1){
+      if(slot===undefined){stops.children[old]?.scrollIntoView({block:"nearest"});return}
+      ids.splice(old,1);
+      if(slot>old)slot--;
+    }
+    slot ??= ids.length;
+    ids.splice(slot,0,id);
+    changeTour(ids,slot);
   }
   function changeTour(ids,focus){
     draftTour=ids;
-    if(ids)customDraft=ids;
     renderPlan();
-    if(focus!==undefined)control("Stops").children[focus]?.scrollIntoView({block:"nearest"});
+    if(focus!==undefined)stops.children[focus]?.scrollIntoView({block:"nearest"});
   }
-  function addStop(id){
-    if(!nodes.has(id))return;
-    const ids=draftTour || automaticTour();
-    if(ids.includes(id)){changeTour(ids,ids.indexOf(id));return}
-    changeTour([...ids,id],ids.length);
+  let targets=[];
+  function topicAt(x,y){
+    let best=null,distance=Infinity;
+    for(const {n,r} of targets){
+      const d=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2);
+      if(d<distance && x>=r.left-3 && x<=r.right+3 && y>=r.top-3 && y<=r.bottom+3){
+        best=n;distance=d;
+      }
+    }
+    return best;
   }
+  control("Surface").onpointermove=e=>{
+    if(lift || e.pointerType==="touch")return;
+    const node=topicAt(e.clientX,e.clientY);
+    e.currentTarget.style.cursor=node ? "grab" : "";
+    e.currentTarget.title=node ? topicName(node) : "";
+  };
+  function trackSlot(){
+    const {x,y}=lift,box=stops.getBoundingClientRect();
+    const over=x>=box.left && x<=box.right && y>=box.top && y<=box.bottom;
+    stops.classList.toggle("over",over);
+    stops.querySelector(".dropBefore,.dropAfter")?.classList.remove("dropBefore","dropAfter");
+    lift.slot=null;
+    if(!over)return;
+    const first=stops.firstElementChild;
+    if(!first){lift.slot=0;return}
+    const r=first.getBoundingClientRect();
+    lift.slot=clamp(Math.round((y-r.top)/r.height),0,stops.children.length);
+    const row=stops.children[lift.slot];
+    (row || stops.lastElementChild).classList.add(row ? "dropBefore" : "dropAfter");
+    const step=y<box.top+22 ? -6 : y>box.bottom-22 ? 6 : 0;
+    if(step){
+      const old=stops.scrollTop;
+      stops.scrollTop+=step;
+      if(stops.scrollTop!==old)lift.frame=requestAnimationFrame(trackSlot);
+    }
+  }
+  function releaseStop(event){
+    if(event?.pointerId!==undefined && event.pointerId!==lift?.pointer)return;
+    if(!lift)return;
+    cancelAnimationFrame(lift.frame);
+    lift.row?.classList.remove("moving");
+    stops.querySelector(".dropBefore,.dropAfter")?.classList.remove("dropBefore","dropAfter");
+    ghost.hidden=true;
+    stops.classList.remove("over");
+    plan.classList.remove("dragging");
+    lift=null;
+  }
+  plan.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary || e.button!==0 || lift)return;
+    const row=e.target.closest("#tourStops>div");
+    if(row && row.lastElementChild.contains(e.target))return;
+    if(!row && e.target!==control("Surface"))return;
+    const id=row ? row.dataset.topic : topicAt(e.clientX,e.clientY)?.id;
+    if(!id)return;
+    e.preventDefault();
+    lift={id,row,pointer:e.pointerId,x0:e.clientX,y0:e.clientY,slot:null,dragging:false};
+    plan.setPointerCapture(e.pointerId);
+  });
+  plan.addEventListener("pointermove",e=>{
+    if(!lift || e.pointerId!==lift.pointer)return;
+    const x=e.clientX,y=e.clientY;
+    if(!lift.dragging){
+      if(Math.hypot(x-lift.x0,y-lift.y0)<5)return;
+      lift.dragging=true;
+      lift.row?.classList.add("moving");
+      ghost.textContent=topicName(nodes.get(lift.id));
+      plan.classList.add("dragging");ghost.hidden=false;
+    }
+    lift.x=x;lift.y=y;
+    ghost.style.left=clamp(x+12,6,innerWidth-ghost.offsetWidth-6)+"px";
+    ghost.style.top=Math.max(6,y-ghost.offsetHeight-14)+"px";
+    cancelAnimationFrame(lift.frame);
+    trackSlot();
+  });
+  plan.addEventListener("pointerup",e=>{
+    if(!lift || e.pointerId!==lift.pointer)return;
+    const {id,row,slot,dragging}=lift;
+    releaseStop();
+    if(dragging){if(slot!==null)placeStop(id,slot)}
+    else if(!row)placeStop(id);
+    else if(visible(nodes.get(id)))playTour(id);
+  });
+  for(const type of ["pointercancel","lostpointercapture","close"])plan.addEventListener(type,releaseStop);
+  plan.addEventListener("cancel",e=>{if(lift){e.preventDefault();releaseStop()}});
+  stops.addEventListener("keydown",e=>{
+    const row=e.target.closest("[data-topic]");
+    if(!row || !e.altKey || !["ArrowUp","ArrowDown"].includes(e.key))return;
+    e.preventDefault();
+    const id=row.dataset.topic,i=draftTour.indexOf(id);
+    placeStop(id,clamp(i+(e.key==="ArrowUp"?-1:2),0,draftTour.length));
+    stops.children[draftTour.indexOf(id)].querySelector("button").focus();
+  });
   function renderPlan(){
-    const ids=draftTour || automaticTour(),list=control("Stops"),pick=control("Add");
-    control("Auto").setAttribute("aria-pressed",String(!draftTour));
-    control("Custom").setAttribute("aria-pressed",String(!!draftTour));
-    control("Hint").textContent=draftTour ? "Tap map topics in order or add them below. Tap a title to play from there." :
-      "Follow open branches in map order. Reorder a stop to make your own sequence.";
+    const ids=draftTour,list=stops,pick=control("Add");
+    control("Hint").textContent="Drag topics here or tap them on the map. Drag rows to reorder. Tap a title to play from there.";
     const editable=isEditMode && activeMap?.role!=="viewer" && !vault;
     control("Done").textContent=editable ? "Done" : "Close";
     if(!editable) control("Hint").textContent+=" Changes are temporary in this view.";
@@ -1547,6 +1669,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     ids.forEach((id,i)=>{
       const n=nodes.get(id),row=document.createElement("div");
       const num=document.createElement("span");
+      row.dataset.topic=id;
       num.textContent=i+1;
       row.append(num);
       function button(text,label,click,disabled=false){
@@ -1557,24 +1680,17 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       const title=topicName(n),open=visible(n);
       if(open)playable=true;
       button(title+(open?"":" · folded"),"Play from "+title,()=>playTour(id),!open);
-      function move(to){
-        const order=[...ids];
-        order.splice(i,1);order.splice(to,0,id);
-        changeTour(order,to);
-      }
-      button("↑","Move up",()=>move(i-1),i===0);
-      button("↓","Move down",()=>move(i+1),i===ids.length-1);
+      row.querySelector("button").setAttribute("aria-keyshortcuts","Alt+ArrowUp Alt+ArrowDown");
       button("×","Remove stop",()=>changeTour(ids.filter(x=>x!==id),i-1));
       list.append(row);
     });
     control("Play").disabled=!playable;
-    control("Done").disabled=!ids.length;
     control("Clear").disabled=!ids.length;
   }
   function framePlan(){
     const small=innerWidth<=640;
-    const w=innerWidth-(small ? 0 : plan.offsetWidth+30);
-    const h=innerHeight-(small ? plan.offsetHeight+18 : 0);
+    const w=innerWidth-(small ? 0 : sheet.offsetWidth+30);
+    const h=innerHeight-(small ? sheet.offsetHeight+18 : 0);
     const bounds=topicOrder().filter(n=>!n.el.inert).map(n=>{
       const {x,y}=projected(n),{w,h}=measure(n);
       return [x-w/2,y-h/2,x+w/2,y+h/2];
@@ -1584,60 +1700,39 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     const x=edge(0,Math.min),y=edge(1,Math.min),r=edge(2,Math.max),b=edge(3,Math.max);
     const s=clamp(Math.min((w-48)/(r-x),(h-48)/(b-y)),1e-10,1);
     world.style.setProperty("--plan-camera","translate("+(w/2-s*(r+x)/2)+"px,"+(h/2-s*(b+y)/2)+"px) scale("+s+")");
+    targets=topicOrder().filter(n=>!n.el.inert).map(n=>({n,r:n.el.getBoundingClientRect()}));
   }
-  new ResizeObserver(()=>{if(plan.open)framePlan()}).observe(plan);
+  new ResizeObserver(()=>{if(plan.open)framePlan()}).observe(sheet);
+  plan.addEventListener("close",()=>{if(!plan.open)targets=[]});
+  window.addEventListener('resize',()=>{if(plan.open)framePlan()});
   function openPlan(){
     closeMapTools();
-    customDraft=draftTour=savedTour?.filter(id=>nodes.has(id)) || null;
-    if(!draftTour?.length)customDraft=draftTour=null;
+    draftTour=savedTour?.filter(id=>nodes.has(id)) || [];
     renderPlan();
     plan.showModal();framePlan();
   }
-  control("Auto").onclick=()=>changeTour(null);
-  control("Custom").onclick=()=>changeTour(customDraft || automaticTour());
   control("Clear").onclick=()=>changeTour([]);
-  control("Add").onchange=e=>addStop(e.target.value);
+  control("Add").onchange=e=>placeStop(e.target.value);
   control("Close").onclick=()=>plan.close();
   control("Done").onclick=()=>{
-    if(isEditMode && activeMap?.role!=="viewer" && !vault && JSON.stringify(savedTour)!==JSON.stringify(draftTour)){
-      savedTour=draftTour;
+    const order=draftTour.length ? draftTour : null;
+    if(isEditMode && activeMap?.role!=="viewer" && !vault && JSON.stringify(savedTour)!==JSON.stringify(order)){
+      savedTour=order;
       commitState();
     }
     plan.close();
   };
-  // The modal backdrop accepts topic picks without sending gestures into the editor.
-  plan.addEventListener("click",e=>{
-    if(e.target!==plan)return;
-    const hit=el=>{
-      const r=el.getBoundingClientRect();
-      return e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top && e.clientY<=r.bottom;
-    };
-    if(hit(plan))return;
-    const n=topicOrder().reverse().find(n=>!n.el.inert && hit(n.el));
-    if(n)addStop(n.id);
-  });
   control("Play").onclick=()=>playTour();
   function playTour(start){
-    const ids=(draftTour || automaticTour()).filter(id=>visible(nodes.get(id)));
+    const ids=draftTour.filter(id=>visible(nodes.get(id)));
     if(!ids.length)return;
     plan.close();
-    show={ids,index:0,camera:{scale,panX,panY},lens:semanticZoom,keep:new Set(),animation:null};
+    show={ids,index:-1,camera:{scale,panX,panY},lens:semanticZoom,keep:new Set(),animation:null};
     semanticZoom=false;
     stage.showModal();
     visitStop(Math.max(0,ids.indexOf(start)));
   }
-  function visitStop(index,animate=true){
-    if(!show)return;
-    const {ids,keep}=show;
-    index=clamp(index,-1,ids.length-1);
-    show.index=index;
-    const n=nodes.get(ids[index]);
-    const group=n ? [n,...n.children.map(id=>nodes.get(id)).filter(visible)] : topicOrder();
-    keep.clear();
-    for(const item of group)keep.add(item.id);
-    for(let a=n;a?.parentId;a=nodes.get(a.parentId))keep.add(a.parentId);
-    const from=getComputedStyle(world).transform;
-    show.animation?.cancel();
+  function tourFrame(group){
     let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
     for(const item of group){
       const {x,y,tilt=0}=projected(item),{w,h}=measure(item);
@@ -1647,12 +1742,56 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       y1=Math.min(y1,y-dy);y2=Math.max(y2,y+dy);
     }
     const {cx,cy}=center();
-    scale=clamp(Math.min((2*cx-56)/(x2-x1),(2*cy-136)/(y2-y1)),1e-10,2.4);
-    panX=-(x1+x2)*scale/2;panY=-(y1+y2)*scale/2-32;
+    const s=clamp(Math.min((2*cx-56)/(x2-x1),(2*cy-136)/(y2-y1)),1e-10,2.4);
+    return {s,x:(x1+x2)/2,y:(y1+y2)/2};
+  }
+  function visitStop(index,animate=true){
+    if(!show)return;
+    const {ids,keep}=show;
+    index=clamp(index,-1,ids.length-1);
+    const previous=nodes.get(ids[show.index]),n=nodes.get(ids[index]);
+    const travel=animate && !matchMedia("(prefers-reduced-motion:reduce)").matches;
+    const matrix=new DOMMatrix(getComputedStyle(world).transform);
+    const {cx,cy}=center();
+    const from={s:matrix.a,x:(cx-matrix.e)/matrix.a,y:(cy-32-matrix.f)/matrix.a};
+    show.animation?.cancel();
+    show.index=index;
+    const group=n ? [n,...n.children.map(id=>nodes.get(id)).filter(visible)] : topicOrder();
+    const focus=new Set(group.map(item=>item.id));
+    for(let a=n;a?.parentId;a=nodes.get(a.parentId))focus.add(a.parentId);
+    const target=tourFrame(group);
+    const frames=[];
+    function frame({x,y,s},offset){
+      frames.push({offset,transform:"translate("+(cx-x*s)+"px,"+(cy-32-y*s)+"px) scale("+s+")"});
+    }
+    frame(from,0);
+    let duration=560;
+    if(travel && previous && n && previous!==n){
+      // Include the nearest shared ancestor so the journey follows the map's geography.
+      const context=new Set([...group,previous,...previous.children.map(id=>nodes.get(id)).filter(visible)]);
+      for(let a=previous;a;a=nodes.get(a.parentId)){
+        context.add(a);
+        if(focus.has(a.id))break;
+      }
+      const wide=tourFrame(context);
+      wide.s=Math.min(wide.s*.89,from.s*.79,target.s*.79);
+      frame(wide,.45);
+      frame(wide,.55);
+      duration=clamp(1240+140*Math.log2(Math.max(from.s,target.s)/wide.s),1300,1900);
+    }else keep.clear();
+    frame(target,1);
+    for(const id of focus)keep.add(id);
+    scale=target.s;panX=-target.x*scale;panY=-target.y*scale-32;
     applyTransform();
-    if(animate && !matchMedia("(prefers-reduced-motion:reduce)").matches){
-      show.animation=world.animate([{transform:from},{transform:world.style.transform}],
-        {duration:530,easing:"cubic-bezier(.2,.75,.2,1)"});
+    if(travel){
+      const current=show;
+      const anim=world.animate(frames.map(f=>({...f,easing:"cubic-bezier(.37,0,.25,1)"})),{duration});
+      show.animation=anim;
+      anim.onfinish=()=>{
+        if(show!==current || show.animation!==anim)return;
+        show.animation=null;
+        if(keep.size!==focus.size){show.keep=focus;redraw()}
+      };
     }
     control("Position").textContent=n ? (index+1)+" / "+ids.length+" · "+topicName(n) : "Overview";
     control("Previous").disabled=index<=0;
@@ -1665,7 +1804,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     ({scale,panX,panY}=show.camera);
     semanticZoom=show.lens;
     show=null;stage.close();applyTransform();
-    plan.showModal();
+    plan.showModal();framePlan();
   }
   function advance(){
     if(show.index===show.ids.length-1)finishTour();

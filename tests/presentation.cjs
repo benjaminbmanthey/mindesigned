@@ -11,38 +11,82 @@ const assert=require('node:assert/strict');
   const at=s=>p.locator(s),click=s=>at(s).click(),key=k=>p.keyboard.press(k);
   const menu=()=>p.mouse.click(28,32,{delay:620});
   const open=async()=>{await menu();await click('#themeButton');await click('#themeCollection summary');await click('#presentationButton')};
-  const url=process.argv[2]||'http://127.0.0.1:8806/';
+  const url=process.argv[2]||'http://127.0.0.1:8804/';
   await p.goto(url+'presentation/');
   const stops=at('#tourStops>div');
-  await stops.first().waitFor();
-  assert.equal(await stops.count(),29);
+  await at('#tourPlan').waitFor();
+  assert.equal(await stops.count(),0);
+  assert(await at('#tourPlay').isDisabled());
+  const topic=text=>at('.node').filter({hasText:text}).first();
+  const center=async el=>{
+    const r=await el.boundingBox();
+    return {x:r.x+r.width/2,y:r.y+r.height/2};
+  };
+  async function drag(el,slot,touch=false){
+    const start=await center(el);
+    const r=await at('#tourStops').boundingBox();
+    const y=slot===0 ? r.y+6 : r.y+r.height-8,x=r.x+r.width/2;
+    if(touch){
+      const c=await p.context().newCDPSession(p);
+      const send=(type,points)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+      await send('touchStart',[start]);
+      await send('touchMove',[{x,y}]);
+      await send('touchEnd',[]);await c.detach();
+    }else{
+      await p.mouse.move(start.x,start.y);await p.mouse.down();
+      await p.mouse.move(x,y,{steps:8});await p.mouse.up();
+    }
+    await p.waitForTimeout(120);
+  }
+  const titles=()=>at('#tourStops>div>button:first-of-type').allTextContents();
+  await drag(topic('People'),0);
+  await drag(topic('Clues'),1);
+  await drag(stops.first(),1);
+  assert.deepEqual(await titles(),['Clues','People']);
+  await drag(topic('Places'),0);
+  assert.deepEqual(await titles(),['Places','Clues','People']);
+  await stops.first().getByLabel("Remove stop").click();
   await click('#tourPlay');await key('Space');
-  assert.match(await at('#tourPosition').textContent(),/Places/);
+  assert.match(await at('#tourPosition').textContent(),/People/);
   await key('ArrowLeft');await key('Home');
   assert.equal(await at('#tourPosition').textContent(),'Overview');
   await key('Escape');
-  await click('#tourCustom');await click('#tourClear');
-  for(const text of ['People','Clues']){
-    const box=await at('.node').filter({hasText:text}).first().boundingBox();
-    await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
-  }
-  assert.equal(await stops.count(),2);
-  await stops.first().getByLabel('Move down').click();
-  await click('#tourAuto');assert.equal(await stops.count(),29);
-  await click('#tourCustom');assert.equal(await stops.count(),2);
+  await click('#tourClear');
+  await p.setViewportSize({width:390,height:820});await p.waitForTimeout(150);
+  await drag(topic('People'),0,true);
+  await drag(topic('Clues'),1,true);
+  await drag(stops.last(),0,true);
+  assert.deepEqual(await titles(),['Clues','People']);
+  await p.setViewportSize({width:1080,height:740});
   await click('#tourPlay');
   assert.match(await at('#tourPosition').textContent(),/Clues/);
   await click('#tourNext');await click('#tourNext');await click('#tourDone');
   await click('#demoTour');assert.equal(await stops.count(),2);
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await click('#tourPlay');
+  await p.evaluate(()=>Promise.all(document.querySelector('#world').getAnimations().map(a=>a.finished)));
+  await key('ArrowRight');
+  const [start,mid,end]=await p.evaluate(()=>{
+    const el=document.querySelector('#world'),anim=el.getAnimations()[0];
+    anim.pause();
+    const scales=[0,.5,1].map(t=>{
+      anim.currentTime=t*anim.effect.getTiming().duration;
+      return new DOMMatrix(getComputedStyle(el).transform).a;
+    });
+    anim.finish();
+    return scales;
+  });
+  assert(mid<Math.min(start,end)*.85);
+  await key('ArrowLeft');await key('Escape');
+  await p.emulateMedia({reducedMotion:'reduce'});
   await p.goto(url+'app/');
   await at('.node').first().waitFor();
   await at('.node').first().click();await click('#addBtn');
   await open();
-  assert.equal(await stops.count(),2);
-  await click('#tourCustom');await click('#tourClear');
+  assert.equal(await stops.count(),0);
   await at('#tourAdd').selectOption({index:1});
   await at('#tourAdd').selectOption({index:1});
-  await stops.first().getByLabel('Move down').click();
+  await stops.first().locator('button').first().press('Alt+ArrowDown');
   await click('#tourDone');
   async function download(){
     const [d]=await Promise.all([p.waitForEvent('download'),key('Control+s')]);
@@ -60,6 +104,6 @@ const assert=require('node:assert/strict');
   const after=await download();
   assert.deepEqual(after.view,doc.view);assert.deepEqual(after.tour,doc.tour);
   assert.deepEqual(errors,[]);assert(!await at('#errorBanner').isVisible());
-  console.log('Automatic progression, topic picking, manual order, keyboard, undo, redo, file round trip and camera restore passed');
+  console.log('Mouse and touch topic drops, drag reorder, keyboard, undo, redo, file round trip and camera restore passed');
  }finally{await browser.close()}
 })();
