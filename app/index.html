@@ -791,7 +791,13 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 #protectBranch{width:100%;font-size:13px}
 .node[data-locked]{cursor:pointer}
 .node[data-locked]::after{content:"🔒";position:absolute;right:-.7em;top:-.6em;font:14px system-ui}
-#mapTools.fan #semanticZoom{grid-column:1/-1;width:100%;font-size:14px;padding:8px}
+#mapTools.fan > #semanticZoom.options:not([hidden]){
+  display:grid;place-content:center;justify-items:center;gap:4px;width:82px;height:82px;
+  border-radius:var(--round);padding:5px;white-space:normal;cursor:pointer;
+  font:600 11px/1.1 system-ui;touch-action:manipulation
+}
+#semanticZoom span{border:1px solid currentColor;border-radius:12px;padding:2px 8px;font-size:10px}
+#semanticZoom[aria-pressed=true] span{background:var(--arc-text);color:var(--arc-fill);border-color:var(--arc-text)}
 #world .node[inert],#world .node[inert] *{visibility:hidden!important;pointer-events:none!important}
 #world .node[data-more]:not(.editing)::after{
   content:attr(data-more);position:absolute;top:0;right:0;transform:translate(50%,-50%) scale(var(--badge-scale));
@@ -930,13 +936,13 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   background:transparent;box-shadow:none;pointer-events:none;overflow:visible
 }
 #themeCollection{position:relative;width:100%;min-height:96px;flex:none}
-#themeCollection summary,#mapTools.fan #themes :is(#semanticZoom,#backgroundButton),
+#themeCollection summary,#mapTools.fan #themes #backgroundButton,
 #textTools.fan #branchPanel #inheritTheme,#mapTools.fan #themes .canvasColour{
   box-sizing:border-box;background:var(--arc-fill);color:var(--arc-text);border:var(--rim) solid var(--arc-rim);
   border-radius:var(--round);box-shadow:0 2px 5px #17223520;pointer-events:auto;
   text-align:center;place-content:center;font:600 11px/1.15 system-ui;cursor:pointer
 }
-#themeCollection summary,#mapTools.fan #themes :is(#semanticZoom,#backgroundButton){
+#themeCollection summary,#mapTools.fan #themes #backgroundButton{
   position:absolute;left:50%;bottom:4px;transform:translateX(-50%);display:grid;
   width:min(68px,19vw);height:min(68px,19vw);padding:2px;white-space:normal;gap:3px
 }
@@ -949,8 +955,9 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
 #themeCollection summary #themeName{display:none}
 #themeCollection[open] summary[data-label]{font-size:0;width:94px;height:86px;gap:2px}
 #themeCollection[open] summary[data-label]::after{content:attr(data-label);font-size:12px;margin-top:4px}
-#mapTools.fan #themes #semanticZoom{margin-left:max(-85px,-23vw)}
-#mapTools.fan #themes #backgroundButton{margin-left:min(85px,23vw);font-size:min(10px,2.7vw)}
+#themes #themeCollection:not([open]) summary{margin-left:-43px;bottom:4px;width:76px;height:76px}
+#themes.designBelow #themeCollection:not([open]) summary{bottom:auto;top:4px}
+#mapTools.fan #themes #backgroundButton{margin-left:43px;width:76px;height:76px;font-size:10px}
 #backgroundButton::before{content:"";margin:auto;width:20px;height:20px;border-radius:50%;
  background:var(--map-surface,var(--bg));border:2px solid currentColor}
 #mapTools.fan #themes .canvasColour{order:-1;align-self:center;padding:6px 12px;border-radius:20px;width:min(280px,100%)}
@@ -974,8 +981,8 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
 :is(#mapTools,#textTools).fan .designBelow #themeCollection .themeGrid{transform:scaleY(-1)}
 :is(#mapTools,#textTools).fan .designBelow #themeCollection .themeGrid button{transform:translate(-50%,-50%) scaleY(-1)}
 #themes.designBelow #themeCollection summary,#branchPanel.designBelow #themeCollection summary{bottom:auto;top:14px}
-#mapTools.fan #themes.designBelow :is(#semanticZoom,#backgroundButton){bottom:auto;top:4px}
-#themes.designBelow::before{bottom:auto;top:32px}
+#mapTools.fan #themes.designBelow #backgroundButton{bottom:auto;top:4px}
+#themes.designBelow::before{bottom:auto;top:40px}
 .designBelow #themeCollection::before{bottom:auto;top:0}
 #mapTools.fan #themes.designBelow .canvasColour{order:1}
 #textTools.fan #branchPanel.designBelow #inheritTheme{order:-1}
@@ -985,11 +992,12 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
 #themeCollection .themeGrid button:not([data-theme=atoms]) svg{background:#fff}
 #themeCollection .themeGrid button[aria-pressed=true]{outline-offset:1px}
 #themeCollection::before{content:"";position:absolute;left:50%;bottom:0;height:50px;width:4px;background:var(--design-ink);transform:translateX(-50%)}
-#mapTools.fan #themes:has(#themeCollection[open]) :is(#semanticZoom,#backgroundButton),
+#mapTools.fan #themes:has(#themeCollection[open]) #backgroundButton,
 #themes:has(#themeCollection[open])::before{display:none}
 #themeCollection[open] summary[data-label] svg{width:70px;height:43px}
 
-#themes::before{content:"";position:absolute;left:50%;bottom:32px;transform:translateX(-50%);width:44%;height:4px;background:var(--design-ink)}
+#themes #themeCollection:not([open])::before{height:42px}
+#themes::before{content:"";position:absolute;left:50%;bottom:40px;transform:translateX(-50%);width:86px;height:4px;background:var(--design-ink)}
 
 </style>
 </head>
@@ -1277,9 +1285,10 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   <section class="categories">
     <button data-icon="files" id="filesButton" aria-controls="fileActions" aria-expanded="false">Files</button>
     <button data-icon="theme" id="themeButton" aria-controls="themes" aria-expanded="false">Design</button>
-    <button data-icon="view" id="toggleMode">View mode</button>
+    <button data-icon="edit" id="toggleMode" aria-controls="semanticZoom" aria-expanded="false">Edit mode</button>
     <button data-icon="centre" id="recenter">Recentre</button>
   </section>
+  <button class="options" id="semanticZoom" hidden aria-pressed="false" title="Reveal deeper topics as you zoom in">Semantic zoom<span>Off</span></button>
   <div id="fileActions" class="options" hidden>
     <button id="newMap">New</button>
     <button id="openMap">Open</button>
@@ -1306,7 +1315,6 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
         <button id="presentationButton"><svg viewBox="0 0 40 24" fill="none" stroke="#158a86" stroke-width="2" aria-hidden="true"><rect x="5" y="1" width="30" height="19" rx="4"/><path d="M20 20v4m-4 0h8M17 6l8 5-8 4Z"/></svg>Presentation</button>
       </div>
     </details>
-    <button id="semanticZoom" aria-pressed="false" title="Reveal deeper topics as you zoom in">Semantic zoom · Off</button>
     <button id="backgroundButton" aria-expanded="false" aria-controls="backgroundChoices">Background</button>
     <div id="backgroundChoices" class="canvasColour" hidden>
       <label>Background <input class="palette" id="canvasColour" type="color" aria-label="Background colour"></label>
@@ -1551,6 +1559,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   function setEditMode(on){
     const changed=isEditMode!==!!on;
     isEditMode = !!on;
+    if(changed)syncSemanticZoom();
     world.classList.toggle("viewOnly",!isEditMode);
     if(changed && isEditMode && explored){
       explored=false;
@@ -1559,6 +1568,11 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     if(!isEditMode){
       clearSelection();
       addBtn.style.display = "none";
+    }
+    if(changed && !mapTools.hidden){
+      revealGroup(mapTools,null);
+      refreshMapTools();
+      placeMenu(mapTools,mapTools.offsetLeft,mapTools.offsetTop);
     }
   }
 
@@ -1572,13 +1586,17 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
 
   // This lens changes only the projection. Manual folds and layout always use the full document.
   const zoomButton=document.getElementById("semanticZoom");
-  let semanticZoom=false, detailScale=1, detailApplied=false;
+  let viewZoom=false, semanticZoom=false, detailScale=1, detailApplied=false;
   const concealed=new Set(), revealed=new Set();
-  function setSemanticZoom(on){
-    semanticZoom=on;
-    zoomButton.setAttribute("aria-pressed",String(on));
-    zoomButton.textContent="Semantic zoom · "+(on ? "On" : "Off");
+  function syncSemanticZoom(){
+    semanticZoom=!isEditMode && viewZoom;
+    zoomButton.setAttribute("aria-pressed",String(semanticZoom));
+    zoomButton.querySelector("span").textContent=semanticZoom ? "On" : "Off";
     revealed.clear();
+  }
+  function setSemanticZoom(on){
+    viewZoom=on;
+    syncSemanticZoom();
     redraw();
   }
   // Presentation plans store topic IDs only. Dragging a stop never moves a topic in the map.
@@ -7033,6 +7051,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     caption.textContent="";
   }
   function revealGroup(bar,panel){
+    if(bar===mapTools && !panel && !isEditMode)panel=zoomButton;
     for(const button of bar.querySelectorAll(".categories [aria-controls]")){
       const group=document.getElementById(button.getAttribute("aria-controls"));
       group.hidden=group!==panel;
@@ -7190,7 +7209,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     }
     bar.querySelector(".categories").addEventListener("click",e=>{
       const button=e.target.closest("button[aria-controls]");
-      if(!button) return;
+      if(!button || button.id==="toggleMode")return;
       e.stopPropagation();
       const group=document.getElementById(button.getAttribute("aria-controls"));
       const next=group.hidden ? group : null;
@@ -7494,8 +7513,10 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     showPreview(currentPresetKey);
     document.getElementById("themeName").textContent=PRESETS[currentPresetKey].name;
     const toggle=mapTools.querySelector("#toggleMode");
-    toggle.textContent=isEditMode ? "View mode" : "Edit mode";
-    setCategoryIcon(toggle,isEditMode ? "view" : "edit");
+    toggle.textContent=isEditMode ? "Edit mode" : "View mode";
+    toggle.title=toggle.disabled ? toggle.textContent : isEditMode ? "Switch to View mode" : "Switch to Edit mode";
+    toggle.dataset.icon=isEditMode ? "edit" : "view";
+    setCategoryIcon(toggle,toggle.dataset.icon);
     for(const button of themes.querySelectorAll("[data-theme]")){
       button.setAttribute("aria-pressed",String(button.dataset.theme===currentPresetKey));
     }

@@ -63,6 +63,9 @@ async function sample(){
     openPlan();
     return;
   }
+  // Allow the mode menu in this disposable map without saving the sample.
+  autosave=()=>{};
+  ready=true;
   setEditMode(false);
   setSemanticZoom(true);
   const bar=document.createElement("nav");

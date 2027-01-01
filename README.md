@@ -107,7 +107,7 @@ The viewer requires WebGL 2. It renders geometry with a single shaded material. 
 
 ## Node clipboard and menu preview
 
-Action menus match the parent colour and curve around the end buttons. Choose **Design → Style** to see miniature maps. Hover or focus a style to preview it in the centre. Tap the centre to return to Background and Semantic zoom. **Files → Share** also works as a sign-in shortcut for guests. Text inputs, sliders and colour pickers stay grouped in matching panels. Hover or focus an icon for its label.
+Action menus match the parent colour and curve around the end buttons. Choose **Design → Style** to see miniature maps. Hover or focus a style to preview it in the centre. Tap the centre to return to Style and Background. **Files → Share** also works as a sign-in shortcut for guests. Text inputs, sliders and colour pickers stay grouped in matching panels. Hover or focus an icon for its label.
 
 Run `node tests/semantic-preview.mjs` and visit /menus/ for the temporary Cartoon sample, or /app/ for the local editor. Copy one selected node with Ctrl/Cmd+C. Paste into a single selected node with Ctrl/Cmd+V to replace its label, image or both. Other content stays in place. While editing, pasted plain text replaces the selection or inserts at the caret. Insert → Copy copies the entire draft including an attached picture. Insert → Paste may ask for browser clipboard access. PNG, JPEG and WebP images up to 10 MB are supported. Images copied out are provided as PNG. Use an actual copied image, not an image URL. Undo a committed paste with Ctrl/Cmd+Z.
 
@@ -121,7 +121,7 @@ Custom sequences use file version 4 with an optional `tour` array of unique exis
 
 ## Semantic zoom preview
 
-Run `node tests/semantic-preview.mjs` and open http://127.0.0.1:8804/ for the 45-topic story map. The four camera presets are sample controls only. The editor at /app/ starts with semantic zoom off. Long-press empty space and choose **Design → Semantic zoom**. Deselect first to zoom the map with the wheel, or pinch on touch screens.
+Run `node tests/semantic-preview.mjs` and open http://127.0.0.1:8804/ for the 45-topic story map. The four camera presets are sample controls only. The editor at /app/ starts with semantic zoom off. Long-press empty space. The pencil or eye and its label show the current mode. Tap **Edit mode** to enter **View mode**, where the **Semantic zoom** switch appears. Tap **View mode** to return to editing. Editing suspends semantic zoom and returning to View restores the session preference. Deselect first to zoom the map with the wheel, or pinch on touch screens.
 
 Below 36%, 56%, 75% and 90% zoom, the lens shows up to one, two, three and four levels below the centre respectively. At 90% all manually open levels are visible. Below 86%, long multiline notes show their heading and media shrinks to a thumbnail. A +count shows how many immediate children the lens is hiding. Double-click that topic to reveal the next layer until zoom changes. Manual folds are independent. Active selections and playing videos keep their paths. The lens setting is session-only and does not change the file format.
 

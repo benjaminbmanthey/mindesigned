@@ -87,7 +87,7 @@ const assert=require('node:assert/strict');
     await click('#themeCollection summary');
     assert.equal(await at('.themeGrid').isVisible(),false);
     assert(await at('#backgroundButton').isVisible());
-    assert(await at('#semanticZoom').isVisible());
+    assert(!await at('#semanticZoom').isVisible());
     assert.deepEqual(errors,[]);
     assert.equal(await at('#errorBanner').isVisible(),false);
     console.log('Theme collection, route colours, temporary View folds and reload passed');
