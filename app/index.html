@@ -1727,7 +1727,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     const ids=draftTour.filter(id=>visible(nodes.get(id)));
     if(!ids.length)return;
     plan.close();
-    show={ids,index:-1,camera:{scale,panX,panY},lens:semanticZoom,keep:new Set(),animation:null};
+    show={ids,index:-1,camera:{scale,panX,panY},lens:semanticZoom,keep:new Set(),animation:null,fades:[]};
     semanticZoom=false;
     stage.showModal();
     visitStop(Math.max(0,ids.indexOf(start)));
@@ -1745,6 +1745,12 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     const s=clamp(Math.min((2*cx-56)/(x2-x1),(2*cy-136)/(y2-y1)),1e-10,2.4);
     return {s,x:(x1+x2)/2,y:(y1+y2)/2};
   }
+  function stopGlide(){
+    show.animation?.cancel();
+    show.animation=null;
+    for(const fade of show.fades)fade.cancel();
+    show.fades.length=0;
+  }
   function visitStop(index,animate=true){
     if(!show)return;
     const {ids,keep}=show;
@@ -1754,42 +1760,58 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     const matrix=new DOMMatrix(getComputedStyle(world).transform);
     const {cx,cy}=center();
     const from={s:matrix.a,x:(cx-matrix.e)/matrix.a,y:(cy-32-matrix.f)/matrix.a};
-    show.animation?.cancel();
+    stopGlide();
     show.index=index;
     const group=n ? [n,...n.children.map(id=>nodes.get(id)).filter(visible)] : topicOrder();
     const focus=new Set(group.map(item=>item.id));
     for(let a=n;a?.parentId;a=nodes.get(a.parentId))focus.add(a.parentId);
     const target=tourFrame(group);
+    // Interpolate a single arc through camera position and inverse zoom. The
+    // distance in viewport units determines how far we pull back in transit.
+    const glide=travel && previous && n && previous!==n;
+    const origin=new Set(keep);
+    if(!glide)keep.clear();
     const frames=[];
-    function frame({x,y,s},offset){
-      frames.push({offset,transform:"translate("+(cx-x*s)+"px,"+(cy-32-y*s)+"px) scale("+s+")"});
-    }
-    frame(from,0);
-    let duration=560;
-    if(travel && previous && n && previous!==n){
-      // Include the nearest shared ancestor so the journey follows the map's geography.
-      const context=new Set([...group,previous,...previous.children.map(id=>nodes.get(id)).filter(visible)]);
-      for(let a=previous;a;a=nodes.get(a.parentId)){
-        context.add(a);
-        if(focus.has(a.id))break;
+    let duration;
+    if(travel){
+      const dx=(target.x-from.x)/Math.max(1,2*cx-56);
+      const dy=(target.y-from.y)/Math.max(1,2*cy-136);
+      const distance=1.4*Math.hypot(dx,dy);
+      const length=Math.acosh(Math.max(1,(from.s/target.s+target.s/from.s+
+        distance*distance*from.s*target.s)/2));
+      duration=clamp(760+260*length,820,2100);
+      const denom=Math.sinh(length);
+      // Sample the path once and leave the actual motion to the compositor.
+      // Mixing the scaled coordinates keeps the pan moving even at the widest point.
+      for(let i=0;i<=96;i++){
+        const t=i/96;
+        const a=from.s*(length<1e-6 ? 1-t : Math.sinh((1-t)*length)/denom);
+        const b=target.s*(length<1e-6 ? t : Math.sinh(t*length)/denom);
+        const x=cx-a*from.x-b*target.x,y=cy-32-a*from.y-b*target.y;
+        frames.push({transform:"translate("+x+"px,"+y+"px) scale("+(a+b)+")"});
       }
-      const wide=tourFrame(context);
-      wide.s=Math.min(wide.s*.89,from.s*.79,target.s*.79);
-      frame(wide,.45);
-      frame(wide,.55);
-      duration=clamp(1240+140*Math.log2(Math.max(from.s,target.s)/wide.s),1300,1900);
-    }else keep.clear();
-    frame(target,1);
+    }
     for(const id of focus)keep.add(id);
     scale=target.s;panX=-target.x*scale;panY=-target.y*scale-32;
     applyTransform();
     if(travel){
       const current=show;
-      const anim=world.animate(frames.map(f=>({...f,easing:"cubic-bezier(.37,0,.25,1)"})),{duration});
+      const anim=world.animate(frames,{duration,easing:"ease-in-out"});
+      if(glide){
+        function blend(el,id){
+          if(!keep.has(id) || origin.has(id)===focus.has(id))return;
+          const entering=focus.has(id);
+          const keys=entering ? [{opacity:0},{}] : [{},{opacity:0}];
+          show.fades.push(el.animate(keys,{duration:duration*.42,
+            delay:entering ? 0 : duration*.58,easing:"ease-in-out",fill:"both"}));
+        }
+        for(const id of keep)blend(nodes.get(id).el,id);
+        for(const line of linksSvg.children)if(line.tourChild)blend(line,line.tourChild);
+      }
       show.animation=anim;
       anim.onfinish=()=>{
         if(show!==current || show.animation!==anim)return;
-        show.animation=null;
+        stopGlide();
         if(keep.size!==focus.size){show.keep=focus;redraw()}
       };
     }
@@ -1800,7 +1822,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   }
   function finishTour(){
     if(!show)return;
-    show.animation?.cancel();
+    stopGlide();
     ({scale,panX,panY}=show.camera);
     semanticZoom=show.lens;
     show=null;stage.close();applyTransform();
@@ -1918,6 +1940,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     }
   }
   function detailInk(el,child){
+    if(show)el.tourChild=child;
     if(concealed.has(child)){
       el.style.visibility="hidden";
       el.style.pointerEvents="none";

@@ -66,17 +66,23 @@ const assert=require('node:assert/strict');
   await click('#tourPlay');
   await p.evaluate(()=>Promise.all(document.querySelector('#world').getAnimations().map(a=>a.finished)));
   await key('ArrowRight');
-  const [start,mid,end]=await p.evaluate(()=>{
+  const [start,before,mid,afterMid,end]=await p.evaluate(()=>{
     const el=document.querySelector('#world'),anim=el.getAnimations()[0];
     anim.pause();
-    const scales=[0,.5,1].map(t=>{
+    const samples=[0,.45,.5,.55,1].map(t=>{
       anim.currentTime=t*anim.effect.getTiming().duration;
-      return new DOMMatrix(getComputedStyle(el).transform).a;
+      const {a,e,f}=new DOMMatrix(getComputedStyle(el).transform);
+      return {s:a,x:(innerWidth/2-e)/a,y:(innerHeight/2-32-f)/a};
     });
     anim.finish();
-    return scales;
+    return samples;
   });
-  assert(mid<Math.min(start,end)*.85);
+  assert(mid.s<Math.min(start.s,end.s)*.85);
+  // An earlier two-leg animation stood still between 45% and 55%.
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  assert(distance(before,mid)>distance(start,end)*.025);
+  assert(distance(mid,afterMid)>distance(start,end)*.025);
+  await p.waitForFunction(()=>!document.querySelector('#world').getAnimations({subtree:true}).length);
   await key('ArrowLeft');await key('Escape');
   await p.emulateMedia({reducedMotion:'reduce'});
   await p.goto(url+'app/');
