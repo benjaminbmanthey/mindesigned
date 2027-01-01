@@ -56,6 +56,13 @@ async function sample(){
   ctx.fillStyle="#fff4c347";ctx.fill(new Path2D("M283 30L0 0V84L283 48Z"));
   photo.image={src:await new Promise(resolve=>art.toBlob(resolve)),name:"Cape.png",width:166,height:91,bare:false};
   installDocument(doc);
+  if(document.getElementById("demoTour")){
+    setEditMode(true);
+    recenter();
+    document.getElementById("demoTour").onclick=openPlan;
+    openPlan();
+    return;
+  }
   setEditMode(false);
   setSemanticZoom(true);
   const bar=document.createElement("nav");
@@ -98,21 +105,23 @@ padding:11px clamp(7px,2.5vw,18px);border-radius:23px;cursor:pointer}
 #sampleZoom button:hover,#sampleZoom button:focus-visible{background:#a2f7ed;color:#102534}
 </style>`;
 const port=Number(process.env.PREVIEW_PORT||8804);
-function samplePage(editor){
+function samplePage(editor,presentation=false){
+  if(presentation)editor=editor.replace('</body>',`<button id="demoTour" style="position:fixed;left:14px;bottom:16px;padding:12px 20px;background:#10343e;border:1px solid #96f7e5;color:white;border-radius:28px;cursor:pointer">▶ Presentation</button></body>`)
+    .replace('</style>','body:has(#tourStage[open],#tourPlan[open]) #demoTour{display:none}</style>');
   const start=editor.indexOf('  async function init(){'),end=editor.indexOf('  window.addEventListener("load", async () =>',start);
   if(start<0 || end<0)throw Error('Check editor startup');
   return editor.slice(0,start).replace('</head>',css+'</head>')+sample.toString().replace('function sample','function init')+'\n'+editor.slice(end);
 }
-if(process.argv[2])writeFileSync(process.argv[2],samplePage(readFileSync('app/index.html','utf8')));
+if(process.argv[2])writeFileSync(process.argv[2],samplePage(readFileSync('app/index.html','utf8'),process.argv.includes('--presentation')));
 else createServer((req,res)=>{
   const file=new URL(req.url,'http://127.0.0.1').pathname;
   if(file==='/api/account'||file==='/favicon.ico'){res.writeHead(204);return res.end()}
   if(file==='/assets/PatrickHand-Regular.ttf'){
     res.writeHead(200,{'Content-Type':'font/ttf'});return res.end(readFileSync('assets/PatrickHand-Regular.ttf'));
   }
-  if(!['/','/app/'].includes(file)){res.writeHead(404);return res.end()}
+  if(!['/','/app/','/presentation/'].includes(file)){res.writeHead(404);return res.end()}
   const editor=readFileSync('app/index.html','utf8');
-  const demo=samplePage(editor);
+  const demo=samplePage(editor,file==='/presentation/');
   res.writeHead(200,{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store'});
-  res.end(file==='/' ? demo : editor);
+  res.end(file==='/app/' ? editor : demo);
 }).listen(port,'127.0.0.1',()=>console.log('http://127.0.0.1:'+port+'/'));

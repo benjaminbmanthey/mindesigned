@@ -833,6 +833,45 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   #world .node>:is(img,.clipFrame){transition:scale .18s ease-out}
   @keyframes detailIn{from{opacity:0}to{opacity:1}}
 }
+#textTools #themeCollection #presentationButton{display:none}
+#mapTools.fan #themeCollection #presentationButton{--sample:#158a86;font-size:8px}
+#mapTools .themeGrid::before{background:repeating-conic-gradient(from -1deg,#8889 0deg 2deg,transparent 2deg 40deg)}
+#tourPlan,#tourStage{font:14px system-ui;color:#172432;box-sizing:border-box;border:none}
+#tourPlan[open]{position:fixed;inset:16px 16px auto auto;margin:0;display:flex;flex-direction:column;
+  width:min(332px,calc(100vw - 32px));max-height:calc(100dvh - 32px);background:#fbfcfd;border-radius:22px;
+  padding:16px;box-shadow:0 12px 60px #00193235;border:1px solid #1024351c;z-index:110;gap:12px}
+#tourPlan header,#tourPlan footer,#tourModes,#tourPick,#tourDock,#tourStops>div{display:flex;align-items:center;gap:4px}
+#tourPlan header{justify-content:space-between;font-size:18px}
+#tourPlan button,#tourDock button,#tourAdd{font:inherit;color:inherit;border:none;background:none;cursor:pointer;
+  min-height:34px;min-width:32px;border-radius:12px;touch-action:manipulation}
+#tourPlan button:hover{background:#dfeaec}
+#tourPlan button:disabled,#tourStage button:disabled{opacity:.3;cursor:default}
+#tourModes,#tourAdd{background:#e8eef1;border-radius:13px;padding:3px}
+#tourModes button,#tourAdd,#tourPlan footer button{flex:1}
+#tourModes button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #14334b20;font-weight:600}
+#tourHint{margin:0;color:#486172;font-size:13px;line-height:1.5}
+#tourStops{overflow:auto;overscroll-behavior:contain;min-height:42px}
+#tourStops>div{border-bottom:1px solid #dae4e8;padding:4px 0}
+#tourStops span{font-size:12px;color:#447680;width:24px;text-align:center}
+#tourStops button:first-of-type{text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+#tourStops button:not(:first-of-type),#tourClose{font-size:18px}
+#tourPlan #tourPlay{color:white;background:#10343e;font-weight:600;min-height:42px}
+#tourStage[open]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;margin:0;
+  background:transparent;touch-action:none;overflow:hidden;outline:0;box-shadow:none}
+#tourStage::backdrop{background:transparent}
+#tourDock{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  color:white;background:#102632ef;border:1px solid #ffffff30;border-radius:32px;padding:4px;box-shadow:0 5px 28px #0002}
+#tourDock button{font-size:25px;min-width:39px;height:40px;border-radius:50%;line-height:1}
+#tourDock button:hover{background:#ffffff24}
+#tourPosition{max-width:min(39vw,290px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:13px;padding:0 5px}
+body:has(#tourStage[open]) #viewport>:not(#world),body:has(#tourPlan[open]) #viewport>:not(#world){visibility:hidden}
+@media(max-width:640px){
+  #tourPlan[open]{inset:auto 8px 8px;width:calc(100vw - 16px);max-height:60dvh;gap:7px;padding:12px}
+}
+body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
+#tourPlan::backdrop{background:#081b3020}
+#tourPlan[open]{bottom:auto;left:auto;margin:0;max-width:none}
+@media(max-width:640px){#tourPlan[open]{bottom:8px;left:8px;top:auto}}
 </style>
 </head>
 <body>
@@ -1089,6 +1128,23 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     <button id="confirmOpen" hidden>Open</button>
   </footer>
 </dialog>
+<dialog id="tourPlan" aria-labelledby="planHeading">
+  <header><strong id="planHeading">Presentation</strong><button id="tourClose" aria-label="Cancel changes">×</button></header>
+  <div id="tourModes"><button id="tourAuto">Automatic</button><button id="tourCustom">Custom</button></div>
+  <p id="tourHint"></p>
+  <div id="tourStops"></div>
+  <div id="tourPick"><select id="tourAdd" aria-label="Add topic"></select><button id="tourClear">Clear</button></div>
+  <footer><button id="tourDone">Done</button><button id="tourPlay">▶ Play</button></footer>
+</dialog>
+<dialog id="tourStage" aria-label="Presentation">
+  <div id="tourDock">
+    <button id="tourHome" aria-label="Overview" title="Overview (Home)">⌂</button>
+    <button id="tourPrevious" aria-label="Previous topic">‹</button>
+    <span id="tourPosition" aria-live="polite"></span>
+    <button id="tourNext" aria-label="Next topic">›</button>
+    <button id="tourExit" aria-label="End presentation" title="End (Esc)">×</button>
+  </div>
+</dialog>
 <div id="mapTools" role="toolbar" aria-label="Map options" hidden>
   <section class="categories">
     <button data-icon="files" id="filesButton" aria-controls="fileActions" aria-expanded="false">Files</button>
@@ -1119,6 +1175,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         <button data-theme="subway">Subway</button>
         <button data-theme="atoms">Glow</button>
         <button data-theme="timeline">Timeline</button>
+        <button id="presentationButton"><svg viewBox="0 0 40 24" fill="none" stroke="#158a86" stroke-width="2" aria-hidden="true"><rect x="5" y="1" width="30" height="19" rx="4"/><path d="M20 20v4m-4 0h8M17 6l8 5-8 4Z"/></svg>Presentation</button>
       </div>
     </details>
     <button id="semanticZoom" aria-pressed="false" title="Reveal deeper topics as you zoom in">Semantic zoom · Off</button>
@@ -1394,7 +1451,231 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     revealed.clear();
     redraw();
   }
+  // Presentation plans store topic IDs only. Automatic order always follows the current tree.
+  const plan=document.getElementById("tourPlan"),stage=document.getElementById("tourStage");
+  const control=name=>document.getElementById("tour"+name);
+  let savedTour=null,draftTour=null,customDraft=null,show=null;
+  function topicName(n){
+    return n.text.trim().replace(/\s+/g," ").slice(0,90) || n.image?.name || "Untitled topic";
+  }
+  function topicOrder(){
+    const root=[...nodes.values()].find(n=>n.isRoot),out=[],stack=[root];
+    while(stack.length){
+      const n=stack.pop();
+      if(!visible(n))continue;
+      out.push(n);
+      if(!n.collapsed)for(let i=n.children.length-1;i>=0;i--)stack.push(nodes.get(n.children[i]));
+    }
+    return out;
+  }
+  function automaticTour(){
+    const topics=topicOrder();
+    // Short, one-level maps still need an individual stop for each main topic.
+    return topics.filter(n=>n.isRoot || n.parentId===topics[0].id ||
+      (!n.collapsed && n.children.length)).map(n=>n.id);
+  }
+  function changeTour(ids,focus){
+    draftTour=ids;
+    if(ids)customDraft=ids;
+    renderPlan();
+    if(focus!==undefined)control("Stops").children[focus]?.scrollIntoView({block:"nearest"});
+  }
+  function addStop(id){
+    if(!nodes.has(id))return;
+    const ids=draftTour || automaticTour();
+    if(ids.includes(id)){changeTour(ids,ids.indexOf(id));return}
+    changeTour([...ids,id],ids.length);
+  }
+  function renderPlan(){
+    const ids=draftTour || automaticTour(),list=control("Stops"),pick=control("Add");
+    control("Auto").setAttribute("aria-pressed",String(!draftTour));
+    control("Custom").setAttribute("aria-pressed",String(!!draftTour));
+    control("Hint").textContent=draftTour ? "Tap map topics in order or add them below. Tap a title to play from there." :
+      "Follow open branches in map order. Reorder a stop to make your own sequence.";
+    const editable=isEditMode && activeMap?.role!=="viewer" && !vault;
+    control("Done").textContent=editable ? "Done" : "Close";
+    if(!editable) control("Hint").textContent+=" Changes are temporary in this view.";
+    const included=new Set(ids);
+    pick.replaceChildren(new Option("Add a topic…",""));
+    for(const n of topicOrder())if(!included.has(n.id))pick.add(new Option(topicName(n),n.id));
+    pick.disabled=pick.length===1;
+    list.replaceChildren();
+    let playable=false;
+    ids.forEach((id,i)=>{
+      const n=nodes.get(id),row=document.createElement("div");
+      const num=document.createElement("span");
+      num.textContent=i+1;
+      row.append(num);
+      function button(text,label,click,disabled=false){
+        const b=document.createElement("button");
+        b.textContent=text;b.title=label;b.setAttribute("aria-label",label);
+        b.disabled=disabled;b.onclick=click;row.append(b);
+      }
+      const title=topicName(n),open=visible(n);
+      if(open)playable=true;
+      button(title+(open?"":" · folded"),"Play from "+title,()=>playTour(id),!open);
+      function move(to){
+        const order=[...ids];
+        order.splice(i,1);order.splice(to,0,id);
+        changeTour(order,to);
+      }
+      button("↑","Move up",()=>move(i-1),i===0);
+      button("↓","Move down",()=>move(i+1),i===ids.length-1);
+      button("×","Remove stop",()=>changeTour(ids.filter(x=>x!==id),i-1));
+      list.append(row);
+    });
+    control("Play").disabled=!playable;
+    control("Done").disabled=!ids.length;
+    control("Clear").disabled=!ids.length;
+  }
+  function framePlan(){
+    const small=innerWidth<=640;
+    const w=innerWidth-(small ? 0 : plan.offsetWidth+30);
+    const h=innerHeight-(small ? plan.offsetHeight+18 : 0);
+    const bounds=topicOrder().filter(n=>!n.el.inert).map(n=>{
+      const {x,y}=projected(n),{w,h}=measure(n);
+      return [x-w/2,y-h/2,x+w/2,y+h/2];
+    });
+    if(!bounds.length)return;
+    const edge=(i,fn)=>fn(...bounds.map(b=>b[i]));
+    const x=edge(0,Math.min),y=edge(1,Math.min),r=edge(2,Math.max),b=edge(3,Math.max);
+    const s=clamp(Math.min((w-48)/(r-x),(h-48)/(b-y)),1e-10,1);
+    world.style.setProperty("--plan-camera","translate("+(w/2-s*(r+x)/2)+"px,"+(h/2-s*(b+y)/2)+"px) scale("+s+")");
+  }
+  new ResizeObserver(()=>{if(plan.open)framePlan()}).observe(plan);
+  function openPlan(){
+    closeMapTools();
+    customDraft=draftTour=savedTour?.filter(id=>nodes.has(id)) || null;
+    if(!draftTour?.length)customDraft=draftTour=null;
+    renderPlan();
+    plan.showModal();framePlan();
+  }
+  control("Auto").onclick=()=>changeTour(null);
+  control("Custom").onclick=()=>changeTour(customDraft || automaticTour());
+  control("Clear").onclick=()=>changeTour([]);
+  control("Add").onchange=e=>addStop(e.target.value);
+  control("Close").onclick=()=>plan.close();
+  control("Done").onclick=()=>{
+    if(isEditMode && activeMap?.role!=="viewer" && !vault && JSON.stringify(savedTour)!==JSON.stringify(draftTour)){
+      savedTour=draftTour;
+      commitState();
+    }
+    plan.close();
+  };
+  // The modal backdrop accepts topic picks without sending gestures into the editor.
+  plan.addEventListener("click",e=>{
+    if(e.target!==plan)return;
+    const hit=el=>{
+      const r=el.getBoundingClientRect();
+      return e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top && e.clientY<=r.bottom;
+    };
+    if(hit(plan))return;
+    const n=topicOrder().reverse().find(n=>!n.el.inert && hit(n.el));
+    if(n)addStop(n.id);
+  });
+  control("Play").onclick=()=>playTour();
+  function playTour(start){
+    const ids=(draftTour || automaticTour()).filter(id=>visible(nodes.get(id)));
+    if(!ids.length)return;
+    plan.close();
+    show={ids,index:0,camera:{scale,panX,panY},lens:semanticZoom,keep:new Set(),animation:null};
+    semanticZoom=false;
+    stage.showModal();
+    visitStop(Math.max(0,ids.indexOf(start)));
+  }
+  function visitStop(index,animate=true){
+    if(!show)return;
+    const {ids,keep}=show;
+    index=clamp(index,-1,ids.length-1);
+    show.index=index;
+    const n=nodes.get(ids[index]);
+    const group=n ? [n,...n.children.map(id=>nodes.get(id)).filter(visible)] : topicOrder();
+    keep.clear();
+    for(const item of group)keep.add(item.id);
+    for(let a=n;a?.parentId;a=nodes.get(a.parentId))keep.add(a.parentId);
+    const from=getComputedStyle(world).transform;
+    show.animation?.cancel();
+    let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+    for(const item of group){
+      const {x,y,tilt=0}=projected(item),{w,h}=measure(item);
+      const c=Math.abs(Math.cos(tilt)),s=Math.abs(Math.sin(tilt));
+      const dx=(w*c+h*s)/2,dy=(h*c+w*s)/2;
+      x1=Math.min(x1,x-dx);x2=Math.max(x2,x+dx);
+      y1=Math.min(y1,y-dy);y2=Math.max(y2,y+dy);
+    }
+    const {cx,cy}=center();
+    scale=clamp(Math.min((2*cx-56)/(x2-x1),(2*cy-136)/(y2-y1)),1e-10,2.4);
+    panX=-(x1+x2)*scale/2;panY=-(y1+y2)*scale/2-32;
+    applyTransform();
+    if(animate && !matchMedia("(prefers-reduced-motion:reduce)").matches){
+      show.animation=world.animate([{transform:from},{transform:world.style.transform}],
+        {duration:530,easing:"cubic-bezier(.2,.75,.2,1)"});
+    }
+    control("Position").textContent=n ? (index+1)+" / "+ids.length+" · "+topicName(n) : "Overview";
+    control("Previous").disabled=index<=0;
+    control("Next").textContent=index===ids.length-1 ? "✓" : "›";
+    control("Next").setAttribute("aria-label",index===ids.length-1 ? "Finish" : "Next topic");
+  }
+  function finishTour(){
+    if(!show)return;
+    show.animation?.cancel();
+    ({scale,panX,panY}=show.camera);
+    semanticZoom=show.lens;
+    show=null;stage.close();applyTransform();
+    plan.showModal();
+  }
+  function advance(){
+    if(show.index===show.ids.length-1)finishTour();
+    else visitStop(show.index+1);
+  }
+  control("Home").onclick=()=>visitStop(-1);
+  control("Previous").onclick=()=>visitStop(show.index-1);
+  control("Next").onclick=advance;
+  control("Exit").onclick=finishTour;
+  stage.oncancel=e=>{e.preventDefault();finishTour()};
+  window.addEventListener("keydown",e=>{
+    if(!show)return;
+    if(["ArrowRight","ArrowDown"," ","PageDown"].includes(e.key))advance();
+    else if(["ArrowLeft","ArrowUp","PageUp"].includes(e.key))visitStop(Math.max(0,show.index-1));
+    else if(e.key==="Home")visitStop(-1);
+    else if(e.key==="Escape")finishTour();
+    else return;
+    e.preventDefault();e.stopImmediatePropagation();
+  },true);
+  let swipe,pressedControl;
+  stage.addEventListener("click",e=>{
+    if(e.pointerType==="touch" && e.detail)e.stopImmediatePropagation();
+  },true);
+  stage.onpointerdown=e=>{
+    pressedControl=e.pointerType==="touch" ? e.target.closest("button") : null;
+    swipe=e.target===stage ? e.clientX : null;
+  };
+  stage.onpointerup=e=>{
+    if(pressedControl){
+      const b=pressedControl;pressedControl=null;
+      const r=b.getBoundingClientRect();
+      if(e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top && e.clientY<=r.bottom)b.click();
+      return;
+    }
+    if(swipe==null || !show)return;
+    const dx=e.clientX-swipe;swipe=null;
+    if(dx<-45)advance();
+    if(dx>45)visitStop(Math.max(0,show.index-1));
+  };
+  window.addEventListener("resize",()=>{if(show)requestAnimationFrame(()=>{if(show)visitStop(show.index,false)})});
   function projectDetail(){
+    if(show){
+      detailApplied=true;
+      concealed.clear();
+      for(const n of nodes.values()){
+        n.el.inert=!show.keep.has(n.id);
+        if(n.el.inert)concealed.add(n.id);
+        delete n.el.dataset.more;
+        delete n.el.dataset.headline;
+        delete n.el.dataset.thumbnail;
+      }
+      return;
+    }
     if(!semanticZoom && !detailApplied)return;
     detailApplied=semanticZoom;
     concealed.clear();
@@ -1558,6 +1839,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 
   // Plain scrolling belongs to the selection on the canvas, but to menus over tools.
   window.addEventListener("wheel",e=>{
+    if(plan.open || stage.open)return;
     if(modelDialog.open || e.target.closest?.(".clipPlayer[popover]")) return;
     if(widthDrag){e.preventDefault();e.stopPropagation();return;}
     if(foldWithWheel(e)) return;
@@ -1615,14 +1897,14 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     URL.revokeObjectURL(src);
   }
   function documentFrom(snapshot,background=canvasColour){
-    const {nextId,nodeList,edgeList}=JSON.parse(snapshot);
+    const {nextId,nodeList,edgeList,tour}=JSON.parse(snapshot);
     for(const n of nodeList){
       delete n.display;
       if(n.image) n.image.src=media.get(n.image.src);
     }
     const version=nodeList.some(n=>modelTypes.includes(n.image?.src?.type)) ? 3 :
       nodeList.some(n=>videoTypes.includes(n.image?.src?.type)) ? 2 : 1;
-    return {format:"Mindesigned",version,theme:currentPresetKey,...(background ? {background} : {}),nextId,nodeList,edgeList};
+    return {format:"Mindesigned",version:tour ? 4 : version,...(tour ? {tour} : {}),theme:currentPresetKey,...(background ? {background} : {}),nextId,nodeList,edgeList};
   }
   function check(ok,message="Invalid map data."){
     if(!ok) throw new Error(message);
@@ -1660,14 +1942,14 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }
   }
   function validateDocument(doc){
-    fields(doc,"format version theme background view nextId nodeList edgeList");
+    fields(doc,"format version theme background view nextId nodeList edgeList tour");
     if("view" in doc){
       fields(doc.view,"scale panX panY");
       const {scale,panX,panY}=doc.view;
       check(numberIn(scale,1e-10,maxZoom) && numberIn(panX,-1e12,1e12) && numberIn(panY,-1e12,1e12));
     }
     if("background" in doc) check(hex(doc.background));
-    check(doc.format==="Mindesigned" && [1,2,3].includes(doc.version),"Unsupported map format or version.");
+    check(doc.format==="Mindesigned" && [1,2,3,4].includes(doc.version),"Unsupported map format or version.");
     check(Object.hasOwn(PRESETS,doc.theme) && typeof doc.theme==="string");
     const {nodeList,edgeList,nextId}=doc;
     check(Array.isArray(nodeList) && integer(nodeList.length,1,2000),"Maps support up to 2,000 nodes.");
@@ -1708,7 +1990,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         check(typeof im.name==="string" && im.name.length<=1024 && typeof im.bare==="boolean");
         check(integer(im.width,1,200) && integer(im.height,1,145));
         check(im.src instanceof Blob && im.src.size>0);
-        if(doc.version===3 && modelTypes.includes(im.src.type)) check(im.src.size<=modelLimit);
+        if(doc.version>=3 && modelTypes.includes(im.src.type)) check(im.src.size<=modelLimit);
         else if(doc.version>=2 && videoTypes.includes(im.src.type)) check(im.src.size<=videoLimit);
         else check(imageTypes.includes(im.src.type) && im.src.size<=10*MiB);
       }
@@ -1717,6 +1999,9 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       fields(n.sides,"right left up down");
     }
     check(root);
+    if("tour" in doc)check(doc.version===4 && Array.isArray(doc.tour) && doc.tour.length>0 &&
+      doc.tour.length<=nodeList.length && new Set(doc.tour).size===doc.tour.length &&
+      doc.tour.every(id=>index.has(id)),"Invalid presentation sequence.");
     for(const e of edgeList){
       fields(e,"parent child side line");
       const child=index.get(e.child);
@@ -1930,6 +2215,11 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const ids=subtreeIds(id);
     const branch=structuredClone(doc);
     delete branch.view;
+    delete branch.tour;
+    if(doc.tour){
+      doc.tour=doc.tour.filter(stop=>stop===id || !ids.has(stop));
+      if(!doc.tour.length)delete doc.tour;
+    }
     branch.nodeList=branch.nodeList.filter(n=>ids.has(n.id));
     branch.edgeList=branch.edgeList.filter(e=>ids.has(e.parent));
     const head=branch.nodeList.find(n=>n.id===id);
@@ -2162,7 +2452,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     }
     const result={...remote,nextId:Math.max(local.nextId,remote.nextId),version:Math.max(local.version,remote.version),
       nodeList:rows("nodeList","id"),edgeList:rows("edgeList","child")};
-    for(const k of ["theme","background"]){
+    for(const k of ["theme","background","tour"]){
       const value=merge(base[k],local[k],remote[k]);
       if(value===undefined) delete result[k]; else result[k]=value;
     }
@@ -2784,7 +3074,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       }
     }));
     const edgeList=edges.map(e=>({parent:e.parent, child:e.child, side:e.side, line:e.line || {}}));
-    return JSON.stringify({ nextId, selectedId, selectedIds:[...selectedIds], nodeList, edgeList });
+    const tour=savedTour?.filter(id=>nodes.has(id));
+    return JSON.stringify({ ...(tour?.length ? {tour} : {}), nextId, selectedId, selectedIds:[...selectedIds], nodeList, edgeList });
   }
   function clearWorldDom(){
     for(const n of nodes.values()) n.el.remove();
@@ -2799,6 +3090,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const data=JSON.parse(json);
     revealed.clear();
     clearWorldDom();
+    savedTour=data.tour || null;
     nextId = data.nextId || 0;
 
     for(const nd of data.nodeList){
@@ -2882,7 +3174,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       if(e.key==="Escape") endWidth(null);
       return;
     }
-    if(lockBusy || lockDialog.open || share.open || modelDialog.open || cloud.open || account.open || fileDialog.open || !ready || document.querySelector(".clipPlayer[popover]")) return;
+    if(plan.open || stage.open || lockBusy || lockDialog.open || share.open || modelDialog.open || cloud.open || account.open || fileDialog.open || !ready || document.querySelector(".clipPlayer[popover]")) return;
     if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="s" && !e.altKey){
       e.preventDefault();
       if(e.repeat || viewer.open || deleteDialog.open || drag || pendingDrag) return;
@@ -4912,6 +5204,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(panel!==insertPanel) linkRow.hidden=true;
     if(panel?.id==="branchPanel"){
       panel.prepend(collection);
+      styleRing(true);
       collection.open=true;
       updateBranchChoices();
     }
@@ -5746,6 +6039,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       const themeChanged=save && editing.choice!==node.branchTheme;
       if(themeChanged) node.branchTheme=editing.choice;
       if(tools.contains(collection)) themes.prepend(collection);
+      styleRing(false);
       const groupChanged=save && selectedIds.size>1 && applyNodeStyles(editing,selectedIds);
       editing=null;
       tools.hidden=true;
@@ -6577,10 +6871,16 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     hub.title=PRESETS[key].name;
     hub.dataset.preview=key;
   }
-  choices.forEach((button,i)=>{
-    const angle=i*2*Math.PI/choices.length;
-    button.style.setProperty("--x",Math.sin(angle)*94+"px");
-    button.style.setProperty("--y",-Math.cos(angle)*94+"px");
+  function styleRing(branch){
+    const buttons=branch ? [...choices] : [...choices,document.getElementById("presentationButton")];
+    buttons.forEach((button,i)=>{
+      const angle=i*2*Math.PI/buttons.length;
+      button.style.setProperty("--x",Math.sin(angle)*94+"px");
+      button.style.setProperty("--y",-Math.cos(angle)*94+"px");
+    });
+  }
+  styleRing(false);
+  choices.forEach(button=>{
     button.prepend(themePreview(button.dataset.theme));
     button.addEventListener("pointerenter",()=>showPreview(button.dataset.theme));
     button.addEventListener("focus",()=>showPreview(button.dataset.theme));
@@ -6621,6 +6921,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   mapTools.addEventListener("click",e=>{
     const button=e.target.closest("button");
     if(!button) return;
+    if(button.id==="presentationButton"){openPlan();return}
     if(button.dataset.theme){
       const fit=[currentPresetKey,button.dataset.theme].some(key=>key==="timeline" || usesRadialLayout(key));
       applyPreset(button.dataset.theme);

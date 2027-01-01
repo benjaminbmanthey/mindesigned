@@ -26,7 +26,7 @@ const assert=require('node:assert/strict');
     assert.equal(await at('.themeGrid').isVisible(),false);
     await click('#themeCollection summary');
     const circles=at('.themeGrid button');
-    assert.equal(await circles.count(),8);
+    assert.equal(await circles.count(),9);
     assert.equal(await at('[data-theme=presentation]').count(),0);
     assert.equal(await at('#themeButton').textContent(),'Design');
     assert.match(await at('#themeCollection summary').textContent(),/^Style/);
@@ -69,6 +69,7 @@ const assert=require('node:assert/strict');
     for(const choice of await circles.all()){
       const box=await choice.boundingBox();
       assert.ok(box.x>=0 && box.y>=0 && box.x+box.width<=320 && box.y+box.height<=568);
+      if(await choice.getAttribute('id')==='presentationButton')continue;
       await choice.tap();
       assert.equal(await choice.getAttribute('aria-pressed'),'true');
     }

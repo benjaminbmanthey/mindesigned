@@ -105,6 +105,12 @@ Right-click or long-press a node, choose **Media → 3D**, select a local OBJ or
 
 The viewer requires WebGL 2. It renders geometry with a single shaded material. OBJ textures and external material files are ignored. Triangulate concave faces before export. ASCII and binary STL are supported. Each model is limited to 40 MiB and 800,000 triangles. Embedded files count towards the 8 MiB cloud and 64 MiB download limits after base64 encoding. Run `node tests/models.cjs` to test the viewer and file round trip.
 
+## Presentation preview
+
+Run `node tests/semantic-preview.mjs` and open http://127.0.0.1:8804/presentation/ for the sample or /app/ for the editor. Choose **Design → Style → Presentation**. The existing visual style stays in place. Automatic visits the centre, each main topic and the open sub-branches in tree order. Custom starts with that list. Move or remove stops, or clear it and tap topics in order. Folded descendants are skipped. Play previews the draft. Use arrows, Space or swipes to advance, Home for an overview and Escape to return to the planner. Done applies a plan in Edit mode. Closing with × discards the draft.
+
+Custom sequences use file version 4 with an optional `tour` array of unique existing topic IDs. Only IDs are stored, with no duplicate text or media. Maps without custom sequences keep the previous export format. The published editor cannot open version 4 files until updated. Use copies for testing. The sample is temporary. Test with `node tests/presentation.cjs http://127.0.0.1:8804/`. To produce an offline sample run `node tests/semantic-preview.mjs Presentation.html --presentation`.
+
 ## Semantic zoom preview
 
 Run `node tests/semantic-preview.mjs` and open http://127.0.0.1:8804/ for the 45-topic story map. The four camera presets are sample controls only. The editor at /app/ starts with semantic zoom off. Long-press empty space and choose **Design → Semantic zoom**. Deselect first to zoom the map with the wheel, or pinch on touch screens.
