@@ -6936,7 +6936,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     const sign=down ? 1 : -1;
     const geometry=tiers.map((row,i)=>{
       const r=radius-i*(size+17);
-      const step=i ? .73 : row.length===3 ? .68 : Math.PI/8;
+      const step=i ? .73 : row.length===3 ? .68 : row.length%2===0 ? .44 : Math.PI/8;
       const half=(row.length-1)/2;
       return {row,r,step,half,depth:radius-r*Math.cos(half*step)};
     });

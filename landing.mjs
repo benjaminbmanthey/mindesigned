@@ -109,4 +109,4 @@ const to=editor.indexOf('  window.addEventListener("load", async () =>',from);
 if(from<0 || to<0) throw Error('Check the editor startup before rebuilding the demo.');
 const demo=editor.slice(0,from)+demoInit.toString().replace('function demoInit','function init')+'\n'+editor.slice(to);
 
-export const landing=readFileSync('index.html','utf8').replace('EDITORBASE',Buffer.from(demo).toString('base64'));
+export const landing=readFileSync('index.html','utf8').replace('EDITORBASE',Buffer.from(demo.replaceAll(' autofocus>', '>')).toString('base64'));

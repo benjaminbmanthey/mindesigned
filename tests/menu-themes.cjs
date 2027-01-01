@@ -42,6 +42,13 @@ const assert=require('node:assert/strict');
       looks.add(JSON.stringify([style[0],stem]));
       await p.click('#filesButton');
       await checkArc('fileActions');
+      if(theme==='cartoon' && new URL(p.url()).hostname==='127.0.0.1'){
+        // Exercise menu lengths normally available with an account and a backup.
+        for(const id of ['accountButton','shareMap','recoverMap']){
+          await p.locator('#'+id).evaluate(b=>b.hidden=false);
+          await checkArc('fileActions');
+        }
+      }
       const box=await p.locator('#fileActions').boundingBox();
       const rect=await menu.boundingBox();
       assert.ok(box.y>=0 && rect.y+rect.height<=760);
