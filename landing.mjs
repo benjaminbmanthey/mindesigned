@@ -2,8 +2,20 @@ import {readFileSync} from 'node:fs';
 
 function demoInit(){
     const demo=blankDocument(),root=demo.nodeList[0],base=structuredClone(root);
-    root.text="My Mind";
-    const branches=[["Work","Deep focus","Mentoring"],["Home","Family","Routines"],["Play","Hiking","Guitar"],["Money","Savings","Investing"]];
+    const examples={
+      atoms:{title:"My Mind",branches:[
+        ["Work","Deep focus","Mentoring"],["Home","Family","Routines"],
+        ["Play","Hiking","Guitar"],["Money","Savings","Investing"]
+      ]},
+      subway:{title:"Applications",branches:[
+        ["Self-paced learning","Flashcards","Video lessons"],["Writing","Plot ideas","Chapters"],
+        ["Research","Sources","Findings"],["Planning","Tasks","Deadlines"]
+      ]},
+      cartoon:{title:"Weekend away",branches:[
+        ["Road trip","Playlist","Fuel"],["Stay","Cabin","Check-in"],
+        ["Activities","Hiking","Kayaking"],["Food","Groceries","Picnic"]
+      ]}
+    };
     // Draw the two sample PNGs once. They use the editor's ordinary image
     // attachment and viewer, including when styles change during playback.
     function picture(name,draw){
@@ -55,7 +67,7 @@ function demoInit(){
       demo.edgeList.push({parent:parent.id,child:id,side,line:{}});
       return n;
     }
-    branches.forEach(([title,a,b],i)=>{
+    examples.atoms.branches.forEach(([title,a,b],i)=>{
       const s=[-1,1,1,-1][i],v=i<2?-1:1;
       const child=add(root,title,s*191,v*98);
       add(child,a,s*357,v*150);
@@ -68,7 +80,8 @@ function demoInit(){
       const height=Math.max(...boxes.map(n=>Math.abs(n.y)+n.h/2))+31;
       scale=Math.min(innerWidth/(2*width),innerHeight/(2*height));panX=panY=0;applyTransform();
     }
-    const offsets=new Map();
+    const positions=new Map(Object.keys(examples).map(key=>[key,new Map()]));
+    let offsets;
     let drag=null,moved=false;
     window.addEventListener("pointerdown",e=>{
       if(!e.isPrimary || e.button!==0)return;
@@ -111,15 +124,18 @@ function demoInit(){
     function showDemo(key,keepFolds=false){
       drag=null;
       const slim=innerWidth/innerHeight<1.3;
-      branches.forEach((_,i)=>{
+      const {title,branches}=examples[key];
+      root.text=title;
+      offsets=positions.get(key);
+      branches.forEach((labels,i)=>{
         const s=[-1,1,1,-1][i],v=i<2?-1:1;
         const coords=slim ? [[134,115],[215,229],[71,229]] : [[191,98],[357,150],[357,46]];
-        coords.forEach(([x,y],j)=>Object.assign(demo.nodeList[1+3*i+j],{x:s*x,y:v*y}));
+        coords.forEach(([x,y],j)=>Object.assign(demo.nodeList[1+3*i+j],{text:labels[j],x:s*x,y:v*y}));
       });
       for(const n of demo.nodeList)n.collapsed=keepFolds && !!nodes.get(n.id)?.collapsed;
       for(const n of demo.nodeList){
-        const picture=pictures.get(n.text);
-        if(picture)n.image=key==="subway" ? null : {...picture,bare:key==="atoms"};
+        const picture=pictures.get(n.text==="Playlist" ? "Deep focus" : n.text);
+        n.image=picture ? {...picture,bare:key==="atoms"} : null;
       }
       demo.theme=key;
       if(key==="subway") demo.background="#000000";else delete demo.background;

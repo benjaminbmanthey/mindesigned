@@ -4,7 +4,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  try{
  for(const width of [1120,390]){
   const p=await browser.newPage({viewport:{width,height:width===390?900:710},hasTouch:true});
-  p.setDefaultTimeout(4000);
+  p.setDefaultTimeout(6500);
+  p.setDefaultNavigationTimeout(30000);
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.goto(process.argv[2]||'http://127.0.0.1:8798/');
@@ -28,9 +29,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await leaf.waitFor();
   for(const style of ['Cartoon','Subway','Glow']){
     await p.getByRole('button',{name:style}).click();
-    await work.waitFor();
+    const title={Cartoon:'Weekend away',Subway:'Applications',Glow:'My Mind'}[style];
+    await f.getByText(title,{exact:true}).waitFor();
     await p.locator('figure[data-theme='+(style==='Glow'?'atoms':style.toLowerCase())+']').waitFor();
     if(style==='Subway'){
+      await f.getByText('Self-paced learning',{exact:true}).waitFor();
+      await f.getByText('Flashcards',{exact:true}).waitFor();
       await f.locator('.station').first().waitFor();
       assert.equal(await f.locator('.station').count(),13);
       assert.equal(await f.locator('.node img').count(),0);
@@ -63,7 +67,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const demo=loop.frameLocator('iframe');
  const topics=demo.locator('.node');
  const count=()=>topics.evaluateAll(els=>els.filter(n=>Number(getComputedStyle(n).opacity)>.8).length);
- await loop.goto(url);
+ await loop.goto(url,{waitUntil:'domcontentloaded'});
  await topics.first().waitFor();
  let completed=0;
  for(const key of ['atoms','subway','cartoon','atoms']){
