@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
     page.on('console', msg => { if(msg.type()==='error') errors.push(msg.text()); });
     page.setDefaultTimeout(4000);
     await page.goto(process.argv[2] || 'http://127.0.0.1:8791/');
-    await page.locator('a.hero').click();
+    if(!await page.locator('#world').count()) await page.locator('a.enter').first().click();
     const root = page.getByText('Main Theme', {exact:true});
     const add = page.locator('#addBtn');
     await page.waitForFunction(() => document.querySelector('#world')?.style.transform);

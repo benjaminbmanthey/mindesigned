@@ -151,6 +151,15 @@ const assert=require('node:assert/strict');
     assert.equal((await api(other,{action:'create',token,doc,title:'Wrong account'})).status,401);
     console.log('Ownership and stale-write protections passed');
     if(!live){
+      const tour={...doc,version:4,tour:[doc.nodeList[0].id]};
+      const savedTour=await api(a,{action:'create',doc:tour,title:'Presentation',token});
+      assert.equal(savedTour.status,200);
+      assert.deepEqual((await api(a,{action:'open',...savedTour.body,token})).body,tour);
+      await api(a,{action:'delete',...savedTour.body,token});
+      for(const invalid of [[],['missing'],[...tour.tour,...tour.tour]]){
+        assert.equal((await api(a,{action:'create',doc:{...tour,tour:invalid},title:'Invalid',token})).status,400);
+      }
+      console.log('Presentation cloud round trip and invalid sequence checks passed');
       const mesh=structuredClone(doc);
       mesh.version=3;
       mesh.nodeList[0].image={name:'plane.obj',width:200,height:145,bare:false,

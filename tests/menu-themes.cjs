@@ -13,6 +13,21 @@ const assert=require('node:assert/strict');
     await p.mouse.move(170,670);await p.mouse.down();
     await menu.waitFor();await p.mouse.up();
     await p.click('#themeButton');await p.click('#themeCollection summary');
+    async function checkArc(id){
+      const boxes=await p.locator('#'+id+' .topicAction:visible').evaluateAll((buttons,id)=>{
+        const parent=document.querySelector('[aria-controls="'+id+'"]');
+        return buttons.map(b=>{
+          const {x,y,right,bottom}=b.getBoundingClientRect();
+          return {x,y,right,bottom,match:getComputedStyle(b).backgroundColor===getComputedStyle(parent).backgroundColor};
+        });
+      },id);
+      assert(boxes.length>=3);
+      for(const [i,b] of boxes.entries()){
+        assert(b.match && b.x>=0 && b.y>=0 && b.right<=p.viewportSize().width && b.bottom<=p.viewportSize().height,JSON.stringify({id,b}));
+        for(const a of boxes.slice(0,i))
+          assert(a.right<=b.x+1 || b.right<=a.x+1 || a.bottom<=b.y+1 || b.bottom<=a.y+1,JSON.stringify({id,a,b}));
+      }
+    }
     const looks=new Set();
     for(const theme of ['clarity','structure','branching','mudmap','subway','atoms','timeline','cartoon']){
       await p.click('[data-theme='+theme+']');
@@ -26,6 +41,7 @@ const assert=require('node:assert/strict');
       const stem=await menu.locator('.stems path').first().getAttribute('d');
       looks.add(JSON.stringify([style[0],stem]));
       await p.click('#filesButton');
+      await checkArc('fileActions');
       const box=await p.locator('#fileActions').boundingBox();
       const rect=await menu.boundingBox();
       assert.ok(box.y>=0 && rect.y+rect.height<=760);
@@ -39,6 +55,13 @@ const assert=require('node:assert/strict');
     await p.locator('.node').first().click({delay:620});
     await p.click('#insertButton');
     assert.equal(await p.locator('#pickImage').evaluate(el=>getComputedStyle(el).borderTopWidth),'4px');
+    await p.click('#styleButton');
+    await checkArc('typeStyles');
+    for(const width of [390,320]){
+      await p.setViewportSize({width,height:680});
+      await p.waitForTimeout(100);
+      await checkArc('typeStyles');
+    }
     assert.deepEqual(errors,[]);
     assert.equal(await p.isVisible('#errorBanner'),false);
     console.log('Eight distinct themes, live switching, four menu styles and long-press Insert passed');

@@ -2,7 +2,7 @@
 const maxBytes=8*1024*1024;
 const uuid=value=>typeof value==='string' && /^[0-9a-f-]{36}$/.test(value);
 function validTree(doc){
-  if(doc?.format!=='Mindesigned' || ![1,2,3].includes(doc.version) ||
+  if(doc?.format!=='Mindesigned' || ![1,2,3,4].includes(doc.version) ||
     !Array.isArray(doc.nodeList) || !doc.nodeList.length || doc.nodeList.length>2000 ||
     !Array.isArray(doc.edgeList) || doc.edgeList.length!==doc.nodeList.length-1) return false;
   const nodes=new Map(),edges=new Set();
@@ -16,6 +16,9 @@ function validTree(doc){
     }
     nodes.set(n.id,n);
   }
+  if('tour' in doc && (doc.version!==4 || !Array.isArray(doc.tour) || !doc.tour.length ||
+     doc.tour.length>nodes.size || new Set(doc.tour).size!==doc.tour.length ||
+     !doc.tour.every(id=>nodes.has(id)))) return false;
   for(const e of doc.edgeList){
     if(!nodes.has(e.parent) || nodes.get(e.child)?.parentId!==e.parent || edges.has(e.child)) return false;
     edges.add(e.child);

@@ -900,61 +900,50 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
 #tourPlan::backdrop{background:#081b3014}
 @media(max-height:540px){#tourSheet{max-height:calc(100dvh - 16px);overflow:auto;gap:5px;padding:9px}
   #tourStops{min-height:64px}#tourHint{font-size:12px}}
-/* Action groups are smaller topic trees, using the parent fan's palette and outline. */
-:is(#mapTools,#textTools,#lineTools,#shapeTools).fan > :is(#fileActions,#insertPanel,#routeChoices,#strokeChoices,#shapeChoices,#borderChoices,#typeStyles).topicMenu:not([hidden]){
-  display:flex;align-items:stretch;justify-content:center;flex-wrap:wrap;gap:11px 10px;
-  width:100%;min-width:0;padding:6px;isolation:isolate;border:none;box-shadow:none;background:transparent
+/* Submenus inherit the active category, including branch-specific styles. */
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan > .options:not(.topicMenu){
+  background:var(--arc-fill);border-color:var(--arc-rim);color:var(--arc-text)
 }
-#textTools #typeStyles.topicMenu > .row,#insertPanel.topicMenu #imageOptions:not([hidden]),
-#textTools #insertPanel.topicMenu #imageOptions .row{display:contents}
-.topicMenu .subtree{position:absolute;inset:0;pointer-events:none;z-index:-1}
-:is(#mapTools,#textTools,#lineTools,#shapeTools).fan :is(#fileActions,#insertPanel,#routeChoices,#strokeChoices,#shapeChoices,#borderChoices,#typeStyles).topicMenu button.topicAction{
-  --accent:var(--one);box-sizing:border-box;display:flex;align-items:center;justify-content:center;
-  flex:0 0 var(--tile-width,calc((100% - 20px)/3));flex-direction:column;gap:3px;min-height:var(--tile-height,53px);min-width:0;
-  padding:5px 2px;white-space:normal;text-align:center;letter-spacing:-.1px;
-  border:var(--rim) solid var(--ink,var(--accent));border-radius:var(--round,50%);
-  color:var(--node-text);background:color-mix(in srgb,var(--accent) var(--wash,0%),var(--node-bg));
-  font:600 11px/1.12 system-ui;box-shadow:0 2px 5px #17223520;touch-action:manipulation
+#textTools #textMore input,#textTools #fontList,#textTools #linkURL,#lineTools #strokePixels{
+  background:var(--node-bg);color:var(--node-text)
 }
-:is(#mapTools,#textTools,#lineTools,#shapeTools).fan .topicMenu button.topicAction[hidden]{display:none!important}
-.fan .topicAction svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
-:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=cartoon] .topicMenu button.topicAction[data-tone="2"],
-:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=cartoon] .topicMenu button.topicAction[data-tone="4"]{--round:14% 31% 17% 25% / 28% 16% 30% 18%}
-:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=atoms] .topicMenu button.topicAction{box-shadow:inset 0 0 9px var(--accent),0 0 7px color-mix(in srgb,var(--accent) 55%,transparent)}
-:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=branching] .topicMenu button.topicAction{border-width:0 0 4px}
-:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=mudmap] .topicMenu button.topicAction{font:15px/1 var(--hand);border-radius:46% 54% 44% 56%;box-shadow:-2px 2px var(--node-border)}
-:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=timeline] .topicMenu button.topicAction{font-style:italic}
-:is(#mapTools,#textTools,#lineTools,#shapeTools).fan .topicMenu button.topicAction:hover{filter:brightness(.93);transform:translateY(-1px)}
-#textTools #insertPanel.topicMenu :is(#linkRow,#insertStatus:not(:empty)){box-sizing:border-box;width:100%;padding:6px;border-radius:12px;background:var(--node-bg);border:var(--rim) solid var(--outline)}
-#textTools #insertStatus:empty{display:none}
-#lineTools #routeChoices{--tile-width:calc((100% - 30px)/4)}
-#textTools #typeStyles{--tile-width:calc((100% - 50px)/6);--tile-height:40px}
-#textTools.fan #typeStyles button.topicAction[data-cmd]{font-size:15px;padding:2px}
-#textTools.fan #typeStyles button.topicAction:is([data-cmd=removeFormat],#protectBranch,#formatBrush){
-  --tile-width:calc(50% - 5px);font-size:12px;flex-direction:row
+#mapTools.fan #themeCollection button,#textTools.fan #themeCollection button,
+#themeCollection[open] summary{background:var(--arc-fill);border-color:var(--arc-rim);color:var(--arc-text)}
+#themeCollection svg{background:white;border-radius:6px}
+:is(#mapTools,#textTools).fan #themeCollection button[aria-pressed=true]{outline:2px solid var(--arc-text);outline-offset:2px}
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan > :is(#insertPanel,#fileActions,#routeChoices,#typeStyles,#shapeChoices,#strokeChoices,#borderChoices).topicMenu:not([hidden]){
+  display:flex;align-items:center;justify-content:flex-start;flex-flow:column nowrap;gap:5px;
+  max-width:none;min-width:0;padding:0;border:0;box-shadow:none;background:transparent;pointer-events:none
 }
-/* Insert grows as one arc from its category, inheriting its selected colour. */
-#textTools.fan > #insertPanel.topicMenu:not([hidden]){
-  flex-direction:column;flex-wrap:nowrap;max-width:none;padding:0;gap:5px;pointer-events:none
+#textTools .actionArc>.row,#insertPanel.topicMenu #imageOptions:not([hidden]),#textTools #insertPanel.topicMenu #imageOptions .row{display:contents}
+.fan .actionArc{position:relative;flex:none;width:100%}
+:is(#mapTools,#textTools,#shapeTools,#lineTools).fan :is(#insertPanel,#fileActions,#routeChoices,#typeStyles,#shapeChoices,#strokeChoices,#borderChoices).topicMenu .actionArc button.topicAction{
+  position:absolute;margin:0;padding:0;display:flex;align-items:center;justify-content:center;
+  width:var(--arc-size);height:var(--arc-size);min-width:0;min-height:0;box-sizing:border-box;
+  font:600 16px/1 system-ui;cursor:pointer;pointer-events:auto;transform:translate(-50%,-50%);
+  border:var(--rim) solid var(--arc-rim);border-radius:var(--round);background:var(--arc-fill);color:var(--arc-text);
+  box-shadow:0 2px 5px #17223520;touch-action:manipulation
 }
-#insertPanel .insertArc{position:relative;flex:none;width:100%}
-#textTools #insertPanel .insertArc > .row{display:contents}
-#textTools.fan #insertPanel.topicMenu .insertArc button.topicAction{
-  position:absolute;margin:0;padding:0;min-height:0;width:var(--arc-size);height:var(--arc-size);
-  border-color:var(--arc-rim);background:var(--arc-fill);color:var(--arc-text);font-size:0;
-  gap:0;pointer-events:auto;transform:translate(-50%,-50%)
+:is(#mapTools,#textTools,#shapeTools,#lineTools).fan :is(#insertPanel,#fileActions,#routeChoices,#typeStyles,#shapeChoices,#strokeChoices,#borderChoices).topicMenu .actionArc button.topicAction.iconOnly{font-size:0;gap:0}
+:is(#mapTools,#textTools,#shapeTools,#lineTools).fan .topicMenu button.topicAction[hidden]{display:none!important}
+:is(#mapTools,#textTools,#shapeTools,#lineTools).fan .actionArc button.topicAction svg{
+  width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;pointer-events:none
 }
-#textTools.fan #insertPanel .insertArc button svg{width:20px;height:20px;flex-shrink:0}
-#textTools.fan #insertPanel .insertArc button:is(:hover,:focus-visible){filter:brightness(.95);box-shadow:0 0 0 2px var(--node-bg),0 0 0 3px var(--arc-rim)}
-#insertPanel .insertArc>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-#insertPanel #insertCaption{position:absolute;left:50%;transform:translateX(-50%);z-index:1;
-  font:600 12px/1.3 system-ui;white-space:nowrap;border-radius:15px;padding:4px 9px;
+#shapeTools.fan .actionArc button.topicAction[data-shape] svg{width:28px;height:22px}
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=cartoon] .topicMenu button.topicAction[data-tone="2"]{--round:14% 31% 17% 25% / 28% 16% 30% 18%}
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=atoms] .topicMenu .actionArc button.topicAction{box-shadow:inset 0 0 9px var(--active),0 0 7px color-mix(in srgb,var(--active) 55%,transparent)}
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=branching] .topicMenu .actionArc button.topicAction{border-width:0 0 4px}
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan[data-look=mudmap] .topicMenu .actionArc button.topicAction{border-radius:46% 54% 44% 56%;box-shadow:-2px 2px var(--node-border)}
+:is(#mapTools,#textTools,#lineTools,#shapeTools).fan .topicMenu .actionArc button:is(:hover,:focus-visible){filter:brightness(.95);box-shadow:0 0 0 2px var(--node-bg),0 0 0 3px var(--arc-rim)}
+:is(#mapTools,#textTools,#shapeTools,#lineTools).fan .actionArc>svg.arcLine{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:none}
+.fan .arcCaption{position:absolute;left:50%;transform:translateX(-50%);z-index:1;
+  font:600 12px/1.3 system-ui;white-space:nowrap;border-radius:15px;padding:4px 9px;pointer-events:none;
   color:var(--node-text);background:var(--node-bg);box-shadow:0 1px 8px #0002}
-#insertCaption:empty{display:none}
-#textTools #insertPanel.topicMenu :is(#linkRow,#insertStatus){pointer-events:auto;flex:none}
-#lineTools .topicMenu,#shapeTools .topicMenu{--tile-height:44px}
-#lineTools #strokeChoices .divider{display:none}
-#lineTools #strokeChoices .fineStroke{background:var(--node-bg);border-radius:14px;padding:4px 8px}
+.arcCaption:empty,#textTools #insertStatus:empty,#lineTools #strokeChoices .divider{display:none}
+#textTools #insertPanel.topicMenu :is(#linkRow,#insertStatus:not(:empty)),#lineTools #strokeChoices .fineStroke{
+  box-sizing:border-box;width:100%;padding:6px;border-radius:14px;background:var(--arc-fill);border:var(--rim) solid var(--arc-rim);
+  color:var(--arc-text);pointer-events:auto;flex:none
+}
 :is(#mapTools,#lineTools,#shapeTools,#textTools).fan .topicMenu button.topicAction[aria-pressed=true]{
   outline:2px solid var(--node-text);outline-offset:2px
 }
@@ -1052,9 +1041,9 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       <button data-cmd="superscript" title="Superscript">x²</button>
     </div>
     <div class="row">
+      <button data-cmd="insertUnorderedList" title="Bullet points (Ctrl+Shift+8)" aria-label="Bullet points"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h.5M2 10h.5M2 16h.5 M7 4h11M7 10h11M7 16h11"/></svg></button>
       <button data-cmd="undo" title="Undo" aria-label="Undo">↶</button>
       <button data-cmd="redo" title="Redo" aria-label="Redo">↷</button>
-      <button data-cmd="insertUnorderedList" title="Bullet points (Ctrl+Shift+8)" aria-label="Bullet points"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h.5M2 10h.5M2 16h.5 M7 4h11M7 10h11M7 16h11"/></svg></button>
       <button data-cmd="removeFormat" title="Clear formatting">Clear styles</button>
     </div>
     <button id="protectBranch">Protect branch</button>
@@ -4318,6 +4307,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     }
     redraw();
     const r=node.el.getBoundingClientRect(), w=shapeTools.offsetWidth,h=shapeTools.offsetHeight;
+    shapeTools.dataset.expandBelow=String(r.top<=h+20);
     placeMenu(shapeTools,(r.left+r.right-w)/2,r.top>h+20 ? r.top-h-14 : r.bottom+14);
   }
   function openShapes(node){
@@ -4465,6 +4455,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       const score=(overlaps+Number(coversTap))*innerHeight+Math.abs(t+h/2-y);
       if(score<best){ best=score; top=t; }
     }
+    lineTools.dataset.expandBelow=String(top>=y);
     placeMenu(lineTools,left,top);
   }
   function closeLineTools(save){
@@ -6852,6 +6843,10 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
 
   // All four menus share one disclosure model. Only the active group is exposed.
   const menuIcons={
+    shapeReset:"M3 4v7h7M3 11a9 9 0 1 1 2 7",
+    lineReset:"M3 4v7h7M3 11a9 9 0 1 1 2 7",
+    eraser:"M3 15 15 3l7 7-11 11H9ZM8 10l7 7M11 21h11",
+    protectBranch:"M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3",
     newMap:"M4 4h16v16H4zM12 8v8M8 12h8",
     openMap:"M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8Z",
     cloudButton:"M6 18a5 5 0 0 1 0-10 6 6 0 0 1 12 2 4 4 0 0 1 0 8H6",
@@ -6893,100 +6888,82 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     svg.append(path);
     button.prepend(svg);
   }
-  const insertArc=insertPanel.querySelector(".insertArc");
-  const insertCaption=document.getElementById("insertCaption");
-  function layoutInsert(button,down,anchor,ink,weight){
-    const parent=getComputedStyle(button);
-    insertPanel.style.setProperty("--arc-fill",parent.backgroundColor);
-    insertPanel.style.setProperty("--arc-rim",parent.borderBottomColor);
-    insertPanel.style.setProperty("--arc-text",parent.color);
-    insertPanel.style.flexDirection=down ? "column" : "column-reverse";
-    const items=[...insertArc.querySelectorAll("button")].filter(b=>!b.closest("[hidden]"));
-    const half=(items.length-1)/2;
-    const width=insertArc.clientWidth,mid=width/2;
-    const size=Math.min(44,Math.floor((width-12)/7.75));
-    insertArc.style.setProperty("--arc-size",size+"px");
-    const radius=mid-size/2-7;
-    const step=Math.PI/8;
-    const rise=radius*(1-Math.cos(half*step));
-    const height=Math.ceil(rise+size+14);
-    const cy=down ? height-size/2-7-radius : radius+size/2+7;
-    insertArc.style.height=height+"px";
-    insertCaption.style.top=(down ? 6 : height-29)+"px";
-    const sign=down ? 1 : -1;
-    const points=items.map((b,i)=>{
-      const angle=(i-half)*step;
-      const x=mid+Math.sin(angle)*radius,y=cy+sign*Math.cos(angle)*radius;
-      b.style.left=x+"px";b.style.top=y+"px";
-      return [x,y];
-    });
-    const path=insertArc.querySelector("svg.arcLine path");
-    const end=points[half],base=down ? 0 : height;
-    const bend=(base+end[1])/2;
-    path.setAttribute("d","M"+points[0]+" A"+radius+" "+radius+" 0 0 "+(down?0:1)+" "+points.at(-1)+
-      " M"+anchor+" "+base+" C"+anchor+" "+bend+" "+mid+" "+bend+" "+end);
-    path.setAttribute("stroke",ink);
-    path.setAttribute("stroke-width",Math.max(1.5,weight*.57));
-    insertCaption.textContent="";
-  }
-  for(const b of insertArc.querySelectorAll("button")){
-    const hint=()=>{insertCaption.textContent=b.textContent.replace("…","")};
-    b.addEventListener("pointerenter",hint);
-    b.addEventListener("focus",hint);
-    for(const event of ["pointerleave","blur"])b.addEventListener(event,()=>{insertCaption.textContent=""});
-  }
-  function branchOptions(panel,theme,down,x,ink,weight){
-    let tree=panel.querySelector(".subtree");
-    if(!tree){
-      tree=document.createElementNS(linksSvg.namespaceURI,"svg");
-      tree.setAttribute("class","subtree");
-      tree.setAttribute("aria-hidden","true");
-      panel.prepend(tree);
-    }
-    tree.replaceChildren();
-    tree.style.width=panel.clientWidth+"px";
-    tree.style.height="0px";
-    const rows=new Map();
-    for(const b of panel.querySelectorAll(".topicAction")){
-      if(!b.offsetWidth)continue;
-      const y=b.offsetTop;
-      if(!rows.has(y))rows.set(y,[]);
-      rows.get(y).push([b.offsetLeft+b.offsetWidth/2,y+b.offsetHeight/2]);
-    }
-    tree.style.height=panel.scrollHeight+"px";
-    const line=(p,q)=>{
-      const path=document.createElementNS(tree.namespaceURI,"path");
-      const [a,b]=p,[c,d]=q;
-      const route=theme==="timeline" || theme==="structure" ? " V"+((b+d)/2)+" H"+c+" V"+d :
-        " C"+a+" "+((b+d)/2)+" "+c+" "+((b+d)/2)+" "+c+" "+d;
-      path.setAttribute("d","M"+a+" "+b+route);
-      path.setAttribute("stroke",ink);
-      path.setAttribute("stroke-width",Math.max(2,weight*.72));
-      path.setAttribute("fill","none");
-      tree.append(path);
-    };
-    const bands=[...rows.values()];
-    if(!down)bands.reverse();
-    let prev=[x,down ? 0 : panel.scrollHeight];
-    for(const row of bands){
-      const mid=[panel.clientWidth/2,row[0][1]];
-      const nearest=row.reduce((a,b)=>Math.abs(a[0]-prev[0])<=Math.abs(b[0]-prev[0]) ? a : b);
-      line(prev,prev[0]===panel.clientWidth/2 ? mid : nearest);
-      line(row[0],row[row.length-1]);
-      prev=mid;
-    }
-  }
+  // A category owns the colour. Each arc uses one path behind its controls.
+  const arcs=new Map();
   for(const id of ["fileActions","insertPanel","typeStyles","shapeChoices","borderChoices","routeChoices","strokeChoices"]){
     const panel=document.getElementById(id);
     panel.classList.add("topicMenu");
-    let i=0;
-    for(const button of panel.querySelectorAll("button:not(#addLink)")){
-      const tone=button.id==="cloudButton" ? 1 : i++%4;
-      button.dataset.tone=tone+1;
-      button.style.setProperty("--accent",id==="insertPanel" ? "var(--four)" : "var(--"+["one","two","three","four"][tone]+")");
-      button.classList.add("topicAction");
-      if(id==="insertPanel" || id==="fileActions")setCategoryIcon(button,button.id==="pickImage"?"insert":button.id);
+    let arc=panel.querySelector(".insertArc");
+    if(!arc){
+      arc=document.createElement("div");
+      const svg=document.createElementNS(linksSvg.namespaceURI,"svg");
+      svg.setAttribute("class","arcLine");
+      svg.setAttribute("aria-hidden","true");
+      svg.append(document.createElementNS(svg.namespaceURI,"path"));
+      arc.append(svg,document.createElement("span"));
+      for(const child of [...panel.children])if(!child.matches(".fineStroke,.divider"))arc.append(child);
+      panel.prepend(arc);
     }
+    arc.classList.add("actionArc");
+    const caption=arc.querySelector(":scope > span");
+    caption.className="arcCaption";
+    caption.setAttribute("aria-hidden","true");
+    const buttons=[...arc.querySelectorAll("button")];
+    arcs.set(panel,{arc,buttons,caption,path:arc.querySelector(".arcLine path")});
+    for(const [i,b] of buttons.entries()){
+      b.dataset.tone=i%2+1;
+      b.classList.add("topicAction");
+      const icon=b.id==="pickImage" ? "insert" : b.dataset.cmd==="removeFormat" ? "eraser" : b.id;
+      if(Object.hasOwn(menuIcons,icon))setCategoryIcon(b,icon);
+      if(b.querySelector("svg"))b.classList.add("iconOnly");
+      const hint=()=>{
+        caption.textContent=b.title || b.getAttribute("aria-label") || b.textContent.trim().replace("…","");
+      };
+      b.addEventListener("pointerenter",hint);
+      b.addEventListener("focus",hint);
+      for(const event of ["pointerleave","blur"])b.addEventListener(event,()=>{caption.textContent=""});
+    }
+  }
+
+  function layoutArc(panel,down,anchor,ink,weight){
+    const {arc,buttons,caption,path}=arcs.get(panel);
+    const items=buttons.filter(b=>!b.closest("[hidden]"));
+    const mid=arc.clientWidth/2;
+    const size=Math.min(44,Math.floor((mid*2-12)/7.75));
+    const radius=mid-size/2-7;
+    const split=items.length>9;
+    const tiers=split ? [items.slice(0,7),items.slice(7)] : [items];
+    const sign=down ? 1 : -1;
+    const geometry=tiers.map((row,i)=>{
+      const r=radius-i*(size+17);
+      const step=i ? .73 : row.length===3 ? .68 : Math.PI/8;
+      const half=(row.length-1)/2;
+      return {row,r,step,half,depth:radius-r*Math.cos(half*step)};
+    });
+    const depth=Math.max(38,...geometry.map(g=>g.depth));
+    const height=Math.ceil(depth+size+14);
+    arc.style.setProperty("--arc-size",size+"px");
+    arc.style.height=height+"px";
+    panel.style.flexDirection=down ? "column" : "column-reverse";
+    caption.style.top=(down ? 4 : height-27)+"px";
+    const cy=down ? height-size/2-7-radius : radius+size/2+7;
+    const base=down ? 0 : height;
+    const end=cy+sign*radius;
+    const bend=(base+end)/2;
+    let d="M"+anchor+" "+base+" C"+anchor+" "+bend+" "+mid+" "+bend+" "+mid+" "+end;
+    for(const {row,r,step,half} of geometry){
+      const points=row.map((b,i)=>{
+        const angle=(i-half)*step;
+        const x=mid+Math.sin(angle)*r,y=cy+sign*Math.cos(angle)*r;
+        b.style.left=x+"px";b.style.top=y+"px";
+        return [x,y];
+      });
+      d+=" M"+points[0]+" A"+r+" "+r+" 0 0 "+(down?0:1)+" "+points.at(-1);
+    }
+    path.setAttribute("d",d);
+    path.setAttribute("stroke",ink);
+    path.setAttribute("stroke-width",Math.max(1.5,weight*.57));
+    caption.textContent="";
   }
   function revealGroup(bar,panel){
     for(const button of bar.querySelectorAll(".categories [aria-controls]")){
@@ -7035,22 +7012,27 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       const above=bar.offsetTop-viewTop;
       const below=height-above-bar.offsetHeight;
       // Keep a tall font list on the same side as the categories when possible.
-      const limit=bar===tools && panel!==insertPanel && (!fontPanel.hidden || panel.classList.contains("topicMenu")) && above>=168 ? above-18 : space;
+      const parent=getComputedStyle(button);
+      panel.style.setProperty("--arc-fill",parent.backgroundColor);
+      panel.style.setProperty("--arc-rim",parent.borderBottomColor);
+      panel.style.setProperty("--arc-text",parent.color);
+      const limit=bar===tools && !fontPanel.hidden && above>=168 ? above-18 : space;
       panel.style.maxHeight=Math.max(48,limit)+"px";
       if(bar===tools) panel.style.setProperty("--list-room",Math.max(54,limit-90)+"px");
-      const arc=panel===insertPanel;
+      const arc=arcs.has(panel);
       const view=window.visualViewport;
       const minLeft=(view?.offsetLeft || 0)+6-bar.offsetLeft;
       const available=(view?.width || innerWidth)-12;
       if(arc)panel.style.width=Math.min(364,available)+"px";
       const w=panel.offsetWidth;
       const left=arc ? clamp(x-w/2,minLeft,minLeft+available-w) : clamp(x-w/2,0,width-w);
-      if(arc)layoutInsert(button,false,x-left,ink,weight);
+      if(arc)layoutArc(panel,false,x-left,ink,weight);
       const h=panel.offsetHeight;
-      const down=panel.classList.contains("topicMenu") && bar===tools && editing && !movedMenus.has(bar) ?
+      const down=bar.dataset.expandBelow && !movedMenus.has(bar) ? bar.dataset.expandBelow==="true" :
+        bar===tools && editing && !movedMenus.has(bar) ?
         bar.offsetTop>=editing.field.getBoundingClientRect().bottom : above<h+18 && below>above;
       if(arc){
-        if(down)layoutInsert(button,true,x-left,ink,weight);
+        if(down)layoutArc(panel,true,x-left,ink,weight);
         panel.style.pointerEvents=panel.scrollHeight>h ? "auto" : "none";
       }
       const top=down ? bar.offsetHeight+12 : -h-12;
@@ -7060,7 +7042,6 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       panel.style.top=top+"px";
       bar.style.setProperty("--active",accent);
       const endX=clamp(x,left+20,left+w-20),endY=down ? top+1 : top+h-1;
-      if(!arc && panel.classList.contains("topicMenu"))branchOptions(panel,theme,down,endX-left,ink,weight);
       if(theme==="mudmap"){
         const dy=down ? -1 : 1;
         const tip=endY+dy*4;
@@ -7129,6 +7110,10 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       if(!bar.hidden) placeMenu(bar,bar.offsetLeft,bar.offsetTop);
     }
   }
+  const filesPanel=document.getElementById("fileActions");
+  new MutationObserver(()=>{
+    if(!mapTools.hidden && !filesPanel.hidden)placeMenu(mapTools,mapTools.offsetLeft,mapTools.offsetTop);
+  }).observe(filesPanel,{subtree:true,attributes:true,attributeFilter:["hidden"]});
   window.addEventListener("resize",constrainMenus);
   window.visualViewport?.addEventListener("resize",constrainMenus);
   window.visualViewport?.addEventListener("scroll",constrainMenus);

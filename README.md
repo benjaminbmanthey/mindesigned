@@ -107,7 +107,7 @@ The viewer requires WebGL 2. It renders geometry with a single shaded material. 
 
 ## Node clipboard and menu preview
 
-Insert options follow the active button colour and open in an arc. Hover or focus an icon for its label.
+Action menus follow their parent button colour and open in arcs. Text inputs, sliders and colour pickers stay grouped in matching panels. Hover or focus an icon for its label.
 
 Run `node tests/semantic-preview.mjs` and visit /menus/ for the temporary Cartoon sample, or /app/ for the local editor. Copy one selected node with Ctrl/Cmd+C. Paste into a single selected node with Ctrl/Cmd+V to replace its label, image or both. Other content stays in place. While editing, pasted plain text replaces the selection or inserts at the caret. Insert → Copy copies the entire draft including an attached picture. Insert → Paste may ask for browser clipboard access. PNG, JPEG and WebP images up to 10 MB are supported. Images copied out are provided as PNG. Use an actual copied image, not an image URL. Undo a committed paste with Ctrl/Cmd+Z.
 
@@ -117,7 +117,7 @@ Test with `node tests/clipboard.cjs http://127.0.0.1:8804/app/` and `node tests/
 
 Run `node tests/semantic-preview.mjs` and open http://127.0.0.1:8804/presentation/ for the sample or /app/ for the editor. Choose **Design → Style → Presentation**. The existing visual style stays in place. Start with an empty list or reopen your saved order. Drag topics from the map into the list, tap a topic to append it or use the picker. Drag rows to reorder, or focus a title and press Alt+Up or Alt+Down. Moving a topic already on the list repositions its stop. Between stops the camera glides continuously, pulling back more for distant topics while the branches fade in and out. Reduced motion skips the transition. Folded descendants are skipped. Play previews the draft. Use arrows, Space or swipes to advance, Home for an overview and Escape to return to the planner. Done applies a plan in Edit mode. Closing with × discards the draft.
 
-Custom sequences use file version 4 with an optional `tour` array of unique existing topic IDs. Only IDs are stored, with no duplicate text or media. Maps without custom sequences keep the previous export format. The published editor cannot open version 4 files until updated. Use copies for testing. The sample is temporary. Test with `node tests/presentation.cjs http://127.0.0.1:8804/`. To produce an offline sample run `node tests/semantic-preview.mjs Presentation.html --presentation`.
+Custom sequences use file version 4 with an optional `tour` array of unique existing topic IDs. Only IDs are stored, with no duplicate text or media. Maps without custom sequences keep the previous export format. Refresh older editor tabs before opening version 4 files. The sample is temporary. Test with `node tests/presentation.cjs http://127.0.0.1:8804/`. To produce an offline sample run `node tests/semantic-preview.mjs Presentation.html --presentation`.
 
 ## Semantic zoom preview
 
