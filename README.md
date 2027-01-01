@@ -107,7 +107,7 @@ The viewer requires WebGL 2. It renders geometry with a single shaded material. 
 
 ## Node clipboard and menu preview
 
-Action menus follow their parent button colour and open in arcs. Text inputs, sliders and colour pickers stay grouped in matching panels. Hover or focus an icon for its label.
+Action menus match the parent colour and curve around the end buttons. Choose **Design → Style** to see miniature maps. Hover or focus a style to preview it in the centre. Tap the centre to return to Background and Semantic zoom. **Files → Share** also works as a sign-in shortcut for guests. Text inputs, sliders and colour pickers stay grouped in matching panels. Hover or focus an icon for its label.
 
 Run `node tests/semantic-preview.mjs` and visit /menus/ for the temporary Cartoon sample, or /app/ for the local editor. Copy one selected node with Ctrl/Cmd+C. Paste into a single selected node with Ctrl/Cmd+V to replace its label, image or both. Other content stays in place. While editing, pasted plain text replaces the selection or inserts at the caret. Insert → Copy copies the entire draft including an attached picture. Insert → Paste may ask for browser clipboard access. PNG, JPEG and WebP images up to 10 MB are supported. Images copied out are provided as PNG. Use an actual copied image, not an image URL. Undo a committed paste with Ctrl/Cmd+Z.
 

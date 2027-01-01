@@ -132,8 +132,14 @@ function menuSample(){
   // Enable editor gestures and undo without writing the sample to the user's library.
   autosave=()=>{};
   ready=true;
-  startRename(nodes.get(root.id));
-  document.getElementById("insertButton").click();
+  if(new URLSearchParams(location.search).has("design")){
+    openMapTools(innerWidth/2,innerHeight*.5+panY-(narrow ? 36 : 54));
+    document.getElementById("themeButton").click();
+    document.querySelector("#themeCollection summary").click();
+  }else{
+    startRename(nodes.get(root.id));
+    document.getElementById("insertButton").click();
+  }
 }
 
 function samplePage(editor,presentation=false,menus=false){

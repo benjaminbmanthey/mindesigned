@@ -22,12 +22,11 @@ const assert=require('node:assert/strict');
       }));
       for(const [i,r] of metrics.entries()){
         assert(r.inBounds && r.matching,JSON.stringify(r));
-        if(i){
-          const prev=metrics[i-1];
-          assert(r.x>prev.x && (r.x>=prev.right || r.y>=prev.bottom || prev.y>=r.bottom));
+        for(const prev of metrics.slice(0,i)){
+          assert(r.x>=prev.right || prev.x>=r.right || r.y>=prev.bottom || prev.y>=r.bottom);
         }
       }
-      assert(Math.abs(metrics[0].y-metrics.at(-1).y)<1);
+      if(count===7)assert(Math.abs(metrics[0].y-metrics.at(-1).y)>30);
       assert(Math.abs(metrics[0].y-metrics[(count-1)/2].y)>50);
     };
     await verify(7);

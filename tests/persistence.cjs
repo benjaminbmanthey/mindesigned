@@ -76,6 +76,8 @@ const assert=require('node:assert/strict');
     await click('themeButton');
     await page.locator('#themeCollection summary').click();
     await page.locator('[data-theme=structure]').click();
+    await page.locator('#themeCollection summary').click();
+    await page.locator('#backgroundButton').click();
     await page.locator('#canvasColour').fill('#eaeafe');
     await saved();
     const original=await download();

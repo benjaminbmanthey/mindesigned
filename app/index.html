@@ -546,40 +546,6 @@ html[data-preset=atoms] #viewport{--canvas-ink:#f6ffff}
 }
 #world [data-look=branching].twig:not(.selected,.editing,.droptarget,.filled){color:var(--canvas-ink,var(--node-text))}
 #mapTools.fan > #themes{width:min(278px,100%)}
-#themeCollection{grid-column:1/-1;position:relative;min-width:0}
-#themeCollection summary{cursor:pointer;padding:8px 10px;font-weight:600;touch-action:manipulation}
-#themeName{float:right;font-weight:400;opacity:.76}
-#themeCollection[open] summary{
-  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1;
-  display:grid;place-content:center;gap:2px;width:90px;height:90px;box-sizing:border-box;
-  border:1px solid #8885;border-radius:50%;background:var(--node-bg);text-align:center;
-  font:600 11px system-ui;box-shadow:0 2px 8px #0001;list-style:none
-}
-#themeCollection[open] summary::-webkit-details-marker{display:none}
-#themeCollection[open] #themeName{display:none}
-#themeCollection:not([open]) summary svg{display:none}
-#themeCollection[open] summary svg{width:62px;height:38px;pointer-events:none}
-.fan[data-look=presentation] #themeCollection svg,
-.fan[data-look=atoms] :is(#themeCollection,#branchPanel) [data-theme]:not([data-theme=atoms]) svg{background:white;border-radius:6px}
-.themeGrid{position:relative;height:258px;isolation:isolate}
-:is(#mapTools,#textTools).fan #themeCollection button{
-  position:absolute;box-sizing:border-box;width:59px;height:59px;min-width:0;min-height:0;
-  left:calc(50% + var(--x));top:calc(50% + var(--y));transform:translate(-50%,-50%);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  border:2px solid var(--sample);border-radius:50%;background:var(--node-bg);color:var(--node-text);
-  padding:0;font:600 10px/1.1 system-ui;letter-spacing:-.2px
-}
-:is(#mapTools,#textTools).fan #themeCollection button:hover{background:color-mix(in srgb,var(--sample) 10%,var(--node-bg))}
-:is(#mapTools,#textTools).fan #themeCollection button[aria-pressed=true]{
-  background:color-mix(in srgb,var(--sample) 18%,var(--node-bg));
-  box-shadow:0 0 0 1px var(--node-bg),0 0 0 2px var(--sample)
-}
-.themeGrid svg{width:35px;height:21px}
-.themeGrid::before{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:repeating-conic-gradient(from -1deg,#8889 0deg 2deg,transparent 2deg 45deg);
-  mask:radial-gradient(circle,black 70px,transparent 71px)
-}
 [data-theme=clarity]{--sample:#3a98ce}
 [data-theme=structure]{--sample:#749085}
 [data-theme=presentation]{--sample:#55566c}
@@ -617,6 +583,15 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   pointer-events:none;isolation:isolate;
 }
 .fan .categories{display:flex;height:100%;justify-content:space-around;position:relative}
+.fan[data-fan-open]::before{
+  content:"";position:absolute;z-index:-2;pointer-events:none;
+  left:calc(var(--fan-x) - 30px);top:calc(var(--fan-y) - 24px);
+  width:calc(var(--fan-w) + 60px);height:calc(var(--fan-h) + 48px);
+  background:var(--map-surface,var(--bg));opacity:.95;
+  mask:linear-gradient(to right,transparent,#000 44px,#000 calc(100% - 44px),transparent),
+    linear-gradient(transparent,#000 35px,#000 calc(100% - 35px),transparent);
+  mask-composite:intersect
+}
 .fan .stems{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1}
 .fan .menuGrip,.fan .categories button,.fan .options{
   pointer-events:auto;background:var(--node-bg);
@@ -834,8 +809,8 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   @keyframes detailIn{from{opacity:0}to{opacity:1}}
 }
 #textTools #themeCollection #presentationButton{display:none}
-#mapTools.fan #themeCollection #presentationButton{--sample:#158a86;font-size:8px}
-#mapTools .themeGrid::before{background:repeating-conic-gradient(from -1deg,#8889 0deg 2deg,transparent 2deg 40deg)}
+#mapTools.fan #themeCollection #presentationButton{font-size:0}
+
 #tourPlan,#tourStage{font:14px system-ui;color:#172432;box-sizing:border-box;border:none}
 #tourSheet{position:fixed;inset:16px 16px auto auto;margin:0;display:flex;flex-direction:column;
   width:min(332px,calc(100vw - 32px));max-height:calc(100dvh - 32px);background:#fbfcfd;border-radius:22px;
@@ -910,6 +885,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
 #mapTools.fan #themeCollection button,#textTools.fan #themeCollection button,
 #themeCollection[open] summary{background:var(--arc-fill);border-color:var(--arc-rim);color:var(--arc-text)}
 #themeCollection svg{background:white;border-radius:6px}
+#themeCollection .themeGrid button:active{filter:brightness(.94)}
 :is(#mapTools,#textTools).fan #themeCollection button[aria-pressed=true]{outline:2px solid var(--arc-text);outline-offset:2px}
 :is(#mapTools,#textTools,#lineTools,#shapeTools).fan > :is(#insertPanel,#fileActions,#routeChoices,#typeStyles,#shapeChoices,#strokeChoices,#borderChoices).topicMenu:not([hidden]){
   display:flex;align-items:center;justify-content:flex-start;flex-flow:column nowrap;gap:5px;
@@ -947,6 +923,74 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
 :is(#mapTools,#lineTools,#shapeTools,#textTools).fan .topicMenu button.topicAction[aria-pressed=true]{
   outline:2px solid var(--node-text);outline-offset:2px
 }
+
+/* The same Style branch serves both the map and a single path. */
+:is(#mapTools,#textTools).fan > :is(#themes,#branchPanel):not([hidden]){
+  display:flex;flex-direction:column;max-width:none;gap:0;padding:0;border:0;
+  background:transparent;box-shadow:none;pointer-events:none;overflow:visible
+}
+#themeCollection{position:relative;width:100%;min-height:96px;flex:none}
+#themeCollection summary,#mapTools.fan #themes :is(#semanticZoom,#backgroundButton),
+#textTools.fan #branchPanel #inheritTheme,#mapTools.fan #themes .canvasColour{
+  box-sizing:border-box;background:var(--arc-fill);color:var(--arc-text);border:var(--rim) solid var(--arc-rim);
+  border-radius:var(--round);box-shadow:0 2px 5px #17223520;pointer-events:auto;
+  text-align:center;place-content:center;font:600 11px/1.15 system-ui;cursor:pointer
+}
+#themeCollection summary,#mapTools.fan #themes :is(#semanticZoom,#backgroundButton){
+  position:absolute;left:50%;bottom:4px;transform:translateX(-50%);display:grid;
+  width:min(68px,19vw);height:min(68px,19vw);padding:2px;white-space:normal;gap:3px
+}
+#themeCollection summary{
+  list-style:none;width:min(78px,22vw);height:min(78px,22vw);bottom:14px;z-index:1;
+  touch-action:manipulation
+}
+#themeCollection summary::-webkit-details-marker{display:none}
+#themeCollection summary svg{width:min(56px,16vw);height:34px;pointer-events:none;justify-self:center}
+#themeCollection summary #themeName{display:none}
+#themeCollection[open] summary[data-label]{font-size:0;width:94px;height:86px;gap:2px}
+#themeCollection[open] summary[data-label]::after{content:attr(data-label);font-size:12px;margin-top:4px}
+#mapTools.fan #themes #semanticZoom{margin-left:max(-85px,-23vw)}
+#mapTools.fan #themes #backgroundButton{margin-left:min(85px,23vw);font-size:min(10px,2.7vw)}
+#backgroundButton::before{content:"";margin:auto;width:20px;height:20px;border-radius:50%;
+ background:var(--map-surface,var(--bg));border:2px solid currentColor}
+#mapTools.fan #themes .canvasColour{order:-1;align-self:center;padding:6px 12px;border-radius:20px;width:min(280px,100%)}
+#textTools.fan #branchPanel #inheritTheme{align-self:center;padding:10px 14px;border-radius:20px}
+.themeGrid{position:relative;isolation:isolate;width:100%}
+:is(#mapTools,#textTools).fan #themeCollection .themeGrid button{
+ position:absolute;pointer-events:auto;box-sizing:border-box;width:var(--arc-size);height:var(--arc-size);
+ min-width:0;min-height:0;transform:translate(-50%,-50%);display:grid;place-items:center;cursor:pointer;
+ border:var(--rim) solid var(--arc-rim);border-radius:var(--round);background:var(--arc-fill);
+ color:var(--arc-text);padding:1px;font-size:0;box-shadow:0 2px 5px #17223520;touch-action:manipulation
+}
+:is(#mapTools,#textTools).fan #themeCollection .themeGrid button:hover{
+ filter:brightness(.92)
+}
+:is(#mapTools,#textTools).fan #themeCollection .themeGrid button:focus-visible{
+ outline:2px solid var(--arc-rim);outline-offset:2px
+}
+#themeCollection .themeGrid button svg{width:calc(var(--arc-size) - 12px);height:auto;max-height:26px;pointer-events:none}
+#themeCollection .themeGrid button{grid-template-rows:1fr 0;grid-template-columns:minmax(0,1fr);gap:0}
+#themeCollection .themeGrid #presentationButton svg{height:22px}
+:is(#mapTools,#textTools).fan .designBelow #themeCollection .themeGrid{transform:scaleY(-1)}
+:is(#mapTools,#textTools).fan .designBelow #themeCollection .themeGrid button{transform:translate(-50%,-50%) scaleY(-1)}
+#themes.designBelow #themeCollection summary,#branchPanel.designBelow #themeCollection summary{bottom:auto;top:14px}
+#mapTools.fan #themes.designBelow :is(#semanticZoom,#backgroundButton){bottom:auto;top:4px}
+#themes.designBelow::before{bottom:auto;top:32px}
+.designBelow #themeCollection::before{bottom:auto;top:0}
+#mapTools.fan #themes.designBelow .canvasColour{order:1}
+#textTools.fan #branchPanel.designBelow #inheritTheme{order:-1}
+#themeCollection .themeGrid .arcLine{position:absolute;inset:0;width:100%;height:100%;fill:none;background:none}
+#themeCollection .themeGrid .arcLine path{fill:none}
+#themeCollection .themeGrid button svg{border-radius:4px}
+#themeCollection .themeGrid button:not([data-theme=atoms]) svg{background:#fff}
+#themeCollection .themeGrid button[aria-pressed=true]{outline-offset:1px}
+#themeCollection::before{content:"";position:absolute;left:50%;bottom:0;height:50px;width:4px;background:var(--design-ink);transform:translateX(-50%)}
+#mapTools.fan #themes:has(#themeCollection[open]) :is(#semanticZoom,#backgroundButton),
+#themes:has(#themeCollection[open])::before{display:none}
+#themeCollection[open] summary[data-label] svg{width:70px;height:43px}
+
+#themes::before{content:"";position:absolute;left:50%;bottom:32px;transform:translateX(-50%);width:44%;height:4px;background:var(--design-ink)}
+
 </style>
 </head>
 <body>
@@ -1244,7 +1288,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     <button id="saveAs">Save as</button>
     <button id="downloadMap">Download</button>
     <button id="accountButton" hidden>Account</button>
-    <button id="shareMap" hidden>Share</button>
+    <button id="shareMap">Share</button>
     <button id="recoverMap" hidden>Restore previous</button>
   </div>
   <div id="themes" class="options" hidden>
@@ -1263,7 +1307,8 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       </div>
     </details>
     <button id="semanticZoom" aria-pressed="false" title="Reveal deeper topics as you zoom in">Semantic zoom · Off</button>
-    <div class="canvasColour">
+    <button id="backgroundButton" aria-expanded="false" aria-controls="backgroundChoices">Background</button>
+    <div id="backgroundChoices" class="canvasColour" hidden>
       <label>Background <input class="palette" id="canvasColour" type="color" aria-label="Background colour"></label>
       <button id="resetCanvas" title="Restore the theme background">Reset</button>
     </div>
@@ -1451,6 +1496,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     const preset=PRESETS[currentPresetKey].css;
     const colour=canvasColour || preset["--bg"];
     document.documentElement.style.setProperty("--bg",colour);
+    document.documentElement.style.setProperty("--map-surface",colour);
     const [r,g,b]=colour.slice(1).match(/../g).map(part=>parseInt(part,16));
     const dark=(r*299+g*587+b*114)<140000;
     const ink=dark ? "#ffffff" : "#20202c";
@@ -2302,8 +2348,11 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   const buttons=account.querySelectorAll("[data-account]");
   const supported=window.PublicKeyCredential?.parseCreationOptionsFromJSON &&
     PublicKeyCredential.parseRequestOptionsFromJSON && PublicKeyCredential.prototype.toJSON;
-  let working=false, saveAfterLogin=false, signedInHere=null;
-  account.addEventListener("close",()=>{saveAfterLogin=false;});
+  let working=false, saveAfterLogin=false, shareAfterLogin=false, signedInHere=null;
+  account.addEventListener("close",()=>{
+    saveAfterLogin=shareAfterLogin=false;
+    document.getElementById("accountHeading").textContent="Account";
+  });
   async function requestAccount(action,credential,profile){
     const response=await fetch("/api/account",{method:"POST",credentials:"same-origin",
       headers:{"Content-Type":"application/json"},body:JSON.stringify({action,credential,...profile}),
@@ -2363,7 +2412,11 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
         info=await requestAccount("finish",credential.toJSON());
       }
       showAccount(info);
-      if(info.name && saveAfterLogin && account.open){
+      if(info.name && shareAfterLogin && account.open){
+        shareAfterLogin=false;
+        account.close();
+        byControl("shareMap").click();
+      }else if(info.name && saveAfterLogin && account.open){
         account.close();
         showLibrary(true);
       }
@@ -2585,6 +2638,19 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   };
   byControl("shareMap").onclick=async()=>{
     closeMapTools();
+    if(!signedInHere){
+      document.getElementById("accountHeading").textContent="Sign in to share";
+      if(!supported || !["localhost","mindesigned.com"].includes(location.hostname)){
+        buttons.forEach(b=>b.hidden=true);
+        profileForm.hidden=true;
+        accountStatus.textContent="Open mindesigned.com/app/ in a browser with passkey support to sign in and share your map.";
+        account.showModal();
+      }else{
+        shareAfterLogin=true;
+        accountButton.click();
+      }
+      return;
+    }
     const note=byControl("shareStatus"), form=byControl("invite"), list=byControl("members");
     const target=activeMap;
     list.replaceChildren();
@@ -2813,7 +2879,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   let syncTimer, syncFlight=null, editNumber=0, retryMs=4000, waitingSince=0;
   function setIdentity(signedIn){
     signedInHere=signedIn;
-    cloudButton.hidden=byControl("shareMap").hidden=!signedIn;
+    cloudButton.hidden=!signedIn;
     if(signedIn && activeMap) delete activeMap.token;
     document.getElementById("openMap").hidden=signedIn;
     if(!signedIn && activeMap) unlinkMap(activeMap.pending ? "Signed out. Changes saved locally only." : "");
@@ -5421,7 +5487,6 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     if(panel!==insertPanel) linkRow.hidden=true;
     if(panel?.id==="branchPanel"){
       panel.prepend(collection);
-      styleRing(true);
       collection.open=true;
       updateBranchChoices();
     }
@@ -6355,7 +6420,6 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       const themeChanged=save && editing.choice!==node.branchTheme;
       if(themeChanged) node.branchTheme=editing.choice;
       if(tools.contains(collection)) themes.prepend(collection);
-      styleRing(false);
       const groupChanged=save && selectedIds.size>1 && applyNodeStyles(editing,selectedIds);
       editing=null;
       tools.hidden=true;
@@ -6925,20 +6989,22 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     }
   }
 
-  function layoutArc(panel,down,anchor,ink,weight){
+  function layoutArc(panel,down,anchor,ink,weight,tilt=0){
     const {arc,buttons,caption,path}=arcs.get(panel);
     const items=buttons.filter(b=>!b.closest("[hidden]"));
     const mid=arc.clientWidth/2;
     const size=Math.min(44,Math.floor((mid*2-12)/7.75));
-    const radius=mid-size/2-7;
+    const compactRadius=items.length<=6 ? 112 : items.length===7 ? 132 : mid;
+    const radius=Math.min(mid-size/2-7,tilt ? compactRadius : mid);
     const split=items.length>9;
     const tiers=split ? [items.slice(0,7),items.slice(7)] : [items];
     const sign=down ? 1 : -1;
     const geometry=tiers.map((row,i)=>{
       const r=radius-i*(size+17);
-      const step=i ? .73 : row.length===3 ? .68 : row.length%2===0 ? .44 : Math.PI/8;
+      const step=i ? .76 : row.length===3 ? .68 : tilt ? 2*Math.asin(size*.745/r) :
+        row.length%2===0 ? .44 : Math.PI/8;
       const half=(row.length-1)/2;
-      return {row,r,step,half,depth:radius-r*Math.cos(half*step)};
+      return {row,r,step,half,depth:radius-r*Math.cos(half*step+Math.abs(tilt))};
     });
     const depth=Math.max(38,...geometry.map(g=>g.depth));
     const height=Math.ceil(depth+size+14);
@@ -6953,13 +7019,14 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     let d="M"+anchor+" "+base+" C"+anchor+" "+bend+" "+mid+" "+bend+" "+mid+" "+end;
     for(const {row,r,step,half} of geometry){
       const points=row.map((b,i)=>{
-        const angle=(i-half)*step;
+        const angle=(i-half)*step+tilt;
         const x=mid+Math.sin(angle)*r,y=cy+sign*Math.cos(angle)*r;
         b.style.left=x+"px";b.style.top=y+"px";
         return [x,y];
       });
       d+=" M"+points[0]+" A"+r+" "+r+" 0 0 "+(down?0:1)+" "+points.at(-1);
     }
+    if(tilt && panel.offsetHeight===height)d=d.slice(d.indexOf(" M"));
     path.setAttribute("d",d);
     path.setAttribute("stroke",ink);
     path.setAttribute("stroke-width",Math.max(1.5,weight*.57));
@@ -6981,6 +7048,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     const width=bar.offsetWidth;
     const middle=width/2;
     stems.replaceChildren();
+    bar.removeAttribute("data-fan-open");
     function branch(d,colour,weight){
       const path=document.createElementNS(stems.namespaceURI,"path");
       path.setAttribute("d",d);
@@ -7023,26 +7091,75 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       const view=window.visualViewport;
       const minLeft=(view?.offsetLeft || 0)+6-bar.offsetLeft;
       const available=(view?.width || innerWidth)-12;
-      if(arc)panel.style.width=Math.min(364,available)+"px";
+      const design=panel.id==="themes" || panel.id==="branchPanel";
+      const curved=arc || design;
+      const side=Math.abs(x-middle)>width*.29 ? Math.sign(x-middle) : 0;
+      if(curved)panel.style.width=Math.min(364,available)+"px";
       const w=panel.offsetWidth;
-      const left=arc ? clamp(x-w/2,minLeft,minLeft+available-w) : clamp(x-w/2,0,width-w);
-      if(arc)layoutArc(panel,false,x-left,ink,weight);
+      const left=curved ? clamp(x-w/2+side*44,minLeft,minLeft+available-w) : clamp(x-w/2,0,width-w);
+      // Tilt the sweep, keeping glyphs upright. Reduce the turn near the viewport edge.
+      const count=arcs.get(panel)?.buttons.filter(b=>!b.closest("[hidden]")).length;
+      const tilt=side && count ? side*(count>9 ? .33 : count===9 ? 0 :
+        clamp(.58+side*(x-left-w/2)/400,.25,.62)) : 0;
+      if(design)layoutStyles(panel,ink,weight);
+      if(arc)layoutArc(panel,false,x-left,ink,weight,tilt);
       const h=panel.offsetHeight;
       const down=bar.dataset.expandBelow && !movedMenus.has(bar) ? bar.dataset.expandBelow==="true" :
         bar===tools && editing && !movedMenus.has(bar) ?
         bar.offsetTop>=editing.field.getBoundingClientRect().bottom : above<h+18 && below>above;
       if(arc){
-        if(down)layoutArc(panel,true,x-left,ink,weight);
+        if(down)layoutArc(panel,true,x-left,ink,weight,tilt);
         panel.style.pointerEvents=panel.scrollHeight>h ? "auto" : "none";
       }
-      const top=down ? bar.offsetHeight+12 : -h-12;
-      const shift=down ? Math.min(0,below-h-18) : Math.max(0,h+18-above);
+      if(design){
+        panel.classList.toggle("designBelow",down);
+        const scroll=panel.scrollHeight>h+1;
+        panel.style.overflow=scroll ? "auto" : "visible";
+        panel.style.pointerEvents=scroll ? "auto" : "none";
+      }
+      // Tuck a bare sweep around the end of the fan until a control would
+      // approach a category. Keep full clearance for sliders and link fields.
+      const group=arcs.get(panel);
+      const wrap=tilt && group && h===group.arc.offsetHeight;
+      let tuck=0;
+      if(wrap){
+        tuck=Math.max(0,h-64);
+        const stops=[...bar.querySelectorAll(".categories button:not([hidden]),.menuGrip")];
+        for(const item of group.buttons){
+          if(!item.offsetWidth)continue;
+          const cx=left+parseFloat(item.style.left),cy=parseFloat(item.style.top);
+          for(const stop of stops){
+            if(Math.abs(cx-stop.offsetLeft-stop.offsetWidth/2)>(item.offsetWidth+stop.offsetWidth)/2+9)continue;
+            const room=down ? bar.offsetHeight-stop.offsetTop-stop.offsetHeight+cy : stop.offsetTop+h-cy;
+            tuck=Math.min(tuck,room-item.offsetHeight/2-4);
+          }
+        }
+        tuck=Math.max(0,tuck);
+        group.caption.style.top=(down ? h-83 : 60)+"px";
+      }
+      const top=down ? bar.offsetHeight+12-tuck : -h-12+tuck;
+      const shift=down ? Math.min(0,below-h-18+tuck) : Math.max(0,h+18-above-tuck);
       if(shift) bar.style.top=bar.offsetTop+shift+"px";
       panel.style.left=left+"px";
       panel.style.top=top+"px";
+      if(curved){
+        bar.toggleAttribute("data-fan-open",true);
+        bar.style.setProperty("--fan-x",left+"px");
+        bar.style.setProperty("--fan-y",top+"px");
+        bar.style.setProperty("--fan-w",w+"px");
+        bar.style.setProperty("--fan-h",h+"px");
+      }
       bar.style.setProperty("--active",accent);
-      const endX=clamp(x,left+20,left+w-20),endY=down ? top+1 : top+h-1;
-      if(theme==="mudmap"){
+      const endX=design ? left+w/2 : clamp(x,left+20,left+w-20),endY=down ? top+1 : top+h-1;
+      if(wrap){
+        // Join the closest action instead of crossing the middle of the arc.
+        const targets=group.buttons.filter(b=>b.offsetWidth).map(b=>({
+          x:left+parseFloat(b.style.left),y:top+parseFloat(b.style.top)
+        }));
+        const distance=p=>Math.hypot(p.x-x,p.y-y);
+        const tip=targets.reduce((a,b)=>distance(a)<distance(b)?a:b);
+        branch("M"+x+" "+y+" L"+tip.x+" "+tip.y,ink,Math.max(1.5,weight*.5));
+      }else if(theme==="mudmap"){
         const dy=down ? -1 : 1;
         const tip=endY+dy*4;
         branch(`M${x} ${y} Q${endX+6} ${tip+dy*22} ${endX} ${tip} m-3 ${dy*7} l3 ${-dy*7} l6 ${dy*5}`,ink,weight);
@@ -7299,26 +7416,71 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   function showPreview(key){
     hub.querySelector("svg")?.remove();
     hub.prepend(themePreview(key));
-    hub.title=PRESETS[key].name;
+    hub.setAttribute("aria-label","Style · "+PRESETS[key].name);
+    hub.dataset.label=PRESETS[key].name;
     hub.dataset.preview=key;
   }
-  function styleRing(branch){
-    const buttons=branch ? [...choices] : [...choices,document.getElementById("presentationButton")];
-    buttons.forEach((button,i)=>{
-      const angle=i*2*Math.PI/buttons.length;
-      button.style.setProperty("--x",Math.sin(angle)*94+"px");
-      button.style.setProperty("--y",-Math.cos(angle)*94+"px");
-    });
+  const backgroundButton=document.getElementById("backgroundButton");
+  const backgroundChoices=document.getElementById("backgroundChoices");
+  function backgroundOpen(open){
+    backgroundChoices.hidden=!open;
+    backgroundButton.setAttribute("aria-expanded",String(open));
+    if(open)collection.open=false;
   }
-  styleRing(false);
+  backgroundButton.addEventListener("click",()=>{
+    backgroundOpen(backgroundChoices.hidden);
+    constrainMenus();
+  });
+  const grid=collection.querySelector(".themeGrid");
+  const rail=document.createElementNS(linksSvg.namespaceURI,"svg");
+  rail.setAttribute("class","arcLine");
+  rail.setAttribute("aria-hidden","true");
+  const stylePath=document.createElementNS(linksSvg.namespaceURI,"path");
+  rail.append(stylePath);
+  grid.prepend(rail);
+  const present=document.getElementById("presentationButton");
+  present.setAttribute("aria-label","Presentation");
+  function layoutStyles(panel,ink,weight){
+    panel.style.setProperty("--design-ink",ink);
+    if(!collection.open)return;
+    const branch=panel.id==="branchPanel";
+    const items=branch ? [...choices] : [...choices,present];
+    const mid=grid.clientWidth/2;
+    const size=Math.min(44,Math.floor((mid*2-12)/7.75));
+    const r=mid-size/2-7;
+    const cy=mid;
+    grid.style.height=(cy+size/2+7)+"px";
+    grid.style.setProperty("--arc-size",size+"px");
+    const points=items.map((button,i)=>{
+      const angle=(i/(items.length-1)-.5)*Math.PI;
+      const x=mid+r*Math.sin(angle),y=cy-r*Math.cos(angle);
+      button.style.left=x+"px";
+      button.style.top=y+"px";
+      return [x,y];
+    });
+    stylePath.setAttribute("stroke",ink);
+    stylePath.setAttribute("stroke-width",Math.max(2,weight*.6));
+    stylePath.setAttribute("d","M"+points[0]+" A"+r+" "+r+" 0 0 1 "+points.at(-1)+" M"+mid+" "+(cy-r)+"V"+cy);
+  }
+  for(const event of ["pointerenter","focus"])present.addEventListener(event,()=>{
+    hub.querySelector("svg")?.remove();
+    hub.prepend(present.querySelector("svg").cloneNode(true));
+    hub.dataset.label="Present";
+    hub.dataset.preview="presentation";
+  });
+  for(const event of ["pointerleave","blur"])present.addEventListener(event,()=>showPreview(currentPresetKey));
   choices.forEach(button=>{
+    button.setAttribute("aria-label",button.textContent);
     button.prepend(themePreview(button.dataset.theme));
     button.addEventListener("pointerenter",()=>showPreview(button.dataset.theme));
     button.addEventListener("focus",()=>showPreview(button.dataset.theme));
     button.addEventListener("pointerleave",()=>showPreview(lookOf(editing?.node)));
     button.addEventListener("blur",()=>showPreview(lookOf(editing?.node)));
   });
-  collection.addEventListener("toggle",()=>constrainMenus());
+  collection.addEventListener("toggle",()=>{
+    if(collection.open)backgroundOpen(false);
+    constrainMenus();
+  });
   function updateBranchChoices(){
     const key=lookOf(editing.node);
     showPreview(key);
@@ -7340,6 +7502,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   }
   function openMapTools(x,y){
     collection.open=false;
+    backgroundOpen(false);
     revealGroup(mapTools,null);
     refreshMapTools();
     mapTools.hidden=false;

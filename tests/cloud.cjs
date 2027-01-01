@@ -23,10 +23,18 @@ const assert=require('node:assert/strict');
     await p.goto(site.origin+'/app/');
     await p.locator('.node').first().waitFor();
     await files(p);
-    await p.click('#accountButton');
-    await p.click('[data-account='+(key?'login':'create')+']');
-    await p.waitForSelector('[data-account=logout]:enabled');
-    await p.click('[aria-label="Close account"]');
+    if(key && !live){
+      await p.click('#shareMap');
+      assert.equal(await p.textContent('#accountHeading'),'Sign in to share');
+      await p.click('[data-account=login]');
+      await p.waitForSelector('#shareDialog[open]');
+      await p.click('[aria-label="Close sharing"]');
+    }else{
+      await p.click('#accountButton');
+      await p.click('[data-account='+(key?'login':'create')+']');
+      await p.waitForSelector('[data-account=logout]:enabled');
+      await p.click('[aria-label="Close account"]');
+    }
     const credential=(await c.send('WebAuthn.getCredentials',{authenticatorId})).credentials[0];
     if(live && !key) console.log('Test account',Buffer.from(credential.userHandle,'base64').toString());
     return {p,credential};

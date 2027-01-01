@@ -62,7 +62,7 @@ const assert=require('node:assert/strict');
     await menu();await click('#themeButton');await click('#themeCollection summary');
     await click('[data-theme=mudmap]');await key('Escape');
     assert.equal(await at('polyline.arrowHead').count(),8);
-    await menu();await click('#themeButton');await at('#canvasColour').fill('#121212');
+    await menu();await click('#themeButton');await click('#backgroundButton');await at('#canvasColour').fill('#121212');
     await key('Escape');
     assert.equal(await at('.spoke').first().evaluate(el=>getComputedStyle(el).stroke),'rgb(255, 255, 255)');
     assert.deepEqual(errors,[]);
