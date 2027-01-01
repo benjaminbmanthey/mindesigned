@@ -104,3 +104,11 @@ Click a connector and choose **Stroke**. Drag the slider or enter a width from 0
 Right-click or long-press a node, choose **Media → 3D**, select a local OBJ or STL file and click away. Tap its thumbnail to open the viewer. Drag to rotate, use the wheel or pinch to zoom, and use Reset to restore the initial view. Escape closes the viewer.
 
 The viewer requires WebGL 2. It renders geometry with a single shaded material. OBJ textures and external material files are ignored. Triangulate concave faces before export. ASCII and binary STL are supported. Each model is limited to 40 MiB and 800,000 triangles. Embedded files count towards the 8 MiB cloud and 64 MiB download limits after base64 encoding. Run `node tests/models.cjs` to test the viewer and file round trip.
+
+## Semantic zoom preview
+
+Run `node tests/semantic-preview.mjs` and open http://127.0.0.1:8804/ for the 45-topic story map. The four camera presets are sample controls only. The editor at /app/ starts with semantic zoom off. Long-press empty space and choose **Design → Semantic zoom**. Deselect first to zoom the map with the wheel, or pinch on touch screens.
+
+Below 36%, 56%, 75% and 90% zoom, the lens shows up to one, two, three and four levels below the centre respectively. At 90% all manually open levels are visible. Below 86%, long multiline notes show their heading and media shrinks to a thumbnail. A +count shows how many immediate children the lens is hiding. Double-click that topic to reveal the next layer until zoom changes. Manual folds are independent. Active selections and playing videos keep their paths. The lens setting is session-only and does not change the file format.
+
+With the preview running, run `node tests/semantic-zoom.cjs` with Playwright and Edge available. Pass an output HTML path to `node tests/semantic-preview.mjs` for an offline sample.

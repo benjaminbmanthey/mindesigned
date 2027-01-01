@@ -816,6 +816,23 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 #protectBranch{width:100%;font-size:13px}
 .node[data-locked]{cursor:pointer}
 .node[data-locked]::after{content:"🔒";position:absolute;right:-.7em;top:-.6em;font:14px system-ui}
+#mapTools.fan #semanticZoom{grid-column:1/-1;width:100%;font-size:14px;padding:8px}
+#world .node[inert],#world .node[inert] *{visibility:hidden!important;pointer-events:none!important}
+#world .node[data-more]:not(.editing)::after{
+  content:attr(data-more);position:absolute;top:0;right:0;transform:translate(50%,-50%) scale(var(--badge-scale));
+  border-radius:20px;background:#18314c;color:white;border:1px solid #ffffffbf;padding:2px 5px;
+  font:600 10px/1.2 system-ui;letter-spacing:0;-webkit-text-stroke:0;text-shadow:none;pointer-events:none
+}
+#world .atom[data-level="leaf"][data-more]::after{top:43%;right:4%}
+#world .atom[data-level="group"][data-more]::after{top:12%;right:12%}
+#world .node[data-headline]:not(.editing)>:is(div,ul):not(div:first-of-type){visibility:hidden;pointer-events:none}
+#world .node[data-headline]:not(.editing)>div:first-of-type{transform:translateY(var(--title-offset))}
+#world .node[data-thumbnail]:not(.editing)>:is(img,.clipFrame){scale:.68}
+@media(prefers-reduced-motion:no-preference){
+  #world .node.detailReveal{animation:detailIn .16s ease-out}
+  #world .node>:is(img,.clipFrame){transition:scale .18s ease-out}
+  @keyframes detailIn{from{opacity:0}to{opacity:1}}
+}
 </style>
 </head>
 <body>
@@ -1104,6 +1121,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         <button data-theme="timeline">Timeline</button>
       </div>
     </details>
+    <button id="semanticZoom" aria-pressed="false" title="Reveal deeper topics as you zoom in">Semantic zoom · Off</button>
     <div class="canvasColour">
       <label>Background <input class="palette" id="canvasColour" type="color" aria-label="Background colour"></label>
       <button id="resetCanvas" title="Restore the theme background">Reset</button>
@@ -1365,6 +1383,84 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   function center(){ return {cx: viewport.clientWidth/2, cy: viewport.clientHeight/2}; }
   function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 
+  // This lens changes only the projection. Manual folds and layout always use the full document.
+  const zoomButton=document.getElementById("semanticZoom");
+  let semanticZoom=false, detailScale=1, detailApplied=false;
+  const concealed=new Set(), revealed=new Set();
+  function setSemanticZoom(on){
+    semanticZoom=on;
+    zoomButton.setAttribute("aria-pressed",String(on));
+    zoomButton.textContent="Semantic zoom · "+(on ? "On" : "Off");
+    revealed.clear();
+    redraw();
+  }
+  function projectDetail(){
+    if(!semanticZoom && !detailApplied)return;
+    detailApplied=semanticZoom;
+    concealed.clear();
+    if(detailScale!==scale){
+      detailScale=scale;
+      revealed.clear();
+    }
+    const limit=!semanticZoom || scale>=.9 ? Infinity :
+      scale<.36 ? 1 : scale<.56 ? 2 : scale<.75 ? 3 : 4;
+    const keep=new Set();
+    // Never hide an active selection, its ancestors, or a playing video.
+    function keepPath(n){
+      while(n && !keep.has(n.id)){
+        keep.add(n.id);
+        n=nodes.get(n.parentId);
+      }
+    }
+    if(semanticZoom && scale<.9){
+      for(const id of selectedIds) keepPath(nodes.get(id));
+      for(const id of revealed) keepPath(nodes.get(id));
+      keepPath(editing?.node);
+      for(const video of world.querySelectorAll("video")){
+        if(!video.paused || video.closest(":popover-open")) keepPath(nodeByElement.get(video.closest(".node")));
+      }
+    }
+    const root=[...nodes.values()].find(n=>n.isRoot);
+    if(!root)return;
+    const stack=[[root,0]];
+    while(stack.length){
+      const [n,depth]=stack.pop(),el=n.el;
+      const hide=depth>limit && !keep.has(n.id);
+      if(hide)concealed.add(n.id);
+      if(el.inert!==hide){
+        el.inert=hide;
+        el.classList.toggle("detailReveal",!hide);
+      }
+      const count=!hide && depth>=limit && !n.collapsed ?
+        n.children.filter(id=>!keep.has(id)).length : 0;
+      if(count){
+        el.dataset.more="+"+count;
+        el.style.setProperty("--badge-scale",clamp(1/(scale*n.sizeScale),1,3));
+      }else if(el.hasAttribute("data-more")) delete el.dataset.more;
+      // Keep the original dimensions so headings and connections stay anchored.
+      const compact=semanticZoom && !hide && !keep.has(n.id) && scale<.86 && !n.sealed;
+      el.toggleAttribute("data-thumbnail",!!(compact && n.image));
+      const title=compact && !n.image && !n.text.startsWith("• ") && n.text.includes("\n") &&
+        (n.text.length>36 || n.text.indexOf("\n")!==n.text.lastIndexOf("\n")) &&
+        n.text.split("\n",1)[0].trim() && el.querySelector(":scope > div:first-of-type");
+      el.toggleAttribute("data-headline",!!title);
+      if(title){
+        const offset=(el.clientHeight-title.offsetHeight)/2-title.offsetTop;
+        el.style.setProperty("--title-offset",offset+"px");
+      }
+      for(const id of n.children){
+        const child=nodes.get(id);
+        if(child)stack.push([child,depth+1]);
+      }
+    }
+  }
+  function detailInk(el,child){
+    if(concealed.has(child)){
+      el.style.visibility="hidden";
+      el.style.pointerEvents="none";
+    }
+  }
+
   function applyTransform(){
     const {cx,cy}=center();
     world.style.transform = `translate(${cx+panX}px, ${cy+panY}px) scale(${scale})`;
@@ -1452,6 +1548,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     const fine=e.deltaMode===0 && Math.abs(e.deltaY)<40;
     const burst=continuing && fine && wheelBranch.fine && wheelBranch.fold===fold && now-wheelBranch.time<100;
     wheelBranch={node:parent,time:now,x:e.clientX,y:e.clientY,fold,fine};
+    if(!burst && semanticZoom && (fold ? tuckRevealed(parent) : revealNext(parent)))return true;
     if(!burst) stepBranch(parent,fold);
     return true;
   }
@@ -2700,6 +2797,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     resizeBurst=null;
     explored=false;
     const data=JSON.parse(json);
+    revealed.clear();
     clearWorldDom();
     nextId = data.nextId || 0;
 
@@ -3091,10 +3189,37 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   function toggleCollapse(id){
     const node=nodes.get(id);
     if(!node?.children.length) return;
+    if(semanticZoom && node.el.hasAttribute("data-more") && revealNext(node))return;
     setFold(node,!node.collapsed);
     if(node.collapsed) hideSubtree(id);
     else showSubtree(id);
     finishFold(node);
+  }
+  function tuckRevealed(parent){
+    if(!revealed.size)return false;
+    let level=[parent],last=[];
+    while(level.length){
+      const row=level.filter(n=>revealed.has(n.id) && n!==parent);
+      if(row.length)last=row;
+      level=level.flatMap(n=>n.collapsed ? [] : n.children.map(id=>nodes.get(id)));
+    }
+    if(!last.length)return false;
+    for(const n of last)revealed.delete(n.id);
+    redraw();
+    return true;
+  }
+  function revealNext(parent){
+    let level=[parent];
+    while(level.length){
+      const next=[];
+      for(const n of level) if(!n.collapsed) for(const id of n.children){
+        if(concealed.has(id))revealed.add(id);
+        next.push(nodes.get(id));
+      }
+      if(next.some(n=>concealed.has(n.id))){redraw();return true}
+      level=next;
+    }
+    return false;
   }
   function stepBranch(parent,fold){
     // Walk only open paths. Expand the shallowest folded row or close
@@ -3144,6 +3269,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   function showSubtree(rootId){
     const root=nodes.get(rootId);
     if(!root) return;
+    if(semanticZoom) for(const id of root.children) revealed.add(id);
     for(const childId of root.children) revealRecursive(childId);
   }
   function revealRecursive(id){
@@ -3329,7 +3455,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     let best=null, bestD=Infinity;
     for(const n of nodes.values()){
       if(!visible(n)) continue;
-      if(excludeSet.has(n.id)) continue;
+      if(n.el.inert || excludeSet.has(n.id)) continue;
       const r=nodeHitRect(projected(n));
       if(!containsPoint(r, worldPt)) continue;
       const d=Math.hypot(worldPt.x-r.cx, worldPt.y-r.cy);
@@ -3948,6 +4074,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       ribbon.setAttribute("class","limb");
       ribbon.setAttribute("fill",colour);
       ribbon.setAttribute("d",pathFor(left.concat(right.reverse()))+"Z");
+      detailInk(ribbon,edge.child);
       linksSvg.appendChild(ribbon);
     }
     path.branchFrame=frame;
@@ -4032,6 +4159,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         dot.setAttribute("r",depth===1 ? 3.2 : 2.4);
         dot.setAttribute("fill",colour);
         dot.style.color=colour;
+        detailInk(dot,edge.child);
         linksSvg.appendChild(dot);
       }
     }
@@ -4203,7 +4331,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         appendConnector(path,edge,style);
       }
     });
-    if(marks.length){
+    if(marks.length && ordered.some(event=>!concealed.has(event.id))){
       const tip=last+46,y=root.y;
       const rail=ink("path",{class:"timeRail",d:`M ${Math.min(start,...marks)} ${y} H ${tip}`,stroke:axis,"stroke-width":3});
       linksSvg.prepend(rail);
@@ -4381,6 +4509,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     el.style.setProperty("--safe-y",y+"px");
   }
   function redraw(){
+    projectDetail();
     for(const {el} of nodes.values()){
       if(el.style.display!=="none" && ["oval","cloud"].includes(el.dataset.shape)) fitOutline(el);
     }
@@ -4578,6 +4707,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
         arrow.setAttribute("stroke-linejoin","round");
       }else arrow.setAttribute("fill",colour || css.stroke);
       arrow.setAttribute("pointer-events","none");
+      detailInk(arrow,edge.child);
       linksSvg.appendChild(arrow);
     }
     if(style.arrow!=="child") head(start,1);
@@ -4585,6 +4715,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
   }
   function appendConnector(path,edge,style,colour,width){
     const child=edge.child;
+    detailInk(path,child);
     // Sub-pixel widths are in map units. Keep the invisible hit target in screen pixels.
     if(style.width<1 && path.classList.contains("link")){
       path.style.setProperty("--link-w",Math.min(8,style.width*scale)+"px");
@@ -4595,6 +4726,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(!isEditMode) return;
     const hit=document.createElementNS(linksSvg.namespaceURI,"use");
     hit.setAttribute("href","#"+path.id);
+    detailInk(hit,child);
     hit.dataset.child=child;
     if(lineEdit?.roots.has(edge)) hit.classList.add("active");
     linksSvg.appendChild(hit);
@@ -5709,7 +5841,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
     if(Math.min(moving.width,moving.height)<4) return;
     const fixed=[];
     for(const n of nodes.values()){
-      if(drag.subtreeSet.has(n.id) || !visible(n)) continue;
+      if(drag.subtreeSet.has(n.id) || !visible(n) || n.el.inert) continue;
       const box=n.el.getBoundingClientRect();
       if(box.right<0 || box.bottom<0 || box.left>innerWidth || box.top>innerHeight ||
          Math.min(box.width,box.height)<4) continue;
@@ -6495,6 +6627,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
       if(fit) recenter();
       autosave();
     }
+    else if(button===zoomButton) setSemanticZoom(!semanticZoom);
     else if(button.id==="resetCanvas") setCanvasColour(null);
     else if(button.id==="downloadMap") downloadMap();
     else if(button.id==="newMap") chooseDocument(null,true);
