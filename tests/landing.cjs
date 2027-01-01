@@ -29,9 +29,24 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   for(const style of ['Cartoon','Subway','Glow']){
     await p.getByRole('button',{name:style}).click();
     await work.waitFor();
+    await p.locator('figure[data-theme='+(style==='Glow'?'atoms':style.toLowerCase())+']').waitFor();
     if(style==='Subway'){
       await f.locator('.station').first().waitFor();
       assert.equal(await f.locator('.station').count(),13);
+      assert.equal(await f.locator('.node img').count(),0);
+    }else{
+      const photos=f.locator('.node img');
+      await f.locator('.node[data-look='+(style==='Glow'?'atoms':'cartoon')+'] img').first().waitFor();
+      assert.equal(await photos.count(),2);
+      for(const photo of await photos.all()){
+        assert(await photo.evaluate(async img=>{await img.decode();return img.naturalWidth>img.width}));
+        if(width===390)await photo.tap();else await photo.click();
+        const enlarged=f.locator('#imageViewer[open] img');
+        await enlarged.waitFor();
+        assert.equal(await enlarged.getAttribute('src'),await photo.getAttribute('src'));
+        await enlarged.click();
+        await enlarged.waitFor({state:'hidden'});
+      }
     }
     assert.equal(await n.count(),13);
   }

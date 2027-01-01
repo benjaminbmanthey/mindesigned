@@ -3,7 +3,50 @@ import {readFileSync} from 'node:fs';
 function demoInit(){
     const demo=blankDocument(),root=demo.nodeList[0],base=structuredClone(root);
     root.text="My Mind";
-    const branches=[["Work","Deep focus","Mentoring"],["Home","Family","Routines"],["Play","Guitar","Hiking"],["Money","Savings","Investing"]];
+    const branches=[["Work","Deep focus","Mentoring"],["Home","Family","Routines"],["Play","Hiking","Guitar"],["Money","Savings","Investing"]];
+    // Draw the two sample PNGs once. They use the editor's ordinary image
+    // attachment and viewer, including when styles change during playback.
+    function picture(name,draw){
+      const canvas=document.createElement("canvas");
+      canvas.width=canvas.height=512;
+      const ctx=canvas.getContext("2d");
+      ctx.scale(5.12,5.12);
+      ctx.lineJoin=ctx.lineCap="round";
+      function paint(path,fill,width=0,stroke="#112439"){
+        const shape=new Path2D(path);
+        if(fill){ctx.fillStyle=fill;ctx.fill(shape)}
+        if(width){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke(shape)}
+      }
+      draw(paint);
+      return {name,width:54,height:54,bare:false,src:parseImage(canvas.toDataURL())};
+    }
+    const pictures=new Map([
+      ["Deep focus",picture("Coral headphones",paint=>{
+        const band="M12 61V46a38 38 0 0 1 76 0v15";
+        paint(band,null,14);
+        paint(band,null,8,"#ff647a");
+        paint("M13 41Q17 19 39 11",null,3,"#ffd8ad");
+        for(const side of [0,1]){
+          const x=side ? 70 : 5;
+          paint("M"+(x+12)+" 49h1a12 12 0 0 1 12 12v16a12 12 0 0 1-12 12h-1a12 12 0 0 1-12-12V61a12 12 0 0 1 12-12","#ff6578",4);
+          const pad=side ? 64 : 21;
+          paint("M"+pad+" 53a7.5 7.5 0 0 1 15 0v32a7.5 7.5 0 0 1-15 0Z","#293d65",4);
+          paint("M"+(pad+5)+" 56v19",null,3,"#829aca");
+        }
+        paint("M45 61v13m6-21v29m6-21v13",null,3.6,"#fff");
+      })],
+      ["Hiking",picture("Sunrise over mountain peaks",paint=>{
+        paint("M53 28a18 18 0 1 0 36 0a18 18 0 1 0-36 0","#ffcc46",4);
+        paint("M56 30q4-13 16-15",null,3,"#fff5b5");
+        paint("M41 85 72 37 97 85Z","#29cbb4",4);
+        paint("M60 56 72 37 83 58 74 54 69 60Z","#eaffff",3);
+        paint("M3 85 38 20 78 85Z","#47bfff",4);
+        paint("M38 20 78 85H54Z","#3577cd");
+        paint("M21 52 38 20 58 53 44 47 36 57 29 48Z","#fff",3);
+        paint("M3 85 38 20 78 85Z",null,4);
+        paint("M6 87Q27 70 47 79T94 81V90H6Z","#72de81",4);
+      })]
+    ]);
     function add(parent,text,x,y){
       const id=String(++demo.nextId),side=x>0?"right":"left";
       const n={...structuredClone(base),text,id,isRoot:false,manual:true,x,y,parentId:parent.id,addSide:side};
@@ -33,7 +76,8 @@ function demoInit(){
       moved=false;
       const n=[...nodes.values()].find(n=>n.el.contains(e.target));
       if(!n || n.isRoot)return;
-      n.el.setPointerCapture(e.pointerId);
+      // Keep the original click target so tapping a picture opens the viewer.
+      (e.target.closest("img") || n.el).setPointerCapture(e.pointerId);
       n.el.style.cursor="grabbing";
       const group=Array.from(subtreeIds(n.id),id=>({node:nodes.get(id),x:0,y:0,...offsets.get(id)}));
       drag={id:e.pointerId,el:n.el,x:e.clientX,y:e.clientY,group};
@@ -73,6 +117,10 @@ function demoInit(){
         coords.forEach(([x,y],j)=>Object.assign(demo.nodeList[1+3*i+j],{x:s*x,y:v*y}));
       });
       for(const n of demo.nodeList)n.collapsed=keepFolds && !!nodes.get(n.id)?.collapsed;
+      for(const n of demo.nodeList){
+        const picture=pictures.get(n.text);
+        if(picture)n.image=key==="subway" ? null : {...picture,bare:key==="atoms"};
+      }
       demo.theme=key;
       if(key==="subway") demo.background="#000000";else delete demo.background;
       validateDocument(demo);
@@ -81,6 +129,18 @@ function demoInit(){
         if(n.isRoot)continue;
         n.el.style.cursor="grab";
         n.el.style.touchAction="none";
+        const image=n.el.querySelector("img");
+        if(image){
+          if(n.image.bare){
+            n.el.style.color="var(--glow-text,#f4ffff)";
+            n.el.style.fontWeight="600";
+            image.style.filter="drop-shadow(0 0 5px #64dbff55)";
+          }
+          image.tabIndex=0;
+          image.setAttribute("role","button");
+          image.setAttribute("aria-label","Enlarge "+n.image.name);
+          image.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();image.click()}};
+        }
         if(!n.children.length)continue;
         n.el.setAttribute("role","button");n.el.tabIndex=0;
         n.el.setAttribute("aria-expanded",String(!n.collapsed));
