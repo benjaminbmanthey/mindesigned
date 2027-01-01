@@ -73,7 +73,7 @@ function demoInit(){
       });
       for(const n of demo.nodeList) n.collapsed=false;
       demo.theme=key;
-      if(key==="clarity") demo.background="#000000";else delete demo.background;
+      if(key==="subway") demo.background="#000000";else delete demo.background;
       validateDocument(demo);
       installDocument(demo);
       for(const n of nodes.values()){
@@ -97,7 +97,7 @@ function demoInit(){
     for(const type of ["pointerdown","pointerup","pointermove","dblclick","contextmenu","wheel"]){
       window.addEventListener(type,e=>{e.stopImmediatePropagation();if(type==="contextmenu") e.preventDefault()},true);
     }
-    window.addEventListener("message",e=>{if(e.source===parent && ["clarity","cartoon","atoms"].includes(e.data))showDemo(e.data)});
+    window.addEventListener("message",e=>{if(e.source===parent && ["subway","cartoon","atoms"].includes(e.data))showDemo(e.data)});
     window.addEventListener("resize",()=>requestAnimationFrame(()=>showDemo(demo.theme)));
     showDemo("atoms");
 }

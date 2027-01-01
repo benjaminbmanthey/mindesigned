@@ -26,9 +26,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await leaf.waitFor({state:'hidden'});
   await work.tap();
   await leaf.waitFor();
-  for(const style of ['Cartoon','Wave','Glow']){
+  for(const style of ['Cartoon','Subway','Glow']){
     await p.getByRole('button',{name:style}).click();
     await work.waitFor();
+    if(style==='Subway'){
+      await f.locator('.station').first().waitFor();
+      assert.equal(await f.locator('.station').count(),13);
+    }
     assert.equal(await n.count(),13);
   }
   await p.locator('.motion').click();

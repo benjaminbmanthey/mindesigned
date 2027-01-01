@@ -56,7 +56,7 @@ footer{padding:14px 0;font-size:12px}.motion{gap:6px}.hint{display:none}footer .
 <figure aria-label="Interactive weekend away mind map">
 <iframe title="Interactive sample mind map" sandbox="allow-scripts" scrolling="no"></iframe>
 <div class="switch" role="group" aria-label="Preview a map theme">
-<button aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M2 12C8 -5 14 29 22 12M2 18C8 1 14 35 22 18" transform="translate(0 -3)"/></svg>Wave</button>
+<button aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h4l7-10h3"/><circle cx="3" cy="17" r="2"/><circle cx="21" cy="7" r="2"/></svg>Subway</button>
 <button aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M4 5Q6 1 19 4Q23 5 21 16L12 17L6 21L7 16Q0 17 4 5Z"/></svg>Cartoon</button>
 <button aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4L19 8V16L12 20L5 16V8Z M12 0V3 M12 21V24 M1 5L4 7 M20 17L23 19 M1 19L4 17 M20 7L23 5"/></svg>Glow</button>
 </div></figure></main>
@@ -68,7 +68,7 @@ footer{padding:14px 0;font-size:12px}.motion{gap:6px}.hint{display:none}footer .
 <a class="enter" href="/app/">Open editor ↗</a></dialog>
 <script>
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
-const themes=["clarity","cartoon","atoms"],frameMap=$("iframe");
+const themes=["subway","cartoon","atoms"],frameMap=$("iframe");
 frameMap.srcdoc=new TextDecoder().decode(Uint8Array.from(atob("EDITORBASE"),c=>c.charCodeAt(0)));
 frameMap.onload=()=>frameMap.contentWindow.postMessage($("figure").dataset.theme,"*");
 const menu=all(".switch button");
