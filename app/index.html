@@ -706,7 +706,20 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 #textTools.fan #textMore{width:100%}
 #textTools.fan #fontPanel{padding:2px}
 #textTools.fan #fontList{height:min(160px,20vh,var(--list-room,160px))}
-#textTools.fan #linkURL{width:min(170px,48vw)}
+#textTools.fan #insertPanel:has(#linkRow:not([hidden])){border-radius:14px}
+#textTools.fan #insertPanel:has(#linkRow:not([hidden])) .insertArc{display:none}
+#textTools.fan #linkRow .row{flex-wrap:nowrap;gap:4px}
+#textTools.fan #linkURL{flex:1;min-width:0;max-width:none;font-size:14px}
+#textTools.fan #linkRow button{flex:none;font-size:13px;padding:8px 6px;min-height:36px}
+#textTools.fan #linkRow small{display:block;text-align:center;font:12px/1.4 system-ui;margin:4px 0}
+#linkMatches{max-height:min(120px,18vh);overflow:auto}
+#textTools.fan #linkMatches button{display:block;width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#linkedFile{width:min(600px,86vw);overflow-wrap:anywhere}
+#linkedFile pre{white-space:pre-wrap;max-height:55vh;overflow:auto;text-align:left}
+#linkedFile img,#linkedFile video{max-width:100%;max-height:55vh}
+#linkedFile iframe{width:100%;height:55vh;border:none}
+#linkedFile a{color:inherit}
+#linkedFile section{text-align:center}
 #textTools.fan #insertPanel{min-width:245px}
 .fan .options button:focus-visible,.fan .categories button:focus-visible{outline:2px solid currentColor;outline-offset:1px}
 
@@ -1159,13 +1172,23 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
     <div id="linkRow" hidden>
       <div class="row">
-        <input type="url" id="linkURL" placeholder="https://…" aria-label="Web address">
+        <input type="text" id="linkURL" placeholder="URL or linked file…" aria-label="Web address or linked file" autocomplete="off" spellcheck="false">
+        <button id="browseLink" title="Browse files on this device">Browse…</button>
         <button id="addLink">Apply</button>
       </div>
+      <div id="linkMatches"></div>
+      <small id="linkHint">Search linked files or browse this device.</small>
     </div>
     <small id="insertStatus" role="status"></small>
   </div>
 </div>
+<dialog id="linkedFile" class="accessPanel" aria-labelledby="linkedName">
+  <form method="dialog"><button class="close" aria-label="Close linked file">×</button></form>
+  <h2 id="linkedName"></h2>
+  <p id="linkedNote" role="status"></p>
+  <section id="linkedPreview"></section>
+  <div><button id="locateFile">Locate file…</button><a id="fileCopy" hidden>Download a copy</a></div>
+</dialog>
 <dialog id="modelViewer" aria-label="3D model">
   <header><h2></h2><button data-orbit="close" aria-label="Close model" autofocus>×</button></header>
   <canvas aria-label="Rotate model with drag or arrow keys" tabindex="0"></canvas>
@@ -2214,7 +2237,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
           if(key==="script") check(["sup","sub"].includes(v));
           if(key==="size") check(/^\d+(\.\d+)?px$/.test(v) && numberIn(parseFloat(v),0,100000));
           if(key==="face") check(validFace(v));
-          if(key==="href") check(v && webAddress(v)===v);
+          if(key==="href") check(v && linkAddress(v)===v);
           if(key==="color") check(hex(v) || (/^rgba?\([\d., %]+\)$/.test(v) && CSS.supports("color",v)));
         }
       }
@@ -3473,7 +3496,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       if(e.key==="Escape") endWidth(null);
       return;
     }
-    if(plan.open || stage.open || lockBusy || lockDialog.open || share.open || modelDialog.open || cloud.open || account.open || fileDialog.open || !ready || document.querySelector(".clipPlayer[popover]")) return;
+    if(plan.open || stage.open || lockBusy || lockDialog.open || share.open || modelDialog.open || linkedFile.open || cloud.open || account.open || fileDialog.open || !ready || document.querySelector(".clipPlayer[popover]")) return;
     if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="s" && !e.altKey){
       e.preventDefault();
       if(e.repeat || viewer.open || deleteDialog.open || drag || pendingDrag) return;
@@ -5502,7 +5525,11 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   }
   function showPanel(panel){
     closeFonts();
-    if(panel!==insertPanel) linkRow.hidden=true;
+    if(panel!==insertPanel){
+      linkRow.hidden=true;
+      chosenFile=null;
+      linkMatches.replaceChildren();
+    }
     if(panel?.id==="branchPanel"){
       panel.prepend(collection);
       collection.open=true;
@@ -5511,28 +5538,199 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     revealGroup(tools,panel);
     placeTools();
   }
+  // The map holds a filename and random reference only. File permissions live
+  // in this browser and are used only when the visitor opens a link.
+  const localFiles=new Map();
+  const linkedFile=document.getElementById("linkedFile");
+  const fileNote=document.getElementById("linkedNote");
+  const filePreview=document.getElementById("linkedPreview");
+  const fileCopy=document.getElementById("fileCopy");
+  const linkHint=document.getElementById("linkHint");
+  const linkMatches=document.getElementById("linkMatches");
+  let chosenFile=null, viewingFile=null;
+  function fileReference(href){
+    const match=/^#local-file\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})\/([^/]+)$/.exec(href);
+    if(!match)return null;
+    try{
+      const name=decodeURIComponent(match[2]);
+      if(!name || name.length>512 || /[\\/\u0000-\u001f]/.test(name) || encodeURIComponent(name)!==match[2])return null;
+      return {name,href};
+    }catch{return null;}
+  }
+  function linkAddress(value){
+    return fileReference(value) ? value : webAddress(value);
+  }
+  async function pickLocalFile(){
+    if(window.showOpenFilePicker){
+      try{
+        const [handle]=await window.showOpenFilePicker({multiple:false});
+        return handle;
+      }catch(error){
+        if(error.name==="AbortError")return;
+        if(error.name!=="SecurityError")throw error;
+      }
+    }
+    // A standard picker gives only a session snapshot. Never store that
+    // snapshot in IndexedDB or include it in a download or cloud save.
+    return new Promise(resolve=>{
+      const input=document.createElement("input");
+      input.type="file";
+      input.onchange=()=>resolve(input.files[0]);
+      input.oncancel=()=>resolve();
+      input.click();
+    });
+  }
+  function rememberLocalFile(ref,source){
+    localFiles.set(ref.href,source);
+    if(!db || source instanceof File)return;
+    try{
+      const tx=db.transaction("maps","readwrite");
+      tx.objectStore("maps").put(source,ref.href);
+    }catch{} // Keeping the handle for this tab is enough if storage is unavailable.
+  }
+  function chooseLinkFile(ref,source){
+    chosenFile={...ref,source};
+    linkURL.value=ref.name;
+    linkMatches.replaceChildren();
+    statusText.textContent="";
+    linkHint.textContent="Only the filename and link are saved. The file stays on this device.";
+    placeTools();
+  }
+  async function browseLink(){
+    const session=editing;
+    try{
+      const source=await pickLocalFile();
+      if(!source || session!==editing || linkRow.hidden)return;
+      const href="#local-file/"+crypto.randomUUID()+"/"+encodeURIComponent(source.name);
+      const ref=fileReference(href);
+      if(!ref)throw Error();
+      chooseLinkFile(ref,source);
+    }catch{
+      if(session===editing){statusText.textContent="Could not select that file. Try again.";placeTools()}
+    }
+  }
+  function searchLinkFiles(){
+    chosenFile=null;
+    linkMatches.replaceChildren();
+    statusText.textContent="";
+    const query=linkURL.value.trim().toLowerCase();
+    linkHint.textContent="Search linked files or browse this device.";
+    if(query && !webAddress(query)){
+      const seen=new Set();
+      for(const n of nodes.values()){
+        for(const {style} of n.marks || []){
+          if(!style.href || seen.has(style.href))continue;
+          const ref=fileReference(style.href);
+          if(!ref || !ref.name.toLowerCase().includes(query))continue;
+          seen.add(ref.href);
+          const button=document.createElement("button");
+          button.textContent=ref.name+" · "+n.text.slice(0,48);
+          button.onclick=e=>{e.stopPropagation();chooseLinkFile(ref)};
+          linkMatches.append(button);
+        }
+      }
+      linkHint.textContent=seen.size ? "Files linked in this map" : "No linked files found. Browse this device.";
+    }
+    placeTools();
+  }
+  linkURL.addEventListener("input",searchLinkFiles);
+
+  function clearFilePreview(){
+    filePreview.replaceChildren();
+    if(fileCopy.hasAttribute("href"))URL.revokeObjectURL(fileCopy.href);
+    fileCopy.removeAttribute("href");
+    fileCopy.hidden=true;
+  }
+  linkedFile.addEventListener("close",()=>{
+    viewingFile=null;
+    clearFilePreview();
+  });
+  async function openLinkedFile(ref,source){
+    const request={ref};
+    viewingFile=request;
+    clearFilePreview();
+    document.getElementById("linkedName").textContent=ref.name;
+    fileNote.textContent="Opening local file…";
+    if(!linkedFile.open)linkedFile.showModal();
+    try{
+      source??=localFiles.get(ref.href) || (db && await readRecord(ref.href));
+      if(viewingFile!==request)return;
+      if(!source || source.name!==ref.name)throw Error();
+      if(source.requestPermission && await source.requestPermission({mode:"read"})!=="granted")throw Error();
+      const file=source instanceof File ? source : await source.getFile();
+      if(viewingFile!==request || !linkedFile.open)return;
+      rememberLocalFile(ref,source);
+      // Never navigate to active local content such as HTML or SVG.
+      const type=file.type;
+      const tag=imageTypes.includes(type) || type==="image/gif" ? "img" :
+        videoTypes.includes(type) ? "video" : type==="application/pdf" ? "iframe" :
+        ["text/plain","text/csv","application/json","text/markdown"].includes(type) ? "pre" : "";
+      fileCopy.href=URL.createObjectURL(!tag || tag==="pre" ? file.slice(0,file.size,"application/octet-stream") : file);
+      fileCopy.download=file.name;
+      fileCopy.hidden=false;
+      fileNote.textContent=tag ? "" : "No browser preview. Download a copy to open in its usual app.";
+      if(source instanceof File)fileNote.textContent+=" Use Locate file to refresh this browser’s copy.";
+      if(!tag)return;
+      const preview=document.createElement(tag);
+      if(tag==="pre"){
+        preview.textContent=await file.slice(0,512*1024).text();
+        if(viewingFile!==request)return;
+        if(file.size>512*1024)fileNote.textContent="Showing the first 512 KB.";
+      }else{
+        preview.title=file.name;
+        if(tag==="video")preview.controls=true;
+        if(tag==="img")preview.alt=file.name;
+        preview.src=fileCopy.href;
+      }
+      filePreview.append(preview);
+    }catch{
+      if(viewingFile===request)fileNote.textContent="Locate this file on your device to reopen it. The map doesn’t contain a copy.";
+    }
+  }
+  document.getElementById("locateFile").onclick=async()=>{
+    const request=viewingFile;
+    if(!request)return;
+    try{
+      const source=await pickLocalFile();
+      if(!source || request!==viewingFile)return;
+      if(source.name!==request.ref.name){
+        fileNote.textContent="Select "+request.ref.name+" or change the hyperlink to use a different file.";
+        return;
+      }
+      openLinkedFile(request.ref,source);
+    }catch{if(viewingFile===request)fileNote.textContent="Could not access that file. Try again."}
+  };
   function showLink(){
     rememberRange();
-    showPanel(insertPanel);
     linkRow.hidden=false;
+    showPanel(insertPanel);
     statusText.textContent="";
     const start=editing.range?.startContainer;
     const el=start?.nodeType===1 ? start : start?.parentElement;
-    linkURL.value=el?.closest("a")?.href || editing.field.querySelector("a:only-child")?.href || "";
+    const current=el?.closest("a") || editing.field.querySelector("a:only-child");
+    const href=current?.getAttribute("href") || "";
+    chosenFile=fileReference(href);
+    linkMatches.replaceChildren();
+    linkURL.value=chosenFile?.name || href;
+    linkHint.textContent=chosenFile ? "Local file · Browse to replace" : "Search linked files or browse this device.";
     placeTools();
     linkURL.focus({preventScroll:true});
     linkURL.select();
   }
   function applyLink(){
-    const url=webAddress(linkURL.value.trim());
+    if(!chosenFile && linkMatches.childElementCount===1)linkMatches.firstElementChild.click();
+    const url=chosenFile?.href || webAddress(linkURL.value.trim());
     if(!url){
-      statusText.textContent="Enter a full http:// or https:// address.";
+      statusText.textContent="Choose a file or enter a full http:// or https:// address.";
       placeTools();
       return;
     }
+    if(chosenFile?.source)rememberLocalFile(chosenFile,chosenFile.source);
     focusDraft();
+    if(!editing.field.textContent.trim())document.execCommand("insertText",false,chosenFile?.name || url);
     selectIfEmpty();
     format("createLink",url);
+    chosenFile=null;
     linkRow.hidden=true;
     statusText.textContent="";
     showPanel(null);
@@ -6120,7 +6318,10 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
         if(rule.textDecorationLine.includes("line-through")) style.strike=true;
         if(p.matches("sup,sub")) style.script=p.localName;
         if(!style.size && p.style.fontSize) style.size=p.style.fontSize;
-        if(p.matches("a[href]") && webAddress(p.href)) style.href=webAddress(p.href);
+        if(p.matches("a[href]")){
+          const href=linkAddress(p.getAttribute("href"));
+          if(href)style.href=href;
+        }
         if(p.matches("font[color]") || p.style.color) style.color=css.color;
       }
       const face=currentFace(el);
@@ -6187,10 +6388,12 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
         parent.appendChild(el);
         parent=el;
       }
-      if(style.href && webAddress(style.href)){
+      if(style.href && linkAddress(style.href)){
         wrap("a");
         parent.href=style.href;
-        parent.target="_blank";
+        const ref=fileReference(style.href);
+        if(ref)parent.title="Local file · "+ref.name;
+        else parent.target="_blank";
         parent.rel="noopener noreferrer";
         parent.draggable=false;
       }
@@ -6370,6 +6573,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       placeTools();
     }
     else if(button.id==="pickLink") showLink();
+    else if(button.id==="browseLink") browseLink();
     else if(button.id==="addLink") applyLink();
     else if(button.id==="applySize") applyPixels();
     else{
@@ -6410,6 +6614,9 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
 
     function finish(save){
       if(editing?.field!==field) return;
+      chosenFile=null;
+      linkMatches.replaceChildren();
+      linkURL.value="";
       const draft=save ? readLabel(field) : null;
       if(draft){
         draft.image=editing.image;
@@ -6702,7 +6909,13 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       if(e.button===2 && !pressStart) startRename(node);
     });
     node.el.addEventListener("click",e=>{
-      if(e.target.closest("a") && (editing || e.detail>1 || suppressClick)) e.preventDefault();
+      const anchor=e.target.closest("a");
+      if(anchor){
+        const ref=fileReference(anchor.getAttribute("href"));
+        const blocked=editing || e.detail>1 || suppressClick;
+        if(ref || blocked)e.preventDefault();
+        if(ref && !blocked)openLinkedFile(ref);
+      }
       if(e.target.matches("img") && node.image && !editing && !suppressClick && !viewer.open){
         if(isModel(node.image)){openModel(node.image);return;}
         largeImage.src=node.image.src;
@@ -7009,6 +7222,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
 
   function layoutArc(panel,down,anchor,ink,weight,tilt=0){
     const {arc,buttons,caption,path}=arcs.get(panel);
+    if(panel===insertPanel && !linkRow.hidden)return;
     const items=buttons.filter(b=>!b.closest("[hidden]"));
     const mid=arc.clientWidth/2;
     const size=Math.min(44,Math.floor((mid*2-12)/7.75));

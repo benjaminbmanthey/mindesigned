@@ -119,6 +119,14 @@ Run `node tests/semantic-preview.mjs` and open http://127.0.0.1:8804/presentatio
 
 Custom sequences use file version 4 with an optional `tour` array of unique existing topic IDs. Only IDs are stored, with no duplicate text or media. Maps without custom sequences keep the previous export format. Refresh older editor tabs before opening version 4 files. The sample is temporary. Test with `node tests/presentation.cjs http://127.0.0.1:8804/`. To produce an offline sample run `node tests/semantic-preview.mjs Presentation.html --presentation`.
 
+## Linking a file on this device
+
+Edit a node and use Ctrl+K (Cmd+K on Mac) or **Insert → Hyperlink**. Enter a web address, search by filename among files already linked in this map, or choose **Browse** to navigate your device. Choose **Apply**. The link uses the selected words, the whole label if nothing is selected, or the filename for an empty node.
+
+A local link stores a random identifier and the filename in the map, including shared maps. It contains no folder path, file contents or access permission. The browser can remember a read-only file handle locally. Other devices, expired permissions and browsers without persistent handles may require **Locate file**. Standard file pickers provide a temporary snapshot. Use Locate file to refresh it. Replacing the link via Browse supports renamed files.
+
+Local references use `#local-file/<uuid>/<encoded filename>` in the existing text mark. Older editors that only validate web URLs cannot import these links. Run `node tests/file-links.cjs http://127.0.0.1:8832/app/` against the local preview.
+
 ## Semantic zoom preview
 
 Run `node tests/semantic-preview.mjs` and open http://127.0.0.1:8804/ for the 45-topic story map. The four camera presets are sample controls only. The editor at /app/ starts with semantic zoom off. Long-press empty space. The pencil or eye and its label show the current mode. Tap **Edit mode** to enter **View mode**, where the **Semantic zoom** switch appears. Tap **View mode** to return to editing. Editing suspends semantic zoom and returning to View restores the session preference. Deselect first to zoom the map with the wheel, or pinch on touch screens.
