@@ -55,12 +55,14 @@ const assert=require('node:assert/strict');
     await menu();await click('#themeButton');await click('#themeCollection summary');
     for(const key of ['branching','mudmap','atoms','timeline','cartoon','subway','structure','clarity']){
       await click('[data-theme='+key+']');
+      // Loading the handwriting font replaces the first set of arrows.
+      if(key==='mudmap') await p.evaluate(()=>document.fonts.ready.then(()=>true));
       await count(key==='mudmap' ? 7 : 6);
       assert.ok(await arrows.evaluateAll(items=>items.every(a=>a.getBBox().width>0 && a.getBBox().height>0)));
       assert.equal(await at('#links .arrowHead ~ path').count(),0);
       if(process.env.MAP_SHOTS) await p.screenshot({path:process.env.MAP_SHOTS+'/arrow-'+key+'.png',clip:{x:290,y:190,width:910,height:380}});
     }
-    await click('#toggleMode');await p.keyboard.press('Escape');await count(6);
+    await click('#controlButton');await click('#toggleMode');await p.keyboard.press('Escape');await count(6);
     await node(1).dblclick();await count(2);
     assert.deepEqual(errors,[]);
     assert.equal(await at('#errorBanner').isVisible(),false);

@@ -53,7 +53,7 @@ footer{padding:14px 0;font-size:12px}.motion{gap:6px}.hint{display:none}footer .
 <p style="text-wrap:balance">Map your thoughts, manage your world, expand knowledge and share what you know</p>
 <a class="enter" href="/app/">Start mapping <svg viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 10H24M16 2l8 8-8 8"/></svg></a>
 <small class="sub">No sign-in needed to start.</small></article>
-<figure aria-label="Interactive mind maps for everyday life, learning and planning a trip">
+<figure aria-label="Interactive mind maps for mind mapping uses, everyday life and personal goals">
 <iframe title="Interactive sample mind map" sandbox="allow-scripts" scrolling="no"></iframe>
 <div class="switch" role="group" aria-label="Choose an example and style">
 <button aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h4l7-10h3"/><circle cx="3" cy="17" r="2"/><circle cx="21" cy="7" r="2"/></svg>Subway</button>
@@ -86,7 +86,7 @@ window.addEventListener("message",e=>{
   if(e.data==="map-manual"){paused=true;motion()}
   else if(!paused && themes.includes(e.data))switchTheme(themes.indexOf(e.data));
 });
-switchTheme(2);
+switchTheme(0);
 all('.guide').forEach(b=>b.onclick=()=>$('dialog').showModal());
 let paused=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const img=$('#gif'),frame=$('canvas');

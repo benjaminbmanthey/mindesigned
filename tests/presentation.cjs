@@ -10,7 +10,7 @@ const assert=require('node:assert/strict');
   p.on('pageerror',e=>errors.push(e.message));
   const at=s=>p.locator(s),click=s=>at(s).click(),key=k=>p.keyboard.press(k);
   const menu=()=>p.mouse.click(28,32,{delay:620});
-  const open=async()=>{await menu();await click('#themeButton');await click('#themeCollection summary');await click('#presentationButton')};
+  const open=async()=>{await menu();await click('#controlButton');await click('#presentationButton')};
   const url=process.argv[2]||'http://127.0.0.1:8804/';
   await p.goto(url+'presentation/');
   const stops=at('#tourStops>div');

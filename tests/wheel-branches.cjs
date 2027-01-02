@@ -69,7 +69,7 @@ const assert=require('node:assert/strict');
     assert.equal(await camera(),initial);
     async function mode(){
       await p.mouse.click(20,20,{delay:620});
-      await p.click('#toggleMode');
+      await p.click('#controlButton');await p.click('#toggleMode');
       await p.keyboard.press('Escape');
     }
     await mode();

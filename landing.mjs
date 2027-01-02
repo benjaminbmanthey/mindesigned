@@ -1,23 +1,27 @@
 import {readFileSync} from 'node:fs';
 
 function demoInit(){
-    const demo=blankDocument(),root=demo.nodeList[0],base=structuredClone(root);
+    let demo,root;
+    const base=blankDocument().nodeList[0];
     const examples={
       atoms:{title:"My Mind",branches:[
         ["Work","Deep focus","Mentoring"],["Home","Family","Routines"],
         ["Play","Hiking","Guitar"],["Money","Savings","Investing"]
       ]},
-      subway:{title:"Applications",branches:[
-        ["Self-paced learning","Flashcards","Video lessons"],["Writing","Plot ideas","Chapters"],
-        ["Research","Sources","Findings"],["Planning","Tasks","Deadlines"]
+      subway:{title:"Use cases",branches:[
+        [["Idea generation",178,-116]],
+        [["Story development",170,94]],
+        [["Self-paced learning",-132,121],["Flashcards",-342,185],["Visuals / video",-126,258],["Library / collections",108,254]],
+        [["Task management",-194,-90],["Tiered lists / Gantt charts",-402,-189],["Timeline",-351,-31]]
       ]},
-      cartoon:{title:"Weekend away",branches:[
-        ["Road trip","Playlist","Fuel"],["Stay","Cabin","Check-in"],
-        ["Activities","Hiking","Kayaking"],["Food","Groceries","Picnic"]
+      cartoon:{title:"Life stuff",branches:[
+        [["Work",205,80],["Projects",378,16],["Priority list",357,137],["Research",243,212]],
+        [["Play",-108,181],["Travel planning",-39,282]],
+        [["Home",-248,-18],["Kids' routines",-401,-74],["Reno projects",-313,80]],
+        [["Money",152,-137],["Invest",323,-168],["Budget",344,-83]]
       ]}
     };
-    // Draw the two sample PNGs once. They use the editor's ordinary image
-    // attachment and viewer, including when styles change during playback.
+    // Small, locally drawn attachments use the editor's normal image viewer.
     function picture(name,draw){
       const canvas=document.createElement("canvas");
       canvas.width=canvas.height=512;
@@ -33,6 +37,15 @@ function demoInit(){
       return {name,width:54,height:54,bare:false,src:parseImage(canvas.toDataURL())};
     }
     const pictures=new Map([
+      ["Idea generation",picture("Light bulb",paint=>{
+        paint("M39 72C39 56 20 58 20 34a30 30 0 0 1 60 0C80 58 61 56 61 72Z","#ffd437",5);
+        paint("M39 81H61M44 91H56M50 68V46L39 35M50 46L61 35",null,5);
+        paint("M31 33Q32 21 44 17",null,5,"white");
+      })],
+      ["Visuals / video",picture("Play video",paint=>{
+        paint("M16 18H84Q96 18 96 30V70Q96 82 84 82H16Q4 82 4 70V30Q4 18 16 18Z","#ff5572",5);
+        paint("M41 32L70 50L41 68Z","white",4);
+      })],
       ["Deep focus",picture("Coral headphones",paint=>{
         const band="M12 61V46a38 38 0 0 1 76 0v15";
         paint(band,null,14);
@@ -67,18 +80,13 @@ function demoInit(){
       demo.edgeList.push({parent:parent.id,child:id,side,line:{}});
       return n;
     }
-    examples.atoms.branches.forEach(([title,a,b],i)=>{
-      const s=[-1,1,1,-1][i],v=i<2?-1:1;
-      const child=add(root,title,s*191,v*98);
-      add(child,a,s*357,v*150);
-      add(child,b,s*357,v*46);
-    });
     setEditMode(false);
     function fit(){
       const boxes=[...nodes.values()].filter(visible).map(n=>({...measure(n),...projected(n)}));
-      const width=Math.max(...boxes.map(n=>Math.abs(n.x)+n.w/2))+23;
-      const height=Math.max(...boxes.map(n=>Math.abs(n.y)+n.h/2))+31;
-      scale=Math.min(innerWidth/(2*width),innerHeight/(2*height));panX=panY=0;applyTransform();
+      const l=Math.min(...boxes.map(n=>n.x-n.w/2)),r=Math.max(...boxes.map(n=>n.x+n.w/2));
+      const t=Math.min(...boxes.map(n=>n.y-n.h/2)),b=Math.max(...boxes.map(n=>n.y+n.h/2));
+      scale=Math.min(innerWidth/(r-l+54),innerHeight/(b-t+62));
+      panX=-(l+r)*scale/2;panY=-(t+b)*scale/2;applyTransform();
     }
     const positions=new Map(Object.keys(examples).map(key=>[key,new Map()]));
     let offsets;
@@ -125,20 +133,35 @@ function demoInit(){
       drag=null;
       const slim=innerWidth/innerHeight<1.3;
       const {title,branches}=examples[key];
+      demo=blankDocument();
+      root=demo.nodeList[0];
       root.text=title;
       offsets=positions.get(key);
-      branches.forEach((labels,i)=>{
+      branches.forEach((items,i)=>{
         const s=[-1,1,1,-1][i],v=i<2?-1:1;
         const coords=slim ? [[134,115],[215,229],[71,229]] : [[191,98],[357,150],[357,46]];
-        coords.forEach(([x,y],j)=>Object.assign(demo.nodeList[1+3*i+j],{text:labels[j],x:s*x,y:v*y}));
+        let child;
+        items.forEach((item,j)=>{
+          const [text,x,y]=key==="atoms" ? [item,s*coords[j][0],v*coords[j][1]] : item;
+          const n=add(j ? child : root,text,x,slim && key!=="atoms" ? y*1.32 : y);
+          if(!j)child=n;
+          if(key==="cartoon"){
+            n.sizeScale=j ? (slim ? 1.08 : .9) : 1.16;
+            demo.edgeList.at(-1).line.colour=["#ff9a04","#00b8e6","#ff418e","#ffda24"][i];
+          }
+          if(key==="subway")n.sizeScale=slim ? 1.42 : 1.12;
+        });
       });
+      if(key==="cartoon")root.sizeScale=1.62;
+      if(key==="subway")root.sizeScale=1.55;
       for(const n of demo.nodeList)n.collapsed=keepFolds && !!nodes.get(n.id)?.collapsed;
       for(const n of demo.nodeList){
-        const picture=pictures.get(n.text==="Playlist" ? "Deep focus" : n.text);
+        const picture=pictures.get(n.text==="Kids' routines" ? "Deep focus" : n.text==="Travel planning" ? "Hiking" : n.text);
         n.image=picture ? {...picture,bare:key==="atoms"} : null;
+        if(n.image && key!=="atoms")n.image.width=n.image.height=34;
       }
       demo.theme=key;
-      if(key==="subway") demo.background="#000000";else delete demo.background;
+      if(key==="subway")demo.background="#e1e3e5";
       validateDocument(demo);
       installDocument(demo);
       for(const n of nodes.values()){
@@ -176,7 +199,7 @@ function demoInit(){
     }
     // The sandbox owns playback. Cancelling reveals the full existing DOM,
     // so even a pointerdown halfway through a stroke can start a real drag.
-    const styles=["atoms","subway","cartoon"];
+    const styles=["subway","cartoon","atoms"];
     const reduced=matchMedia("(prefers-reduced-motion: reduce)");
     let playing=false;
     const effects=new Set();
@@ -202,12 +225,12 @@ function demoInit(){
       parent.postMessage(key,"*");
       animate(viewport,{opacity:[0,1]},0,560,"ease-in-out");
       animate(nodes.get(root.id).el,{opacity:[0,1],scale:[.86,1]},80,540);
-      // Grow one main idea, then its two details, clockwise from Work.
+      // Topics are stored in branch order, with parents before their details.
       for(const [i,entry] of demo.nodeList.slice(1).entries()){
         const n=nodes.get(entry.id);
-        const start=510+Math.floor(i/3)*1520+[0,555,935][i%3];
+        const start=510+i*5450/(demo.nodeList.length-2);
         const line=document.getElementById("edge-"+n.id);
-        const duration=i%3===0 ? 460 : 370;
+        const duration=n.parentId===root.id ? 460 : 370;
         if(line){
           const length=(line.getTotalLength()+2)+"px";
           animate(line,{strokeDasharray:["0px "+length,length+" "+length],opacity:[0,1,1]},start,duration,"ease-in-out");

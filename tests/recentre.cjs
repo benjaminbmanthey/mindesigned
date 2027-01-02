@@ -13,7 +13,7 @@ const assert=require('node:assert/strict');
     const zoom=()=>page.locator('#world').evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).a);
     const fit=async()=>{
       await page.mouse.click(12,12,{delay:600});
-      await page.locator('#recenter').click();
+      await page.click('#controlButton');await page.locator('#recenter').click();
       assert.ok(await page.locator('#mapTools').isVisible());
       await page.keyboard.press('Escape');
       const bounds=await page.locator('.node:visible,#links path').evaluateAll(els=>{

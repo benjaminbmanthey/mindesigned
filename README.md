@@ -1,4 +1,11 @@
 # mindesigned
+
+## Local menu and spacing preview
+
+Run `node tests/semantic-preview.mjs` and use the local address it prints. Open `/menus/?layout` for the crowded Subway example or `/menus/?layout&cartoon` for the same topics in Cartoon. Hold the canvas, choose **Design → Style**, then hover or focus a thumbnail to preview it. The **Control** branch contains the current mode, Recentre, Presentation and Help. View mode also offers Semantic zoom.
+
+Cartoon separates visible topics temporarily. Switching back restores the original coordinates unless you have moved topics yourself. Test with `node tests/branch-menu.cjs http://127.0.0.1:8837/` using the running server's port.
+
 ## Sharing and branch passwords · local preview
 
 Run `node tests/account-sandbox.mjs --preview` from the checkout and open http://localhost:8792/app/ in separate browser profiles. Test with disposable accounts and maps. Restarting this server clears the test accounts and cloud database. Browser recovery and passkeys may remain on the device.
@@ -37,7 +44,7 @@ Choose **Design → Style → Mud Map** to arrange branches around a handwritten
 
 Serve `assets/PatrickHand-Regular.ttf` alongside the editor. The bundled Patrick Hand typeface is licensed under the SIL Open Font License in `assets/PatrickHand-OFL.txt`. Run `node tests/mudmap.cjs` to check the sample layout, folding and file compatibility.
 
-Run `node tests/landing-preview.mjs` for the landing page at http://127.0.0.1:8798/ and local editor at /app/. The sample cycles through everyday life in Glow, mind map applications in Subway and a weekend away in Cartoon. A click, tap, drag, keyboard focus or style choice gives control to the visitor. Drag a topic to move its branch a short distance, or tap to fold it. Select the headphones or mountain illustration in Glow or Cartoon to open the image viewer. Play animation restarts the loop. Reduced motion starts with the complete map. Run `node tests/landing.cjs http://127.0.0.1:8798/` to check playback and interaction. Older Presentation maps still render in the editor. The preview runs the same editor code with a sample map and no storage in a sandboxed frame. Restart it after editor changes. Run `node build.mjs` to build the same sandboxed sample into `dist/index.html` for production.
+Run `node tests/landing-preview.mjs` for the landing page at http://127.0.0.1:8798/ and local editor at /app/. The sample cycles through mind map uses in Subway, everyday life in Cartoon and personal goals in Glow. A click, tap, drag, keyboard focus or style choice gives control to the visitor. Drag a topic to move its branch a short distance, or tap to fold it. Select an illustration in any style to open the image viewer. Play animation restarts the loop. Reduced motion starts with the complete map. Run `node tests/landing.cjs http://127.0.0.1:8798/` to check playback and interaction. Older Presentation maps still render in the editor. The preview runs the same editor code with a sample map and no storage in a sandboxed frame. Restart it after editor changes. Run `node build.mjs` to build the same sandboxed sample into `dist/index.html` for production.
 
 ## Glow and saved views
 

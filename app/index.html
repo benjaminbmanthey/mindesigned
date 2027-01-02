@@ -696,12 +696,7 @@ path.spine{fill:none;stroke:var(--hit-ink,transparent);stroke-width:var(--hit-wi
 :is(#shapeTools,#lineTools,#mapTools).fan > .options:not([hidden]){
   display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px
 }
-#mapTools.fan > #fileActions:not([hidden]){
-  display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr))
-}
-#mapTools.fan #fileActions button{padding:8px 2px;font-size:13px;min-height:40px}
-#mapTools.fan #fileActions #recoverMap{grid-column:span 1;font-size:12px;line-height:1.1}
-#mapTools.fan #fileActions:has(#accountButton:not([hidden])) #recoverMap{grid-column:1/-1}
+
 #mapTools.fan > #themes:not([hidden]){
   display:grid;grid-template-columns:1fr 1fr
 }
@@ -1020,6 +1015,55 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
 #themes #themeCollection:not([open])::before{height:42px}
 #themes::before{content:"";position:absolute;left:50%;bottom:40px;transform:translateX(-50%);width:86px;height:4px;background:var(--design-ink)}
 
+/* The canvas menu has three independent routes around its draggable hub. */
+#mapTools.fan[role]{width:min(320px,calc(100vw - 16px));height:174px}
+#mapTools.fan .menuGrip{top:84px;bottom:auto}
+#mapTools.fan::after{
+  content:"";position:fixed;inset:0;z-index:-3;pointer-events:none;
+  background:color-mix(in srgb,var(--map-surface,var(--bg)) 80%,transparent);
+  backdrop-filter:blur(3px)
+}
+#mapTools.fan .categories button{position:absolute;margin:0;width:80px;height:64px;font-size:12px}
+#mapTools #filesButton{left:6px;top:106px}
+#mapTools #controlButton{right:6px;top:87px}
+#mapTools #themeButton{left:calc(50% - 64px);top:2px}
+#mapTools.fan[data-look=subway]{--one:#338f0a;--two:#3331ee;--three:#ee3939}
+#mapTools.fan[data-look=subway] .categories button{
+  flex-direction:row;gap:4px;box-shadow:none;border:none;border-radius:12px;
+  background:linear-gradient(transparent 10%,var(--node-bg) 30% 67%,transparent 72%);
+  color:var(--node-text);font-size:13px;font-weight:750;padding:0 0 6px
+}
+#mapTools.fan[data-look=subway] .categories svg{width:17px;height:17px;color:var(--accent)}
+#mapTools.fan[data-look=subway] .categories button::after{
+  content:"";position:absolute;top:42px;width:11px;height:11px;border:4px solid var(--accent);
+  background:white;border-radius:50%
+}
+#mapTools.fan[data-look=subway] .categories button:is(:hover,[aria-expanded=true])::after{
+  box-shadow:0 0 0 2px white,0 0 0 4px var(--accent)
+}
+#mapTools.fan > .menuTree:not([hidden]){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 28px;
+  max-width:none;padding:5px;border:none;border-radius:0;box-shadow:none;
+  background:linear-gradient(var(--arc-rim),var(--arc-rim)) center/3px 100% no-repeat
+}
+#mapTools.fan .menuTree button.topicAction:not([hidden]){
+  position:relative;display:flex;align-items:center;justify-content:center;gap:5px;
+  min-height:44px;width:100%;padding:3px;font:600 12px/1.1 system-ui;
+  color:var(--arc-text);background:var(--arc-fill);border:var(--rim) solid var(--arc-rim);
+  border-radius:var(--panel-round);touch-action:manipulation
+}
+#mapTools.fan .menuTree button.topicAction:hover{filter:brightness(.93)}
+#mapTools .menuTree button::before{
+  content:"";position:absolute;right:100%;width:calc(15px + var(--rim));height:3px;background:var(--arc-rim)
+}
+#mapTools .menuTree button:nth-child(odd of :not([hidden]))::before{right:auto;left:100%}
+#mapTools .menuTree svg{width:17px;height:17px;flex:none;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#mapTools.fan[data-look=subway] .menuTree,#mapTools.fan[data-look=subway] #themes{
+  --arc-rim:var(--active)!important;--arc-fill:var(--node-bg)!important
+}
+#mapHelp{max-width:min(320px,75vw);padding:24px;border:none;border-radius:20px;font:15px/1.45 system-ui}
+#mapHelp button{float:right;padding:5px 10px;border:none;border-radius:12px;cursor:pointer}
+#mapHelp::backdrop{background:#17223555}
 </style>
 </head>
 <body>
@@ -1312,15 +1356,27 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     <button id="tourExit" aria-label="End presentation" title="End (Esc)">×</button>
   </div>
 </dialog>
+<dialog id="mapHelp">
+  <form method="dialog"><button aria-label="Close">Close</button></form>
+  <strong>Map controls</strong>
+  <p>Hold the canvas for this menu. Drag its centre to move it.</p>
+  <p>Hold a topic to edit it. Tap + to add a child. Double-tap a parent to fold or unfold its branch.</p>
+  <p>Tap Edit mode to switch to View mode. Turn on Semantic zoom there to reveal more topics as you zoom in.</p>
+</dialog>
 <div id="mapTools" role="toolbar" aria-label="Map options" hidden>
   <section class="categories">
     <button data-icon="files" id="filesButton" aria-controls="fileActions" aria-expanded="false">Files</button>
     <button data-icon="theme" id="themeButton" aria-controls="themes" aria-expanded="false">Design</button>
-    <button data-icon="edit" id="toggleMode" aria-controls="semanticZoom" aria-expanded="false">Edit mode</button>
-    <button data-icon="centre" id="recenter">Recentre</button>
+    <button id="controlButton" data-icon="control" aria-controls="controlActions" aria-expanded="false">Control</button>
   </section>
-  <button class="options" id="semanticZoom" hidden aria-pressed="false" title="Reveal deeper topics as you zoom in">Semantic zoom<span>Off</span></button>
-  <div id="fileActions" class="options" hidden>
+  <div id="controlActions" class="options menuTree" hidden>
+    <button id="toggleMode">Edit mode</button>
+    <button id="recenter" data-icon="centre">Recentre</button>
+    <button id="presentationButton">Presentation</button>
+    <button id="helpButton">Help</button>
+    <button id="semanticZoom" hidden aria-pressed="false" title="Reveal deeper topics as you zoom in">Semantic zoom<span>Off</span></button>
+  </div>
+  <div id="fileActions" class="options menuTree" hidden>
     <button id="newMap">New</button>
     <button id="openMap">Open</button>
     <button id="cloudButton" hidden>Open</button>
@@ -1343,7 +1399,6 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
         <button data-theme="subway">Subway</button>
         <button data-theme="atoms">Glow</button>
         <button data-theme="timeline">Timeline</button>
-        <button id="presentationButton"><svg viewBox="0 0 40 24" fill="none" stroke="#158a86" stroke-width="2" aria-hidden="true"><rect x="5" y="1" width="30" height="19" rx="4"/><path d="M20 20v4m-4 0h8M17 6l8 5-8 4Z"/></svg>Presentation</button>
       </div>
     </details>
     <button id="backgroundButton" aria-expanded="false" aria-controls="backgroundChoices">Background</button>
@@ -1601,7 +1656,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       addBtn.style.display = "none";
     }
     if(changed && !mapTools.hidden){
-      revealGroup(mapTools,null);
+      revealGroup(mapTools,document.getElementById("controlActions"));
       refreshMapTools();
       placeMenu(mapTools,mapTools.offsetLeft,mapTools.offsetTop);
     }
@@ -2674,7 +2729,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       setEditMode(false);
       if(!mapTools.hidden && !themes.hidden) revealGroup(mapTools,null);
     }
-    byControl("toggleMode").disabled=byControl("themeButton").disabled=readOnly || !!vault;
+    byControl("presentationButton").disabled=byControl("toggleMode").disabled=byControl("themeButton").disabled=readOnly || !!vault;
     byControl("saveMap").disabled=readOnly;
     byControl("filesButton").disabled=!!vault;
     presence.hidden=!activeMap?.shared || !!vault;
@@ -5218,9 +5273,65 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     }
   }
 
+  // Place parents first. On each axis the occupied boxes forbid intervals
+  // of centre positions. Leave a free position alone, otherwise take the
+  // shortest exit from the connected interval containing the topic.
+  function spacedPositions(boxes){
+    const placed=new Map();
+    for(const box of boxes){
+      const parent=placed.get(box.parentId);
+      const x=box.x+(parent?.dx || 0),y=box.y+(parent?.dy || 0);
+      const horizontal=[],vertical=[];
+      let blocked=false;
+      for(const other of placed.values()){
+        const w=(box.w+other.w)/2,h=(box.h+other.h)/2;
+        const nearX=Math.abs(x-other.x)<w,nearY=Math.abs(y-other.y)<h;
+        if(nearY)horizontal.push([other.x-w,other.x+w]);
+        if(nearX)vertical.push([other.y-h,other.y+h]);
+        if(nearX && nearY)blocked=true;
+      }
+      function exit(intervals,value){
+        let lo=value,hi=value;
+        for(const [a,b] of intervals.sort((a,b)=>b[0]-a[0]))if(a<=lo && b>=lo)lo=a;
+        for(const [a,b] of intervals.reverse())if(a<=hi && b>=hi)hi=b;
+        return value-lo<hi-value ? lo : hi;
+      }
+      let px=x,py=y;
+      if(blocked){
+        const cx=exit(horizontal,x),cy=exit(vertical,y);
+        if(Math.abs(cx-x)<Math.abs(cy-y))px=cx;
+        else py=cy;
+      }
+      placed.set(box.id,{...box,x:px,y:py,dx:px-box.x,dy:py-box.y});
+    }
+    return placed;
+  }
+  function spaceCartoon(region){
+    const queue=[...region.values()].filter(n=>n.isRoot);
+    const boxes=[];
+    for(const n of queue){
+      if(n.el.style.display==="none")continue;
+      const {w,h}=measure(n),gap=14*n.sizeScale;
+      boxes.push({id:n.id,parentId:n.parentId,x:n.x,y:n.y,w:w+gap,h:h+gap});
+      for(const id of n.children)if(region.has(id))queue.push(region.get(id));
+    }
+    const layout=spacedPositions(boxes);
+    const result=new Map(region);
+    for(const [id,{x,y,dx,dy,parentId}] of layout){
+      if(!dx && !dy)continue;
+      const n=region.get(id),p=layout.get(parentId);
+      n.branch={x,y,tilt:0,angle:Math.atan2(y-p.y,x-p.x),spacing:{dx,dy}};
+      n.el.style.left=x+"px";
+      n.el.style.top=y+"px";
+      result.set(id,projected(n));
+    }
+    return result;
+  }
+
   function drawRegular(nodes,edges,currentPresetKey){
     const connectorStyle=PRESETS[currentPresetKey].connectorStyle;
     if(currentPresetKey==="cartoon" || currentPresetKey==="subway") colourRoutes(nodes,edges,currentPresetKey);
+    if(currentPresetKey==="cartoon")nodes=spaceCartoon(nodes);
     const rectsById = new Map();
     for(const [id,n] of nodes){
       if(n.el.style.display==="none") continue;
@@ -5234,7 +5345,13 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       if(p.collapsed) continue;
 
       const dx=c.x-p.x, dy=c.y-p.y;
-      const side = sideFromGeometry(dx,dy);
+      let side = sideFromGeometry(dx,dy);
+      // A wide box can leave no horizontal clearance even on a diagonal.
+      if(currentPresetKey==="cartoon"){
+        const a=measure(p),b=measure(c);
+        side=Math.abs(dx)-(a.w+b.w)/2 > Math.abs(dy)-(a.h+b.h)/2 ?
+          sideFromGeometry(dx,0) : sideFromGeometry(0,dy);
+      }
 
       const path=document.createElementNS("http://www.w3.org/2000/svg","path");
       path.setAttribute("class","link");
@@ -5259,12 +5376,20 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       }else if((style.route || connectorStyle)==="elbow"){
         path.setAttribute("d", elbowPath(p,c,side));
       } else {
+        const compact=currentPresetKey==="cartoon" && !style.route;
         const rects=[];
-        for(const [id,r] of rectsById){
+        if(!compact)for(const [id,r] of rectsById){
           if(id===p.id || id===c.id) continue;
           rects.push(r);
         }
-        const b = detouredBezier(p,c,side,rects);
+        const b = compact ? defaultBezier(p,c,side) : detouredBezier(p,c,side,rects);
+        if(compact){
+          const axis=side==="up" || side==="down" ? "y" : "x";
+          // Limit handles to the gap so close topics cannot form a loop.
+          const reach=(b.t[axis]-b.s[axis])*.5;
+          b.c1={...b.s,[axis]:b.s[axis]+reach};
+          b.c2={...b.t,[axis]:b.t[axis]-reach};
+        }
         // A deliberately curved line should still bend between aligned nodes.
         if(style.route==="bezier" && (dx===0 || dy===0)){
           const axis=dx===0 ? "x" : "y";
@@ -7038,8 +7163,11 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
         const n=nodes.get(start.id);
         const direction=drag.axes.get(start.id);
         const base=start.projected || start;
-        n.x=clamp(base.x+(changeDistance ? distance*direction.x : dx),-1e7,1e7);
-        n.y=clamp(base.y+(changeDistance ? distance*direction.y : dy),-1e7,1e7);
+        // Spacing is reapplied on redraw. Subtract the inherited offset
+        // once so dragging a projected branch does not add it twice.
+        const shift=nodes.get(n.parentId)?.branch?.spacing;
+        n.x=clamp(base.x-(shift?.dx || 0)+(changeDistance ? distance*direction.x : dx),-1e7,1e7);
+        n.y=clamp(base.y-(shift?.dy || 0)+(changeDistance ? distance*direction.y : dy),-1e7,1e7);
         render(n);
       }
 
@@ -7146,6 +7274,9 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
 
   // All four menus share one disclosure model. Only the active group is exposed.
   const menuIcons={
+    control:"M2 6h5m4 0h11M2 17h11m4 0h5M7 3h4v6H7zM13 14h4v6h-4z",
+    helpButton:"M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3v.3",
+    presentationButton:"M2 3h20v15H2zM12 18v4m-4 0h8M10 7l5 4-5 3z",
     shapeReset:"M3 4v7h7M3 11a9 9 0 1 1 2 7",
     lineReset:"M3 4v7h7M3 11a9 9 0 1 1 2 7",
     eraser:"M3 15 15 3l7 7-11 11H9ZM8 10l7 7M11 21h11",
@@ -7193,7 +7324,12 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   }
   // A category owns the colour. Each arc uses one path behind its controls.
   const arcs=new Map();
-  for(const id of ["fileActions","insertPanel","typeStyles","shapeChoices","borderChoices","routeChoices","strokeChoices"]){
+  for(const b of mapTools.querySelectorAll(".menuTree button")){
+    b.classList.add("topicAction");
+    const key=b.dataset.icon || b.id;
+    if(Object.hasOwn(menuIcons,key))setCategoryIcon(b,key);
+  }
+  for(const id of ["insertPanel","typeStyles","shapeChoices","borderChoices","routeChoices","strokeChoices"]){
     const panel=document.getElementById(id);
     panel.classList.add("topicMenu");
     let arc=panel.querySelector(".insertArc");
@@ -7273,7 +7409,6 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     caption.textContent="";
   }
   function revealGroup(bar,panel){
-    if(bar===mapTools && !panel && !isEditMode)panel=zoomButton;
     for(const button of bar.querySelectorAll(".categories [aria-controls]")){
       const group=document.getElementById(button.getAttribute("aria-controls"));
       group.hidden=group!==panel;
@@ -7304,7 +7439,14 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       const ink=theme==="timeline" ? "#801b85" : theme==="cartoon" ? "#090909" : accent;
       const weight=theme==="cartoon" ? 6 : theme==="subway" ? 5 : 2;
       const start="M"+middle+" 104 ";
-      if(theme==="branching"){
+      if(bar===mapTools){
+        const tip=theme==="subway" ? y+19 : y;
+        const run=Math.abs(tip-104);
+        const route=theme!=="subway" ? `Q${x} 104 ${x} ${tip}` :
+          button.id==="themeButton" ? `V87 L${x} ${87-Math.abs(middle-x)} V${tip}` :
+          `h${Math.sign(x-middle)*26} l${Math.sign(x-middle)*run} ${tip-104} H${x}`;
+        branch(start+route,ink,weight);
+      }else if(theme==="branching"){
         const dx=x<middle ? -4 : 4;
         branch(start+`Q${x+dx} 96 ${x} ${y} Q${x-dx} 104 ${middle} 110 Z`,ink,1);
         stems.lastChild.setAttribute("fill",ink);
@@ -7333,9 +7475,10 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
       const minLeft=(view?.offsetLeft || 0)+6-bar.offsetLeft;
       const available=(view?.width || innerWidth)-12;
       const design=panel.id==="themes" || panel.id==="branchPanel";
-      const curved=arc || design;
+      const tree=panel.classList.contains("menuTree");
+      const curved=arc || design || tree;
       const side=Math.abs(x-middle)>width*.29 ? Math.sign(x-middle) : 0;
-      if(curved)panel.style.width=Math.min(364,available)+"px";
+      if(curved)panel.style.width=Math.min(tree ? 306 : 364,available)+"px";
       const w=panel.offsetWidth;
       const left=curved ? clamp(x-w/2+side*44,minLeft,minLeft+available-w) : clamp(x-w/2,0,width-w);
       // Tilt the sweep, keeping glyphs upright. Reduce the turn near the viewport edge.
@@ -7391,8 +7534,14 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
         bar.style.setProperty("--fan-h",h+"px");
       }
       bar.style.setProperty("--active",accent);
-      const endX=design ? left+w/2 : clamp(x,left+20,left+w-20),endY=down ? top+1 : top+h-1;
-      if(wrap){
+      const endX=design || tree ? left+w/2 : clamp(x,left+20,left+w-20),endY=down ? top+1 : top+h-1;
+      if(tree){
+        // Run up the outside of the category group, then turn in the
+        // gap between levels. Never thread the trunk through Design.
+        const elbow=endY+(down ? -7 : 7);
+        const bend=Math.min(14,Math.abs(endX-x))*Math.sign(endX-x);
+        branch(`M${x} ${y} V${elbow+(down ? -1 : 1)*Math.abs(bend)} L${x+bend} ${elbow} H${endX} V${endY}`,ink,Math.min(weight,4));
+      }else if(wrap){
         // Join the closest action instead of crossing the middle of the arc.
         const targets=group.buttons.filter(b=>b.offsetWidth).map(b=>({
           x:left+parseFloat(b.style.left),y:top+parseFloat(b.style.top)
@@ -7431,7 +7580,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     }
     bar.querySelector(".categories").addEventListener("click",e=>{
       const button=e.target.closest("button[aria-controls]");
-      if(!button || button.id==="toggleMode")return;
+      if(!button)return;
       e.stopPropagation();
       const group=document.getElementById(button.getAttribute("aria-controls"));
       const next=group.hidden ? group : null;
@@ -7679,13 +7828,10 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   const stylePath=document.createElementNS(linksSvg.namespaceURI,"path");
   rail.append(stylePath);
   grid.prepend(rail);
-  const present=document.getElementById("presentationButton");
-  present.setAttribute("aria-label","Presentation");
   function layoutStyles(panel,ink,weight){
     panel.style.setProperty("--design-ink",ink);
     if(!collection.open)return;
-    const branch=panel.id==="branchPanel";
-    const items=branch ? [...choices] : [...choices,present];
+    const items=[...choices];
     const mid=grid.clientWidth/2;
     const size=Math.min(44,Math.floor((mid*2-12)/7.75));
     const r=mid-size/2-7;
@@ -7703,13 +7849,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
     stylePath.setAttribute("stroke-width",Math.max(2,weight*.6));
     stylePath.setAttribute("d","M"+points[0]+" A"+r+" "+r+" 0 0 1 "+points.at(-1)+" M"+mid+" "+(cy-r)+"V"+cy);
   }
-  for(const event of ["pointerenter","focus"])present.addEventListener(event,()=>{
-    hub.querySelector("svg")?.remove();
-    hub.prepend(present.querySelector("svg").cloneNode(true));
-    hub.dataset.label="Present";
-    hub.dataset.preview="presentation";
-  });
-  for(const event of ["pointerleave","blur"])present.addEventListener(event,()=>showPreview(currentPresetKey));
+
   choices.forEach(button=>{
     button.setAttribute("aria-label",button.textContent);
     button.prepend(themePreview(button.dataset.theme));
@@ -7734,6 +7874,7 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   function refreshMapTools(){
     showPreview(currentPresetKey);
     document.getElementById("themeName").textContent=PRESETS[currentPresetKey].name;
+    zoomButton.hidden=isEditMode;
     const toggle=mapTools.querySelector("#toggleMode");
     toggle.textContent=isEditMode ? "Edit mode" : "View mode";
     toggle.title=toggle.disabled ? toggle.textContent : isEditMode ? "Switch to View mode" : "Switch to Edit mode";
@@ -7758,9 +7899,10 @@ body:has(#tourPlan[open]) #world{transform:var(--plan-camera)!important}
   mapTools.addEventListener("click",e=>{
     const button=e.target.closest("button");
     if(!button) return;
+    if(button.id==="helpButton"){document.getElementById("mapHelp").showModal();return}
     if(button.id==="presentationButton"){openPlan();return}
     if(button.dataset.theme){
-      const fit=[currentPresetKey,button.dataset.theme].some(key=>key==="timeline" || usesRadialLayout(key));
+      const fit=[currentPresetKey,button.dataset.theme].some(key=>key==="cartoon" || key==="timeline" || usesRadialLayout(key));
       applyPreset(button.dataset.theme);
       if(fit) recenter();
       autosave();

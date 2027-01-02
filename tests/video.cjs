@@ -75,7 +75,7 @@ const assert=require('node:assert/strict');
     await clip.waitFor();
     await page.waitForFunction(()=>document.querySelector('video')?.videoWidth===320);
     await page.setViewportSize({width:375,height:680});
-    await page.mouse.click(26,26,{delay:610});await click('recenter');await click('toggleMode');
+    await page.mouse.click(26,26,{delay:610});await click('controlButton');await click('recenter');await click('toggleMode');
     await page.keyboard.press('Escape');
     await expand.tap();await close.waitFor();
     assert.ok((await clip.boundingBox()).width>340);

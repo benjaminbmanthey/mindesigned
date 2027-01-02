@@ -112,7 +112,7 @@ const port=Number(process.env.PREVIEW_PORT||8804);
 function menuSample(){
   const doc=blankDocument(),root=doc.nodeList[0];
   const options=new URLSearchParams(location.search);
-  if(options.has("subway")){
+  if(options.has("subway") || options.has("layout")){
     doc.theme="subway";
     if(options.has("dark"))doc.background="#0a1724";
     root.text="Applications";
@@ -125,16 +125,36 @@ function menuSample(){
       parent.sides[side].children.push(id);
       return node;
     }
+    if(options.has("layout")){
+      doc.theme=options.has("cartoon")?"cartoon":"subway";
+      root.text="Menu";
+      const design=stop(root,"Design",-25,-82);
+      const style=stop(design,"Map style",-122,-122);
+      const bg=stop(design,"Background",56,-113);
+      stop(bg,"Colour",70,-200);
+      stop(bg,"Image",155,-155);
+      for(const args of [["Brainstorm",-205,-260],["Glow",-135,-213],["Tiered",-65,-245],["Subway",-252,-199],["Cartoon",-289,-142],["Timeline",-216,-76],["Wave",-133,-45]])stop(style,...args);
+      const file=stop(root,"File",-95,68);
+      for(const args of [["Open",-246,-15],["Download",-319,26],["Account",-278,81],["Share",-239,133],["Save",-186,181]])stop(file,...args);
+      const control=stop(root,"Control",110,26);
+      const mode=stop(control,"Mode",207,0);
+      stop(mode,"Edit / lock",285,-45);
+      stop(mode,"Presentation",368,8);
+      stop(control,"Recentre",211,86);
+      stop(control,"Help",116,113);
+    }else{
     stop(root,"Research",150,-130);
     stop(root,"Writing",155,155);
     const learning=stop(root,"Self-paced learning",-165,85);
     stop(learning,"Flashcards",-280,120);
     stop(learning,"Visuals / videos\nExplanations",-165,235);
     stop(root,"Planning",-150,-135);
+    }
     installDocument(doc);
     autosave=()=>{};
     ready=true;
     recenter();
+    if(options.has("menu"))openMapTools(innerWidth/2,innerHeight/2+105);
     return;
   }
   doc.theme="cartoon";

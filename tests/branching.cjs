@@ -62,7 +62,7 @@ const fs=require('node:fs/promises');
       }
     }
     await p.mouse.click(12,12);
-    await menu();await p.locator('#recenter').click();
+    await menu();await p.click('#controlButton');await p.locator('#recenter').click();
     await p.keyboard.press('Escape');
     await p.locator('#saveStatus:empty').waitFor({state:'attached',timeout:5000});
     if(process.env.TEMP) await p.screenshot({path:process.env.TEMP+'/branch-review.png'});
@@ -114,7 +114,7 @@ const fs=require('node:fs/promises');
     const moved=await node(1).boundingBox();
     assert.ok(Math.abs(moved.y+moved.height/2-box.y-box.height/2-28)<1);
     await p.setViewportSize({width:360,height:650});
-    await menu();await p.locator('#recenter').click();
+    await menu();await p.click('#controlButton');await p.locator('#recenter').click();
     assert.ok(await p.locator('.node').evaluateAll(els=>els.every(el=>{
       const r=el.getBoundingClientRect();
       return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight;

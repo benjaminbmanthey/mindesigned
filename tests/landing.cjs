@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.goto(process.argv[2]||'http://127.0.0.1:8798/');
-  const f=p.frameLocator('iframe'),n=f.locator('.node:visible'),work=f.getByText('Work',{exact:true}),leaf=f.getByText('Deep focus',{exact:true});
+  const f=p.frameLocator('iframe'),n=f.locator('.node:visible'),work=f.getByText('Self-paced learning',{exact:true}),leaf=f.getByText('Flashcards',{exact:true});
   await work.waitFor();
   await p.waitForTimeout(350);
   if(process.env.MAP_SHOTS)await p.screenshot({path:process.env.MAP_SHOTS+'/outline'+width+'.png'});
@@ -22,22 +22,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   console.log(width,dx,await n.count(),errors);
   assert(dx<-4 && dx>-55);
   assert(Math.abs((await leaf.boundingBox()).x-child.x-dx)<1);
-  assert.equal(await n.count(),13);
+  assert.equal(await n.count(),10);
   await work.tap();
   await leaf.waitFor({state:'hidden'});
   await work.tap();
   await leaf.waitFor();
   for(const style of ['Cartoon','Subway','Glow']){
     await p.getByRole('button',{name:style}).click();
-    const title={Cartoon:'Weekend away',Subway:'Applications',Glow:'My Mind'}[style];
+    const title={Cartoon:'Life stuff',Subway:'Use cases',Glow:'My Mind'}[style];
     await f.getByText(title,{exact:true}).waitFor();
     await p.locator('figure[data-theme='+(style==='Glow'?'atoms':style.toLowerCase())+']').waitFor();
     if(style==='Subway'){
       await f.getByText('Self-paced learning',{exact:true}).waitFor();
       await f.getByText('Flashcards',{exact:true}).waitFor();
       await f.locator('.station').first().waitFor();
-      assert.equal(await f.locator('.station').count(),13);
-      assert.equal(await f.locator('.node img').count(),0);
+      assert.equal(await f.locator('.station').count(),8);
+      assert.equal(await f.locator('.node img').count(),2);
     }else{
       const photos=f.locator('.node img');
       await f.locator('.node[data-look='+(style==='Glow'?'atoms':'cartoon')+'] img').first().waitFor();
@@ -52,7 +52,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
         await enlarged.waitFor({state:'hidden'});
       }
     }
-    assert.equal(await n.count(),13);
+    assert.equal(await n.count(),style==='Subway'?10:13);
   }
   assert(await p.locator('#gif').isHidden());
   await p.getByRole('button',{name:'Play animation'}).click();
@@ -70,28 +70,28 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await loop.goto(url,{waitUntil:'domcontentloaded'});
  await topics.first().waitFor();
  let completed=0;
- for(const key of ['atoms','subway','cartoon','atoms']){
+ for(const key of ['subway','cartoon','atoms','subway']){
    await loop.locator('figure[data-theme='+key+']').waitFor({timeout:12000});
    await loop.waitForTimeout(1100);
    const early=await count();
    assert(early>0 && early<13,key+' starts with only the first topics');
    if(completed===3)break;
    await loop.waitForTimeout(5700);
-   assert.equal(await count(),13);
+   assert.equal(await count(),key==='subway'?10:13);
    completed++;
  }
- await demo.getByText('My Mind',{exact:true}).click();
- assert.equal(await count(),13);
+ await demo.getByText('Use cases',{exact:true}).click();
+ assert.equal(await count(),10);
  await loop.getByRole('button',{name:'Play animation'}).waitFor();
  await loop.getByRole('button',{name:'Subway'}).click();
  await demo.locator('.station').first().waitFor();
- assert.equal(await count(),13);
+ assert.equal(await count(),10);
  await loop.close();
  const quiet=await browser.newPage({reducedMotion:'reduce'});
  await quiet.goto(url);
  const still=quiet.frameLocator('iframe').locator('.node');
  await still.first().waitFor();
- assert.equal(await still.evaluateAll(els=>els.filter(n=>getComputedStyle(n).opacity==='1').length),13);
+ assert.equal(await still.evaluateAll(els=>els.filter(n=>getComputedStyle(n).opacity==='1').length),10);
  await quiet.getByRole('button',{name:'Play animation'}).waitFor();
  await quiet.close();
  console.log('Glowing map, Subway and Cartoon loop, click takeover and reduced motion passed');

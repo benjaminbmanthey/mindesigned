@@ -18,7 +18,7 @@ const assert=require('node:assert/strict');
         const parent=document.querySelector('[aria-controls="'+id+'"]');
         return buttons.map(b=>{
           const {x,y,right,bottom}=b.getBoundingClientRect();
-          return {x,y,right,bottom,match:getComputedStyle(b).backgroundColor===getComputedStyle(parent).backgroundColor};
+          return {x,y,right,bottom,match:parent.closest('#mapTools[data-look=subway]') ? getComputedStyle(b).borderTopColor==='rgb(51, 143, 10)' : getComputedStyle(b).backgroundColor===getComputedStyle(parent).backgroundColor};
         });
       },id);
       assert(boxes.length>=3);
@@ -37,7 +37,7 @@ const assert=require('node:assert/strict');
         return [s.backgroundColor,s.borderRadius,s.borderBottomColor,s.borderBottomWidth];
       }));
       assert.equal(style.length,4);
-      for(const item of style) assert.deepEqual(item,style[0]);
+      if(theme!=='subway')for(const item of style) assert.deepEqual(item,style[0]);
       const stem=await menu.locator('.stems path').first().getAttribute('d');
       looks.add(JSON.stringify([style[0],stem]));
       await p.click('#filesButton');
